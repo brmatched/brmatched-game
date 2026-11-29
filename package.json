@@ -1,8 +1,8 @@
 {
   "name": "brmatched-beta-offline",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
-  "description": "BRMATCHED Beta 3.0 — Becos e Brumas (10 Heróis, 6 Arenas, PT-BR)",
+  "description": "BRMATCHED Beta 3.1 — Londres Meia-Noite + Salas Online 24h (10 Heróis, 6 Arenas, PT-BR)",
   "scripts": {
     "desktop": "electron .",
     "verificar:beta": "node scripts/verificar_beta_offline_v98.js",
@@ -36,10 +36,10 @@
   },
   "build": {
     "appId": "com.brmatched.beta3",
-    "productName": "BRMATCHED Beta 3.0",
+    "productName": "BRMATCHED Beta 3.1",
     "asar": true,
     "directories": {
-      "output": "dist-beta-3.0"
+      "output": "dist-beta-3.1"
     },
     "files": [
       "!online.html",
@@ -57,7 +57,7 @@
       "CARTAS/**/*",
       "electron/**/*",
       "package.json",
-      "!online*",
+      "!online_v*",
       "!multiplayer-server/**/*",
       "!iniciar-servidor-online.bat",
       "!main.js",
@@ -71,6 +71,7 @@
       "!dist-expansao/**/*",
       "!dist-beta-2.0/**/*",
       "!dist-beta-3.0/**/*",
+      "!dist-beta-3.1/**/*",
       "!node_modules/.cache/**/*",
       "!RESULTADOS_BOTS_BETA3.json"
     ],
@@ -86,7 +87,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "BRMATCHED-Beta-3.0-Portatil-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-3.1-Portatil-Windows-${arch}.${ext}"
     },
     "npmRebuild": false,
     "nsis": {
@@ -96,7 +97,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "BRMATCHED",
-      "artifactName": "BRMATCHED-Beta-3.0-Setup-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-3.1-Setup-Windows-${arch}.${ext}"
     }
   }
 }
