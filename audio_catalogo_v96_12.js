@@ -11,6 +11,7 @@ window.BRMatchedAudioCatalog = Object.freeze({
     yukon: 'yukon_theme.mp3',
     soho: 'soho_theme.mp3',
     mansao_baskerville: 'mansao_baskerville_theme.mp3',
+    heorot: 'yukon_theme.mp3',
     victory: 'victory_theme.mp3',
     defeat: 'defeat_theme.mp3',
     danger: 'damage_theme.mp3'
@@ -59,6 +60,8 @@ window.BRMatchedAudioCatalog = Object.freeze({
     sherlock:'sherlock_atack.mp3', watson:'watson_atack.mp3',
     irmas:'irmas_atack.mp3',
     invisible:'homeminvisivel_atack.mp3', homeminvisivel:'homeminvisivel_atack.mp3',
-    jekyll:'jekyllehyde_atack.mp3', hyde:'jekyllehyde_atack.mp3'
+    jekyll:'jekyllehyde_atack.mp3', hyde:'jekyllehyde_atack.mp3',
+    beowulf:'reiarthur_atack.mp3', wiglaf:'reiarthur_atack.mp3',
+    littlered:'alice_atack.mp3', chapeuzinhovermelho:'alice_atack.mp3', cacador:'robin hood_atack.mp3'
   })
 });

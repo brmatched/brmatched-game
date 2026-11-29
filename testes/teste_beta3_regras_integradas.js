@@ -2,9 +2,9 @@ const assert=require('node:assert/strict');const fs=require('node:fs'),vm=requir
 const source=fs.readFileSync('engine.js','utf8'), data=fs.readFileSync('dados.js','utf8');
 const context={};vm.createContext(context);vm.runInContext(data+';globalThis.testHeroes=HEROES_DATA;globalThis.testArenas=ARENAS_DATA;',context);
 const heroes=context.testHeroes;
-assert.equal(heroes.length,10);for(const id of ['medusa','arthur','alice','sinbad','bigfoot','robinhood','sherlock','dracula','invisible','jekyll']) assert(heroes.some(h=>h.id===id),id);
-for(const h of heroes.slice(-4)){assert.equal(h.cards.reduce((sum,c)=>sum+c.count,0),30,h.id); for(const c of h.cards){assert(['ATAQUE','DEFESA','VERSATIL','ESQUEMA'].includes(c.type));assert(c.boost>=0);assert(c.val>=0);assert(c.who);assert(fs.existsSync(c.img));}}
-assert.equal(Object.keys(context.testArenas).length,6,'Seis mapas cadastrados (4 calibrados + Soho e Mansão Baskerville)');
+assert(heroes.length>=10,'Mínimo 10 heróis');for(const id of ['medusa','arthur','alice','sinbad','bigfoot','robinhood','sherlock','dracula','invisible','jekyll']) assert(heroes.some(h=>h.id===id),id);
+for(const id of ['sherlock','dracula','invisible','jekyll']){const h=heroes.find(x=>x.id===id);assert.equal(h.cards.reduce((sum,c)=>sum+c.count,0),30,h.id); for(const c of h.cards){assert(['ATAQUE','DEFESA','VERSATIL','ESQUEMA'].includes(c.type));assert(c.boost>=0);assert(c.val>=0);assert(c.who);assert(fs.existsSync(c.img));}}
+assert(Object.keys(context.testArenas).length>=6,'Mínimo seis mapas cadastrados');
 function extract(name){const from=source.indexOf('function '+name+'(');assert(from>=0,name);let open=source.indexOf(') {',from)+2,depth=0,quote=null,escaped=false;for(let i=open;i<source.length;i++){const ch=source[i];if(quote){if(escaped){escaped=false;continue;}if(ch==='\\'){escaped=true;continue;}if(ch===quote)quote=null;continue;}if(ch==='"'||ch==="'"||ch==='`'){quote=ch;continue;}if(ch==='{')depth++;if(ch==='}'&&!--depth)return source.slice(from,i+1);}throw Error('No close for '+name);}
 for(const name of ['brm3CardFormAllowed','brm3InitializeFog','brm3FogAt','brm3Heal','brm3AfterCombatCard','brm3MoveFog','isCardValidForDefense']) vm.runInContext(extract(name),context);
 const j={id:'jekyll',form:'JEKYLL'};assert(context.brm3CardFormAllowed({brm3role:'JEKYLL'},j));assert(!context.brm3CardFormAllowed({brm3role:'HYDE'},j));j.form='HYDE';assert(context.brm3CardFormAllowed({brm3role:'HYDE'},j));assert(!context.brm3CardFormAllowed({brm3role:'JEKYLL'},j));

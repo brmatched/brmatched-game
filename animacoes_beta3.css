@@ -347,6 +347,15 @@
 .brm9610-victory.jekyll    { border-color: #84ff3b; color: #d9f99d; }
 .brm9610-victory.robinhood { border-color: #52d681; color: #bbf7d0; }
 .brm9610-victory.bigfoot   { border-color: #c89f65; color: #fde68a; }
+.brm9610-victory.beowulf   { border-color: #f97316; color: #fed7aa; }
+.brm9610-victory.littlered { border-color: #e11d48; color: #fecdd3; }
+
+/* Beta 4.0 — Garras/Cortes & Escudos exclusivos de Beowulf e Chapeuzinho Vermelho */
+.brm3-claw-beowulf span { background: linear-gradient(90deg, transparent, #f97316, #fde047, #f97316, transparent); box-shadow: 0 0 14px rgba(249,115,22,.9); }
+.brm3-claw-littlered span { background: linear-gradient(90deg, transparent, #e11d48, #fda4af, #e11d48, transparent); box-shadow: 0 0 14px rgba(225,29,72,.9); }
+.brm3-def-beowulf { border-color: #f97316; box-shadow: 0 0 22px rgba(249,115,22,.7), inset 0 0 14px rgba(253,224,71,.35); }
+.brm3-def-littlered { border-color: #e11d48; box-shadow: 0 0 22px rgba(225,29,72,.7), inset 0 0 14px rgba(251,113,133,.35); }
+.brm3-fx-area-gold { border-color: #f59e0b; background: radial-gradient(circle, rgba(251,191,36,.32), rgba(249,115,22,.08) 65%, transparent); }
 
 /* === CLIMA ATMOSFÉRICO DOS MAPAS DO BETA 3.0 === */
 /* Soho: bruma londrina sutil + partículas quentes de lampião a gás */

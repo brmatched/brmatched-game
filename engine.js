@@ -6,6 +6,34 @@ let activeArenaId = 'marmoreal';
 let selectedBattleArena = 'marmoreal';
 let ADJ_LIST = [];
 let DIST_MATRIX = [];
+let brm4ClosedDoors = new Set();
+let currentManeuverActorDoorSpent = 0;
+
+function brm4GetActiveDoors() {
+  if (typeof ARENAS_DATA === 'undefined' || !ARENAS_DATA[activeArenaId]) return [];
+  return Array.isArray(ARENAS_DATA[activeArenaId].doors) ? ARENAS_DATA[activeArenaId].doors : [];
+}
+function brm4GetMaxClosedDoors() {
+  if (typeof ARENAS_DATA === 'undefined' || !ARENAS_DATA[activeArenaId]) return 3;
+  return Number(ARENAS_DATA[activeArenaId].maxClosedDoors) || 3;
+}
+function brm4IsEdgeBlockedByDoor(u, v) {
+  if (!brm4ClosedDoors || brm4ClosedDoors.size === 0) return false;
+  const doors = brm4GetActiveDoors();
+  for (const door of doors) {
+    if (!brm4ClosedDoors.has(door.id) || !Array.isArray(door.edges)) continue;
+    for (const [a, b] of door.edges) {
+      if ((a === u && b === v) || (a === v && b === u)) return true;
+    }
+  }
+  return false;
+}
+function brm4UnitAdjacentDoors(pos) {
+  if (!Number.isInteger(pos) || pos < 0) return [];
+  return brm4GetActiveDoors().filter(door =>
+    Array.isArray(door.edges) && door.edges.some(([a, b]) => a === pos || b === pos)
+  );
+}
 
 function getTotalNodes() {
   return (typeof BOARD_NODES !== 'undefined' && BOARD_NODES.length) ? BOARD_NODES.length : 31;
@@ -22,6 +50,7 @@ function rebuildGraph() {
   const total = BOARD_NODES.length;
   ADJ_LIST = Array(total).fill(null).map(() => []);
   BOARD_EDGES.forEach(([u, v]) => { 
+    if (brm4IsEdgeBlockedByDoor(u, v)) return;
     if (Number.isInteger(u) && Number.isInteger(v) && u >= 0 && v >= 0 && u !== v && u < total && v < total) {
       if (!ADJ_LIST[u].includes(v)) ADJ_LIST[u].push(v); 
       if (!ADJ_LIST[v].includes(u)) ADJ_LIST[v].push(u);
@@ -30,6 +59,7 @@ function rebuildGraph() {
   DIST_MATRIX = Array(total).fill(null).map(() => Array(total).fill(99));
   for(let i = 0; i < total; i++) DIST_MATRIX[i][i] = 0;
   BOARD_EDGES.forEach(([u, v]) => { 
+    if (brm4IsEdgeBlockedByDoor(u, v)) return;
     if (Number.isInteger(u) && Number.isInteger(v) && u >= 0 && v >= 0 && u !== v && u < total && v < total) {
       DIST_MATRIX[u][v] = 1; DIST_MATRIX[v][u] = 1; 
     }
@@ -57,7 +87,28 @@ function shareZone(a, b) {
   if (a < 0 || b < 0 || a >= total || b >= total || !BOARD_NODES[a] || !BOARD_NODES[b]) return false; 
   const zA = BOARD_NODES[a].zones || BOARD_NODES[a].colors || [];
   const zB = BOARD_NODES[b].zones || BOARD_NODES[b].colors || [];
-  return zA.some(z => zB.includes(z)); 
+  const common = zA.filter(z => zB.includes(z));
+  if (!common.length) return false;
+  // Heorot: portas fechadas dividem zonas — exige caminho contínuo da mesma cor usando apenas arestas abertas.
+  if (brm4ClosedDoors && brm4ClosedDoors.size > 0 && a !== b) {
+    return common.some(color => {
+      const seen = new Set([a]);
+      const queue = [a];
+      for (let i = 0; i < queue.length; i++) {
+        const cur = queue[i];
+        for (const nxt of (ADJ_LIST[cur] || [])) {
+          if (seen.has(nxt)) continue;
+          const zN = BOARD_NODES[nxt]?.zones || BOARD_NODES[nxt]?.colors || [];
+          if (!zN.includes(color)) continue;
+          if (nxt === b) return true;
+          seen.add(nxt);
+          queue.push(nxt);
+        }
+      }
+      return false;
+    });
+  }
+  return true;
 }
 
 // Aceita tanto o combatente cru como a referência devolvida por getFighterAt.
@@ -765,6 +816,7 @@ function v59ApplyDamage(target, damage, label) {
     if (/defesa|contra|counter/i.test(String(label))) window.BRMatchedAdvancedFX?.counterAttack(impactNode);
   }
   addBattleLog(`✨ EFEITO DE [${label}]: causou ${actualDamage} dano em ${target.name} (${target.hp + actualDamage} → ${target.hp} PV).`, 'sys');
+  if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(target, actualDamage);
   checkGameWinner(); updateArenaUI();
 }
 function v59ChooseDiscard(victim, player, source, done) {
@@ -1051,6 +1103,7 @@ function applyExhaustion(fighter) {
     spawnFloatingText(position, '-2', '#ef4444');
     triggerCellAnimation(position, 'damage-anim');
     if (!unit.isHero && unit.hp === 0) killSidekick(unit);
+    if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(unit, 2);
   }
   lastDefeatByExhaustion = fighter1.hp <= 0 || fighter2.hp <= 0;
   if (lastDefeatByExhaustion) window.BRMatchedOptimizeFX?.ending('exhaustion');
@@ -1094,7 +1147,11 @@ function getSidekickHUD(fighter) {
   const lifeSummary = fighter.id === 'robinhood' ? '' : ` ❤️${alive.reduce((sum, s) => sum + s.hp, 0)}`;
   return `<span style="font-size:11px; color:#aaa; margin-left:6px; font-weight:normal;">| ${fighter.sidekick.name} (x${alive.length})${lifeSummary}</span>`;
 }
-function getManeuverMaxDist(actor) { return (actor.owner.move || 2) + (actor.owner.id === 'sinbad' ? countVoyages(actor.owner) : 0) + currentManeuverBoostBonus; }
+function getManeuverMaxDist(actor) {
+  const base = (actor.owner.move || 2) + (actor.owner.id === 'sinbad' ? countVoyages(actor.owner) : 0) + currentManeuverBoostBonus;
+  const spent = (actor && currentManeuverActor && actor.obj === currentManeuverActor.obj) ? currentManeuverActorDoorSpent : 0;
+  return Math.max(0, base - spent);
+}
 
 
 // ====================================================
@@ -2158,6 +2215,10 @@ const BATTLE_ART_THEMES = Object.freeze({
   mansao_baskerville: {
     arena: ['LAYOUT/MAPAS/fundo_mansão baskerville', 'LAYOUT/MAPAS/fundo_mansao_baskerville', 'LAYOUT/MAPAS/fundo_baskerville', 'LAYOUT/MAPAS/fundo_marmoreal'],
     hand: ['LAYOUT/MAPAS/handarena/mansão baskerville_handarena', 'LAYOUT/MAPAS/handarena/mansao_baskerville_handarena', 'LAYOUT/MAPAS/handarena/baskerville_handarena', 'LAYOUT/MAPAS/handarena/marmoreal_handarena']
+  },
+  heorot: {
+    arena: ['LAYOUT/MAPAS/fundo_heorot', 'LAYOUT/MAPAS/fundo_yukon', 'LAYOUT/MAPAS/fundo_marmoreal'],
+    hand: ['LAYOUT/MAPAS/handarena/heorot_handarena', 'LAYOUT/MAPAS/handarena/yukon_handarena', 'LAYOUT/MAPAS/handarena/marmoreal_handarena']
   }
 });
 let battleThemeRevision = 0;
@@ -2261,6 +2322,8 @@ function applyArenaMap(mapId) {
   loadCalibratedMap(activeArenaId);
   if (Array.isArray(mapData.nodes) && mapData.nodes.length && Array.isArray(mapData.edges)) {
     const secretSet = new Set(Array.isArray(mapData.secretPassages) ? mapData.secretPassages : []);
+    brm4ClosedDoors = new Set();
+    currentManeuverActorDoorSpent = 0;
     BOARD_NODES = mapData.nodes.map(n => ({...n, zones:[...n.zones], colors:[...n.colors], secretPassage: !!(n.secretPassage || secretSet.has(n.id))}));
     BOARD_EDGES = mapData.edges.map(e => [...e]);
     P1_START_NODE = mapData.startNodes[0];
@@ -2373,8 +2436,8 @@ function launchBattle() {
 
     const h1 = HEROES_DATA[p1HeroIdx] || HEROES_DATA[0]; const h2 = HEROES_DATA[p2HeroIdx] || HEROES_DATA[1];
     
-    fighter1 = { id: h1.id, name: h1.name, iconImg: h1.iconImg, iconFallback: h1.iconFallback, move: h1.move, range: h1.range, passive: h1.passive, sidekick: h1.sidekick, sidekicks: [], cardBack: h1.cardBack, abilityCard: h1.abilityCard, maxHp: h1.hp, hp: h1.hp, pos: startNode1, startTurnPos: startNode1, setupAnchorPos: startNode1, isHero: true, deck: createDeck(h1), hand: [], discard: [], size: (h1.id === 'alice' ? 'BIG' : null), form: (h1.id==='jekyll'?'JEKYLL':null), fogNodes: [] }; fighter1.owner = fighter1;
-    fighter2 = { id: h2.id, name: h2.name, iconImg: h2.iconImg, iconFallback: h2.iconFallback, move: h2.move, range: h2.range, passive: h2.passive, sidekick: h2.sidekick, sidekicks: [], cardBack: h2.cardBack, abilityCard: h2.abilityCard, maxHp: h2.hp, hp: h2.hp, pos: startNode2, startTurnPos: startNode2, setupAnchorPos: startNode2, isHero: true, deck: createDeck(h2), hand: [], discard: [], size: (h2.id === 'alice' ? 'BIG' : null), form: (h2.id==='jekyll'?'JEKYLL':null), fogNodes: [] }; fighter2.owner = fighter2;
+    fighter1 = { id: h1.id, name: h1.name, iconImg: h1.iconImg, iconFallback: h1.iconFallback, move: h1.move, range: h1.range, passive: h1.passive, sidekick: h1.sidekick, sidekicks: [], cardBack: h1.cardBack, abilityCard: h1.abilityCard, maxHp: h1.hp, hp: h1.hp, pos: startNode1, startTurnPos: startNode1, setupAnchorPos: startNode1, isHero: true, deck: createDeck(h1), hand: [], discard: [], size: (h1.id === 'alice' ? 'BIG' : null), form: (h1.id==='jekyll'?'JEKYLL':null), rage: (h1.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter1.owner = fighter1;
+    fighter2 = { id: h2.id, name: h2.name, iconImg: h2.iconImg, iconFallback: h2.iconFallback, move: h2.move, range: h2.range, passive: h2.passive, sidekick: h2.sidekick, sidekicks: [], cardBack: h2.cardBack, abilityCard: h2.abilityCard, maxHp: h2.hp, hp: h2.hp, pos: startNode2, startTurnPos: startNode2, setupAnchorPos: startNode2, isHero: true, deck: createDeck(h2), hand: [], discard: [], size: (h2.id === 'alice' ? 'BIG' : null), form: (h2.id==='jekyll'?'JEKYLL':null), rage: (h2.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter2.owner = fighter2;
     
     for (let i = 0; i < 5; i++) { drawCard(fighter1, true); drawCard(fighter2, true); }
     
@@ -2430,6 +2493,7 @@ function executeRestlessSpiritsOnNode(owner, cellId, adjacentId) {
       if (enemy.obj.hp === 0 && !enemy.isHero) killSidekick(enemy.obj);
       if (enemy.obj.hp === 0) killedAny = true;
       spawnFloatingText(enemy.obj.pos, '-2', '#ef4444'); triggerCellAnimation(enemy.obj.pos, 'damage-anim');
+      if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(enemy.obj, 2);
     }
   });
   playSoundEffect('sword_hit.mp3', 300, 'square', 0.2);
@@ -2930,8 +2994,27 @@ function onCellClicked(cellId) {
     if (!currentManeuverActor) {
       setBannerLog('👣 Selecione primeiro o herói ou um ajudante disponível.', 'sys', true); return;
     }
-    if (getValidMoves(currentManeuverActor.obj, getManeuverMaxDist(currentManeuverActor), activePlayer).includes(cellId)) { 
-        window.BRMatchedFX?.moveUnit(currentManeuverActor.obj, currentManeuverActor.obj.pos, cellId, 'walk'); currentManeuverActor.obj.pos = cellId; playSoundEffect('step.mp3', 600, 'triangle', 0.1); addBattleLog(`👣 ${currentManeuverActor.obj.name} moveu para a casa #${cellId+1}.`, activePlayer === 1 ? 'p1' : 'p2'); startNextManeuverPiece(); 
+    const legalRoutes = getLegalMovementRoutes(currentManeuverActor.obj, getManeuverMaxDist(currentManeuverActor), activePlayer);
+    if (legalRoutes.has(cellId)) {
+      const route = legalRoutes.get(cellId);
+      const stepsUsed = route ? Math.max(1, route.length - 1) : 1;
+      window.BRMatchedFX?.moveUnit(currentManeuverActor.obj, currentManeuverActor.obj.pos, cellId, 'walk');
+      currentManeuverActor.obj.pos = cellId;
+      playSoundEffect('step.mp3', 600, 'triangle', 0.1);
+      addBattleLog(`👣 ${currentManeuverActor.obj.name} moveu para a casa #${cellId+1}.`, activePlayer === 1 ? 'p1' : 'p2');
+      if (brm4GetActiveDoors().length > 0) {
+        currentManeuverActorDoorSpent += stepsUsed;
+        const leftMoves = getManeuverMaxDist(currentManeuverActor);
+        const adjDoors = brm4UnitAdjacentDoors(cellId);
+        const canCloseAdj = adjDoors.some(d => !brm4ClosedDoors.has(d.id)) && brm4ClosedDoors.size < brm4GetMaxClosedDoors();
+        const canOpenAdj = leftMoves >= 1 && adjDoors.some(d => brm4ClosedDoors.has(d.id));
+        if (leftMoves > 0 || canCloseAdj || canOpenAdj) {
+          setBannerLog(`🚪 ${currentManeuverActor.obj.name} na casa #${cellId+1}: ${leftMoves} mov. restante(s). Clique em uma porta adjacente para fechar/abrir ou clique em "Concluir movimento".`, activePlayer === 1 ? 'p1' : 'p2', true);
+          updateArenaUI();
+          return;
+        }
+      }
+      startNextManeuverPiece();
     } else { playSoundEffect('error.mp3', 160, 'sawtooth', 0.1); setBannerLog('⚠️ Destino inválido ou bloqueado!', 'sys', true); }
     return;
   }
@@ -3075,15 +3158,65 @@ function selectManeuverActor(unit) {
   const selected = maneuverFightersQueue.find(f => f.obj === unit && f.obj.pos >= 0);
   if (!selected) return false;
   currentManeuverActor = selected;
+  currentManeuverActorDoorSpent = 0;
   isSelectingBoostCard = false;
   const maxDist = getManeuverMaxDist(selected);
-  setBannerLog(`👣 ${unit.name} selecionado. Mova em até ${maxDist} espaços ou pule.`,
+  const adjDoors = brm4UnitAdjacentDoors(unit.pos);
+  const doorTip = adjDoors.length ? ' (ou clique em uma porta adjacente para fechar/abrir)' : '';
+  setBannerLog(`👣 ${unit.name} selecionado. Mova em até ${maxDist} espaços${doorTip} ou pule.`,
     activePlayer === 1 ? 'p1' : 'p2', true);
   updateArenaUI();
   return true;
 }
+function brm4ToggleDoorDuringManeuver(doorId) {
+  if (localHandLocked() || isGameOver) return false;
+  if (interactionState !== 'MANEUVER_QUEUE' || !currentManeuverActor || isSelectingBoostCard) return false;
+  const door = brm4GetActiveDoors().find(d => d.id === doorId);
+  if (!door) return false;
+  const unit = currentManeuverActor.obj;
+  const adj = brm4UnitAdjacentDoors(unit.pos);
+  if (!adj.some(d => d.id === doorId)) {
+    setBannerLog(`🚪 ${unit.name} precisa estar adjacente à ${door.label} para interagir com ela.`, 'sys', true);
+    return false;
+  }
+  const isClosed = brm4ClosedDoors.has(doorId);
+  if (!isClosed) {
+    const limit = brm4GetMaxClosedDoors();
+    if (brm4ClosedDoors.size >= limit) {
+      playSoundEffect('error.mp3', 200, 'sawtooth', 0.14);
+      setBannerLog(`🚪 Limite atingido: no máximo ${limit} portas podem ficar fechadas ao mesmo tempo em Heorot.`, 'sys', true);
+      return false;
+    }
+    brm4ClosedDoors.add(doorId);
+    rebuildGraph();
+    playSoundEffect('block.mp3', 210, 'triangle', 0.22);
+    addBattleLog(`🚪 ${unit.name} fechou a ${door.label} (0 movimento).`, activePlayer === 1 ? 'p1' : 'p2');
+    setBannerLog(`🚪 ${door.label} FECHADA! ${unit.name} ainda pode mover até ${getManeuverMaxDist(currentManeuverActor)} espaço(s).`, activePlayer === 1 ? 'p1' : 'p2', true);
+    window.BRMatchedFX?.doorFX?.(door, true);
+    updateArenaUI();
+    return true;
+  } else {
+    const remaining = getManeuverMaxDist(currentManeuverActor);
+    if (remaining < 1) {
+      playSoundEffect('error.mp3', 200, 'sawtooth', 0.14);
+      setBannerLog(`🚪 Sem movimento restante para abrir a ${door.label} (custa 1 movimento).`, 'sys', true);
+      return false;
+    }
+    currentManeuverActorDoorSpent++;
+    brm4ClosedDoors.delete(doorId);
+    rebuildGraph();
+    playSoundEffect('click.mp3', 380, 'triangle', 0.2);
+    const leftAfter = getManeuverMaxDist(currentManeuverActor);
+    addBattleLog(`🚪 ${unit.name} abriu a ${door.label} (-1 movimento; restam ${leftAfter}).`, activePlayer === 1 ? 'p1' : 'p2');
+    setBannerLog(`🚪 ${door.label} ABERTA! ${unit.name} tem ${leftAfter} movimento(s) restante(s).`, activePlayer === 1 ? 'p1' : 'p2', true);
+    window.BRMatchedFX?.doorFX?.(door, false);
+    updateArenaUI();
+    return true;
+  }
+}
 function startNextManeuverPiece() {
   isSelectingBoostCard = false;
+  currentManeuverActorDoorSpent = 0;
   if (currentManeuverActor) {
     maneuverFightersQueue = maneuverFightersQueue.filter(f => f.obj !== currentManeuverActor.obj);
   }
@@ -3139,11 +3272,19 @@ function skipCurrentFighterMove() {
 }
 
 // Regra única para todos os fluxos de defesa (jogador, bot e interface).
-// ATAQUE e ESQUEMA nunca podem defender, mesmo que a carta tenha valor de reforço.
+// ATAQUE e ESQUEMA nunca podem defender, exceto "Que Orelhas Grandes Você Tem" da Chapeuzinho quando [LÂMINAS] estiver na cesta.
 function isCardValidForDefense(card, target) {
   if (!card || !target || !target.obj || target.obj.hp <= 0) return false;
-  if (card.type !== 'DEFESA' && card.type !== 'VERSATIL') return false;
-  if (!brm3CardFormAllowed(card, target.owner || (target.player === 1 ? fighter1 : fighter2))) return false;
+  const owner = target.owner || (target.player === 1 ? fighter1 : fighter2);
+  const isRedBigEarsDefense = !!(
+    card.name === 'What Big Ears You Have' &&
+    owner?.id === 'littlered' &&
+    target.isHero === true &&
+    typeof brm4BasketMatches === 'function' &&
+    brm4BasketMatches(owner, 'laminas')
+  );
+  if (card.type !== 'DEFESA' && card.type !== 'VERSATIL' && !isRedBigEarsDefense) return false;
+  if (!brm3CardFormAllowed(card, owner)) return false;
   return card.who === 'ANY' ||
     (card.who === 'HERO' && target.isHero === true) ||
     (card.who === 'SIDEKICK' && target.isHero === false);
@@ -3402,8 +3543,452 @@ function brm3SwitchForm(fighter, form) {
     triggerFlip(document.querySelector(`#board-nodes-container .jekyll-coin-token.token-${sideNum}`));
   }
 }
+
+// ====================================================
+// BETA 4.0 — BEOWULF (FÚRIA) & CHAPEUZINHO VERMELHO (CESTA)
+// ====================================================
+const BRM4_STARTING_BASKET = Object.freeze({
+  name: 'Cesta Inicial',
+  titlePt: 'Cesta Inicial',
+  basketIcon: 'curinga',
+  isStartingBasket: true,
+  img: 'LAYOUT/ACESSÓRIOS/acessorio_cestadachapeuzinho.png'
+});
+
+const BRM4_BASKET_META = Object.freeze({
+  curinga: { key: 'curinga', label: 'Coringa', emoji: '✨', color: '#f5c542', img: 'LAYOUT/ACESSÓRIOS/acessorio_curingasimbolo.png' },
+  lobo:    { key: 'lobo',    label: 'Lobo',    emoji: '🐺', color: '#f97316', img: 'LAYOUT/ACESSÓRIOS/acessorio_simbolo lobo.png' },
+  flor:    { key: 'flor',    label: 'Flor',    emoji: '🌸', color: '#f472b6', img: 'LAYOUT/ACESSÓRIOS/acessorio_simbolo flor.png' },
+  laminas: { key: 'laminas', label: 'Lâminas', emoji: '⚔️', color: '#38bdf8', img: 'LAYOUT/ACESSÓRIOS/acessorio_simbolo laminas.png' }
+});
+
+function brm4GetLittleRedBasketCard(owner, excludeCard = null) {
+  if (!owner || owner.id !== 'littlered') return null;
+  const discard = Array.isArray(owner.discard) ? owner.discard : [];
+  for (let i = discard.length - 1; i >= 0; i--) {
+    const c = discard[i];
+    if (!c) continue;
+    if (excludeCard && c === excludeCard) continue;
+    return c;
+  }
+  return BRM4_STARTING_BASKET;
+}
+
+function brm4GetLittleRedBasketIcon(owner, excludeCard = null) {
+  const top = brm4GetLittleRedBasketCard(owner, excludeCard);
+  return top?.basketIcon || 'curinga';
+}
+
+function brm4BasketMatches(owner, requiredIcon, excludeCard = null) {
+  if (!owner || owner.id !== 'littlered' || !requiredIcon) return false;
+  const current = brm4GetLittleRedBasketIcon(owner, excludeCard);
+  return current === 'curinga' || current === requiredIcon;
+}
+
+function brm4GetRage(owner) {
+  if (!owner || owner.id !== 'beowulf') return 0;
+  return Math.max(0, Math.min(3, Number(owner.rage) || 0));
+}
+
+function brm4GainRage(owner, amount, reason = '') {
+  if (!owner || owner.id !== 'beowulf' || owner.hp <= 0) return 0;
+  const cur = brm4GetRage(owner);
+  const next = Math.min(3, cur + Math.max(0, Number(amount) || 0));
+  const gained = next - cur;
+  owner.rage = next;
+  if (gained > 0) {
+    if (Number.isInteger(owner.pos) && owner.pos >= 0 && typeof spawnFloatingText === 'function') {
+      spawnFloatingText(owner.pos, `🔥 +${gained} FÚRIA`, '#f97316');
+    }
+    globalThis.BRMatchedFX?.rageFX?.(owner.pos, gained, next);
+    const pTag = owner === fighter1 ? 'p1' : (owner === fighter2 ? 'p2' : 'sys');
+    if (typeof addBattleLog === 'function') {
+      addBattleLog(`🔥 ${owner.name} ganhou +${gained} Fúria${reason ? ` (${reason})` : ''} — Total: ${next}/3.`, pTag);
+    }
+  }
+  return gained;
+}
+
+function brm4SpendRage(owner, amount, reason = '') {
+  if (!owner || owner.id !== 'beowulf') return false;
+  const need = Math.max(0, Number(amount) || 0);
+  if (need === 0) return true;
+  const cur = brm4GetRage(owner);
+  if (cur < need) return false;
+  owner.rage = cur - need;
+  if (Number.isInteger(owner.pos) && owner.pos >= 0 && typeof spawnFloatingText === 'function') {
+    spawnFloatingText(owner.pos, `🔥 -${need} FÚRIA`, '#fb923c');
+  }
+  globalThis.BRMatchedFX?.rageFX?.(owner.pos, -need, owner.rage);
+  const pTag = owner === fighter1 ? 'p1' : (owner === fighter2 ? 'p2' : 'sys');
+  if (typeof addBattleLog === 'function') {
+    addBattleLog(`🔥 ${owner.name} gastou ${need} de Fúria${reason ? ` (${reason})` : ''} — Restante: ${owner.rage}/3.`, pTag);
+  }
+  return true;
+}
+
+function brm4OnUnitDamaged(unit, amount) {
+  if (!unit || !unit.isHero || unit.id !== 'beowulf' || unit.hp <= 0) return 0;
+  if ((Number(amount) || 0) <= 0) return 0;
+  return brm4GainRage(unit, 1, 'sofreu dano');
+}
+
+function brm4CleanCardFlags(card) {
+  if (!card) return;
+  delete card.brm4EqualGrendelResolved;
+  delete card.brm4EqualGrendelSpent;
+  delete card.brm4WarKingResolved;
+  delete card.brm4WarKingSpent;
+  delete card.brm4HeirloomResolved;
+  delete card.brm4HeirloomSet5;
+  delete card.brm4HeirloomBoostCard;
+}
+
+function brm4AfterCombatCard(card, state, cardOwner, player, isAttacking, choices) {
+  if (!card || !cardOwner || !['beowulf', 'littlered'].includes(cardOwner.id)) return;
+  const markFx = (txt) => { if (typeof brmMarkCardEffect === 'function') brmMarkCardEffect(state, isAttacking ? 'atk' : 'def', txt); };
+  const enemy = isAttacking ? state.tempTarget.obj : state.tempAttacker.obj;
+  const enemyOwner = isAttacking ? state.enemyOwner : state.owner;
+  const win = isAttacking ? state.attackerWonCombat : state.defenderWonCombat;
+
+  // --- BEOWULF & WIGLAF ---
+  if (cardOwner.id === 'beowulf') {
+    if (card.name === 'Fatal Struggle') {
+      const beneficiary = win ? cardOwner : enemyOwner;
+      for (let i = 0; i < 2; i++) if (!drawCard(beneficiary)) break;
+      markFx(win ? `venceu: ${cardOwner.name} comprou 2 cartas` : `perdeu: ${enemyOwner.name} comprou 2 cartas`);
+    }
+    if (card.name === 'Hot for Battle') {
+      const wiglaf = (cardOwner.sidekicks || []).find(s => s.hp > 0 && s.pos >= 0);
+      if (wiglaf && cardOwner.hp > 0 && cardOwner.pos >= 0) {
+        markFx('Wiglaf pode trocar de espaço com Beowulf');
+        choices.push(done => {
+          const opts = [
+            { label: `Trocar de espaço com Beowulf (Casa #${wiglaf.pos + 1} ↔ #${cardOwner.pos + 1})`, swap: true, score: calcDistance(cardOwner.pos, enemy?.pos ?? -1) > calcDistance(wiglaf.pos, enemy?.pos ?? -1) ? 16 : 4 },
+            { label: 'Permanecer no lugar', swap: false, score: 8 }
+          ];
+          v59Choose(opts, player, 'Pronto para a Batalha: Wiglaf deseja trocar de espaço com Beowulf?', pick => {
+            if (pick?.swap && wiglaf.hp > 0 && cardOwner.hp > 0) {
+              const pW = wiglaf.pos, pB = cardOwner.pos;
+              wiglaf.pos = pB; cardOwner.pos = pW;
+              window.BRMatchedFX?.moveUnit?.(wiglaf, pW, pB, 'teleport');
+              window.BRMatchedFX?.moveUnit?.(cardOwner, pB, pW, 'teleport');
+              addBattleLog(`🛡️ Pronto para a Batalha: Wiglaf trocou de lugar com Beowulf (Casas #${pW + 1} ↔ #${pB + 1}).`, player === 1 ? 'p1' : 'p2');
+              updateArenaUI();
+            }
+            done();
+          });
+        });
+      }
+    }
+    if (card.name === 'No Contest Expecteth' && isAttacking && win && !state.tempTarget.isHero && enemy && enemy.hp > 0 && brm4GetRage(cardOwner) >= 3) {
+      markFx('pode gastar 3 de Fúria para derrotar ajudante');
+      choices.push(done => {
+        const opts = [
+          { label: `Gastar 3 de Fúria para DERROTAR ${enemy.name} imediatamente!`, kill: true, score: enemy.hp >= 4 ? 30 : 12 },
+          { label: 'Guardar Fúria', kill: false, score: 6 }
+        ];
+        v59Choose(opts, player, `Sem Contestação: gastar 3 de Fúria para derrotar ${enemy.name}?`, pick => {
+          if (pick?.kill && enemy.hp > 0 && brm4SpendRage(cardOwner, 3, 'Sem Contestação')) {
+            const pos = enemy.pos;
+            enemy.hp = 0;
+            killSidekick(enemy);
+            if (Number.isInteger(pos) && pos >= 0) {
+              spawnFloatingText(pos, 'DERROTADO!', '#ef4444');
+              triggerCellAnimation(pos, 'damage-anim');
+            }
+            addBattleLog(`🪓 Sem Contestação: Beowulf gastou 3 de Fúria e derrotou ${enemy.name}!`, player === 1 ? 'p1' : 'p2');
+            checkGameWinner();
+            updateArenaUI();
+          }
+          done();
+        });
+      });
+    }
+  }
+
+  // --- CHAPEUZINHO VERMELHO & CAÇADOR ---
+  if (cardOwner.id === 'littlered') {
+    if (card.name === 'Once Upon a Time') {
+      if (brm4BasketMatches(cardOwner, 'laminas', card)) {
+        if (enemy && enemy.hp > 0) {
+          markFx('[⚔️ Lâminas] causou 3 de dano ao oponente');
+          globalThis.BRMatchedFX?.basketFX?.(cardOwner.pos, 'laminas');
+          v59ApplyDamage(enemy, 3, 'Era Uma Vez');
+        }
+      } else {
+        if (isAttacking) state.atkMissReason = 'cesta não possui [Lâminas]';
+        else state.defMissReason = 'cesta não possui [Lâminas]';
+      }
+    }
+    if (card.name === "The Wolf's Skin") {
+      if (brm4BasketMatches(cardOwner, 'lobo', card)) {
+        let drawn = 0;
+        for (let i = 0; i < 2; i++) { if (!drawCard(cardOwner)) break; drawn++; }
+        globalThis.BRMatchedFX?.basketFX?.(cardOwner.pos, 'lobo');
+        markFx(`[🐺 Lobo] comprou ${drawn} carta(s)`);
+      } else {
+        if (isAttacking) state.atkMissReason = 'cesta não possui [Lobo]';
+        else state.defMissReason = 'cesta não possui [Lobo]';
+      }
+    }
+    if (card.name === 'What a Terrible Big Mouth You Have') {
+      if (brm4BasketMatches(cardOwner, 'lobo', card)) {
+        const oppPrintedVal = isAttacking ? Number(state.defCardUsed?.val || 0) : Number(state.card?.val || 0);
+        if (enemy && enemy.hp > 0 && oppPrintedVal > 0) {
+          markFx(`[🐺 Lobo] causou ${oppPrintedVal} de dano (valor impresso)`);
+          globalThis.BRMatchedFX?.basketFX?.(cardOwner.pos, 'lobo');
+          v59ApplyDamage(enemy, oppPrintedVal, 'Que Boca Grande Você Tem');
+        } else {
+          markFx('[🐺 Lobo] valor impresso da carta oponente é 0');
+        }
+      } else {
+        if (isAttacking) state.atkMissReason = 'cesta não possui [Lobo]';
+        else state.defMissReason = 'cesta não possui [Lobo]';
+      }
+    }
+    if (card.name === 'What Large Hands You Have') {
+      const hasFlor = brm4BasketMatches(cardOwner, 'flor', card);
+      const topOther = brm4GetLittleRedBasketCard(cardOwner, card);
+      const hasRealTopDiscard = !!(topOther && !topOther.isStartingBasket && cardOwner.discard.includes(topOther));
+      markFx(hasFlor && hasRealTopDiscard ? '[🌸 Flor] pode recuperar esta carta ou topo do descarte' : 'pode retornar esta carta para a mão');
+      choices.push(done => {
+        const opts = [];
+        if (hasFlor && hasRealTopDiscard) {
+          const topName = topOther.titlePt || topOther.name;
+          opts.push({ label: `🌸 [Flor] Recuperar [${topName}] do topo do descarte`, mode: 'top', card: topOther, score: (topOther.val || 0) * 3 + (topOther.type === 'ESQUEMA' ? 10 : 8) });
+        }
+        opts.push({ label: `Retornar [${card.titlePt || card.name}] para a mão`, mode: 'self', card, score: 12 });
+        opts.push({ label: 'Deixar no descarte (manter símbolo [🐺 Lobo] na cesta)', mode: 'none', score: 2 });
+        v59Choose(opts, player, 'Que Mãos Grandes Você Tem: escolha o que retornar para a mão', pick => {
+          if (pick?.mode === 'self') {
+            const idx = cardOwner.discard.lastIndexOf(card);
+            if (idx !== -1) {
+              brm4CleanCardFlags(card);
+              cardOwner.hand.push(cardOwner.discard.splice(idx, 1)[0]);
+              addBattleLog(`🧺 Que Mãos Grandes Você Tem: ${cardOwner.name} retornou [${card.titlePt || card.name}] para a mão.`, player === 1 ? 'p1' : 'p2');
+            }
+          } else if (pick?.mode === 'top' && pick.card) {
+            const idx = cardOwner.discard.lastIndexOf(pick.card);
+            if (idx !== -1) {
+              brm4CleanCardFlags(pick.card);
+              cardOwner.hand.push(cardOwner.discard.splice(idx, 1)[0]);
+              globalThis.BRMatchedFX?.basketFX?.(cardOwner.pos, 'flor');
+              addBattleLog(`🌸 Que Mãos Grandes Você Tem: ${cardOwner.name} recuperou [${pick.card.titlePt || pick.card.name}] do descarte!`, player === 1 ? 'p1' : 'p2');
+            }
+          }
+          updateArenaUI();
+          done();
+        });
+      });
+    }
+  }
+}
+
+function brm4ResolveScheme(owner, card, player) {
+  if (!owner || !card || !['beowulf', 'littlered'].includes(owner.id)) return false;
+  const foe = player === 1 ? fighter2 : fighter1;
+  const pTag = player === 1 ? 'p1' : 'p2';
+
+  // --- BEOWULF SCHEMES ---
+  if (owner.id === 'beowulf') {
+    if (card.name === 'Vigor and Courage') {
+      if (foe.hand.length > 0) {
+        const rIdx = Math.floor(Math.random() * foe.hand.length);
+        const discarded = foe.hand.splice(rIdx, 1)[0];
+        foe.discard.push(discarded);
+        window.BRMatchedFX?.forcedDiscard?.(foe, fighter1, fighter2);
+        const boostGain = Number(discarded.boost) || 0;
+        addBattleLog(`🪓 Vigor e Coragem: ${foe.name} descartou [${discarded.titlePt || discarded.name}] (REFORÇO ${boostGain}).`, pTag);
+        if (boostGain > 0) brm4GainRage(owner, boostGain, 'Vigor e Coragem');
+      } else {
+        addBattleLog(`🪓 Vigor e Coragem: ${foe.name} não tinha cartas na mão.`, pTag);
+      }
+      brmRobinResumeScheme();
+      return true;
+    }
+
+    if (card.name === 'Remnant of Valor') {
+      const wiglaf = (owner.sidekicks || []).find(s => s.hp > 0 && s.pos >= 0);
+      if (!wiglaf) { brmRobinResumeScheme(); return true; }
+      const adjUnits = [...getAllMyFighters(1), ...getAllMyFighters(2)]
+        .filter(f => f.obj !== wiglaf && f.obj.hp > 0 && f.obj.pos >= 0 && calcDistance(wiglaf.pos, f.obj.pos) === 1);
+      let beowulfDamaged = false;
+      if (adjUnits.length) globalThis.BRMatchedFX?.areaBurst?.(wiglaf.pos, 'crimson');
+      adjUnits.forEach(f => {
+        const before = f.obj.hp;
+        v59ApplyDamage(f.obj, 1, 'Vestígio de Valor');
+        if (f.obj === owner && f.obj.hp < before) beowulfDamaged = true;
+      });
+      if (beowulfDamaged && !isGameOver) {
+        actionsLeft++;
+        addBattleLog(`🔥 Vestígio de Valor: Beowulf sofreu dano adjacente a Wiglaf e ganhou +1 ação!`, pTag);
+      } else if (!adjUnits.length) {
+        addBattleLog(`🛡️ Vestígio de Valor: nenhum lutador adjacente a Wiglaf.`, pTag);
+      }
+      brmRobinResumeScheme();
+      return true;
+    }
+
+    if (card.name === 'Golden Drinking Horn') {
+      const maxSpend = Math.min(3, brm4GetRage(owner));
+      if (maxSpend <= 0) {
+        addBattleLog(`🍺 Chifre Dourado: Beowulf não possui Fúria para gastar.`, pTag);
+        brmRobinResumeScheme();
+        return true;
+      }
+      const chosenEffects = new Set();
+      const allEffects = [
+        { id: 'draw', label: '🃏 Comprar 2 cartas (custa 1 Fúria)', score: owner.hand.length <= 4 ? 22 : 12 },
+        { id: 'move', label: '👣 Mover Beowulf até 4 espaços (custa 1 Fúria)', score: calcDistance(owner.pos, foe.pos) > 1 ? 18 : 6 },
+        { id: 'heal', label: '❤️ Beowulf recupera 2 pontos de vida (custa 1 Fúria)', score: owner.hp <= owner.maxHp - 2 ? 25 : -5 }
+      ];
+      const pickNext = () => {
+        const remRage = brm4GetRage(owner);
+        const available = allEffects.filter(e => !chosenEffects.has(e.id));
+        if (remRage <= 0 || available.length === 0) {
+          finishHorn();
+          return;
+        }
+        const opts = [
+          ...available.map(e => ({ label: e.label, effectId: e.id, score: e.score })),
+          { label: chosenEffects.size ? `✅ Concluir (${chosenEffects.size} efeito(s) escolhido(s))` : '⏩ Não gastar Fúria', effectId: 'stop', score: chosenEffects.size ? 10 : -5 }
+        ];
+        v59Choose(opts, player, `Chifre Dourado (Fúria disponível: ${remRage}/3): escolha um efeito`, pick => {
+          if (!pick || pick.effectId === 'stop') { finishHorn(); return; }
+          if (brm4SpendRage(owner, 1, 'Chifre Dourado')) {
+            chosenEffects.add(pick.effectId);
+          }
+          pickNext();
+        });
+      };
+      const finishHorn = () => {
+        if (chosenEffects.has('heal') && owner.hp > 0) {
+          const before = owner.hp;
+          brm3Heal(owner, 2);
+          const rec = owner.hp - before;
+          if (rec > 0) {
+            spawnFloatingText(owner.pos, `+${rec}`, '#2ed573');
+            triggerCellAnimation(owner.pos, 'heal-anim');
+            playSoundEffect('healing.mp3');
+            globalThis.BRMatchedFX?.heal?.(owner.pos, rec);
+          }
+        }
+        if (chosenEffects.has('draw')) {
+          for (let i = 0; i < 2; i++) if (!drawCard(owner)) break;
+        }
+        if (chosenEffects.has('move') && owner.hp > 0 && !isGameOver) {
+          postCombatQueue.push({ unit: { player, obj: owner, isHero: true, owner }, dist: 4, effect: 'Chifre Dourado' });
+          processNextPostCombatMove();
+          return;
+        }
+        brmRobinResumeScheme();
+      };
+      pickNext();
+      return true;
+    }
+  }
+
+  // --- CHAPEUZINHO VERMELHO SCHEMES ---
+  if (owner.id === 'littlered') {
+    if (card.name === 'A Grimm Tale') {
+      const hasWolf = brm4BasketMatches(owner, 'lobo', card);
+      const healAmt = hasWolf ? 4 : 2;
+      const before = owner.hp;
+      brm3Heal(owner, healAmt);
+      const rec = owner.hp - before;
+      if (hasWolf) globalThis.BRMatchedFX?.basketFX?.(owner.pos, 'lobo');
+      if (rec > 0) {
+        spawnFloatingText(owner.pos, `+${rec}`, '#2ed573');
+        triggerCellAnimation(owner.pos, 'heal-anim');
+        playSoundEffect('healing.mp3');
+        globalThis.BRMatchedFX?.heal?.(owner.pos, rec);
+      }
+      addBattleLog(`🧺 Um Conto Sombrio${hasWolf ? ' [🐺 Lobo]' : ''}: ${owner.name} recuperou ${rec} PV (máx. ${healAmt}).`, pTag);
+      brmRobinResumeScheme();
+      return true;
+    }
+
+    if (card.name === 'Into the Woods') {
+      actionsLeft++;
+      addBattleLog(`🌲 Para a Floresta: ${owner.name} ganhou +1 ação e pode mover até 3 espaços.`, pTag);
+      postCombatQueue.push({ unit: { player, obj: owner, isHero: true, owner }, dist: 3, effect: 'Para a Floresta' });
+      processNextPostCombatMove();
+      return true;
+    }
+
+    if (card.name === 'Never Leave the Path') {
+      const topIcon = brm4GetLittleRedBasketIcon(owner, card);
+      const runMode = (mode) => {
+        globalThis.BRMatchedFX?.basketFX?.(owner.pos, mode);
+        if (mode === 'lobo') {
+          const spaces = BOARD_NODES.filter(n => !isNodeOccupied(n.id));
+          if (!spaces.length) { actionsLeft++; brmRobinResumeScheme(); return; }
+          v59Choose(
+            spaces.map(n => ({ label: `Posicionar Chapeuzinho na casa #${n.id + 1}`, pos: n.id, score: calcDistance(n.id, foe.pos) === 1 ? 24 : 5 })),
+            player,
+            'Nunca Saia do Caminho [🐺 Lobo]: coloque Chapeuzinho em qualquer espaço vazio (+1 ação)',
+            selected => {
+              if (selected && Number.isInteger(selected.pos) && !isNodeOccupied(selected.pos)) {
+                const from = owner.pos;
+                owner.pos = selected.pos;
+                window.BRMatchedFX?.moveUnit?.(owner, from, selected.pos, 'teleport');
+                addBattleLog(`🐺 Nunca Saia do Caminho: ${owner.name} posicionou-se na casa #${selected.pos + 1} e ganhou +1 ação!`, pTag);
+              }
+              actionsLeft++;
+              brmRobinResumeScheme();
+            }
+          );
+          return;
+        }
+        if (mode === 'laminas') {
+          const targets = getAllMyFighters(player === 1 ? 2 : 1)
+            .filter(f => f.obj.hp > 0 && f.obj.pos >= 0 && shareZone(owner.pos, f.obj.pos));
+          if (targets.length) globalThis.BRMatchedFX?.areaBurst?.(owner.pos, 'crimson');
+          targets.forEach(t => v59ApplyDamage(t.obj, 2, 'Nunca Saia do Caminho'));
+          addBattleLog(`⚔️ Nunca Saia do Caminho [Lâminas]: causou 2 de dano em ${targets.length} oponente(s) na zona.`, pTag);
+          brmRobinResumeScheme();
+          return;
+        }
+        if (mode === 'flor') {
+          let drawn = 0;
+          for (let i = 0; i < 3; i++) { if (!drawCard(owner)) break; drawn++; }
+          addBattleLog(`🌸 Nunca Saia do Caminho [Flor]: ${owner.name} comprou ${drawn} carta(s).`, pTag);
+          brmRobinResumeScheme();
+          return;
+        }
+        brmRobinResumeScheme();
+      };
+
+      if (topIcon === 'curinga') {
+        const zoneEnemies = getAllMyFighters(player === 1 ? 2 : 1)
+          .filter(f => f.obj.hp > 0 && f.obj.pos >= 0 && shareZone(owner.pos, f.obj.pos)).length;
+        const opts = [
+          { label: '🐺 [Lobo] Posicionar Chapeuzinho em qualquer espaço + 1 ação', mode: 'lobo', score: 16 },
+          { label: `⚔️ [Lâminas] Causar 2 de dano a cada oponente na zona (${zoneEnemies} alvo(s))`, mode: 'laminas', score: zoneEnemies > 0 ? 20 * zoneEnemies : -10 },
+          { label: '🌸 [Flor] Comprar 3 cartas', mode: 'flor', score: owner.hand.length <= 4 ? 22 : 10 }
+        ];
+        v59Choose(opts, player, 'Nunca Saia do Caminho [✨ Coringa]: escolha 1 dos 3 efeitos', pick => {
+          runMode(pick?.mode || 'flor');
+        });
+        return true;
+      }
+      runMode(topIcon);
+      return true;
+    }
+  }
+
+  return false;
+}
 function validarCartaJogada(carta, fase, estadoHeroi) {
-  if (fase === 'DEFESA' && (!carta || (carta.type !== 'DEFESA' && carta.type !== 'VERSATIL'))) { alert(`❌ Defesa inválida! Somente cartas de DEFESA (azuis) ou VERSÁTEIS podem defender. Cartas de ATAQUE não podem ser usadas.`); return false; }
+  const isRedBigEarsDef = !!(
+    fase === 'DEFESA' &&
+    carta?.name === 'What Big Ears You Have' &&
+    estadoHeroi?.id === 'littlered' &&
+    typeof brm4BasketMatches === 'function' &&
+    brm4BasketMatches(estadoHeroi, 'laminas')
+  );
+  if (fase === 'DEFESA' && (!carta || (carta.type !== 'DEFESA' && carta.type !== 'VERSATIL' && !isRedBigEarsDef))) { alert(`❌ Defesa inválida! Somente cartas de DEFESA (azuis) ou VERSÁTEIS podem defender. Cartas de ATAQUE não podem ser usadas.`); return false; }
   if (fase === 'ATAQUE' && carta.type !== 'ATAQUE' && carta.type !== 'VERSATIL') { alert(`❌ Movimento inválido! Não pode usar uma carta de ${carta.type} para atacar.`); return false; }
   if (fase === 'ESQUEMA' && carta.type !== 'ESQUEMA') { alert(`❌ Movimento inválido! Apenas cartas de ESQUEMA podem ser usadas nesta ação.`); return false; }
   if (!brm3CardFormAllowed(carta, estadoHeroi)) { setBannerLog('⚠️ Carta exclusiva da outra forma de Jekyll/Hyde.','sys',true); return false; }
@@ -3568,8 +4153,10 @@ function playCardAction(idx) {
     actionsLeft--; owner.hand.splice(idx, 1); owner.discard.push(card); playSoundEffect('scheme.mp3', 700, 'square', 0.15);
     addBattleLog(`[AÇÃO] ${owner.name} jogou Tática: [${card.name}].`, activePlayer === 1 ? 'p1' : 'p2');
     const schemeNoTarget = (owner.id === 'sherlock' && card.name === 'Eliminate the Impossible' && !(activePlayer === 1 ? fighter2 : fighter1).hand.length)
-      || (card.searchExcalibur && owner.id === 'arthur' && !owner.deck.some(c => c.name === 'Excalibur!') && !owner.discard.some(c => c.name === 'Excalibur!'));
-    if (typeof brmLogSchemeEffect === 'function') brmLogSchemeEffect(card, activePlayer, !schemeNoTarget, schemeNoTarget ? 'alvo/carta indisponível no momento' : '');
+      || (card.searchExcalibur && owner.id === 'arthur' && !owner.deck.some(c => c.name === 'Excalibur!') && !owner.discard.some(c => c.name === 'Excalibur!'))
+      || (owner.id === 'beowulf' && card.name === 'Golden Drinking Horn' && typeof brm4GetRage === 'function' && brm4GetRage(owner) <= 0);
+    if (typeof brmLogSchemeEffect === 'function') brmLogSchemeEffect(card, activePlayer, !schemeNoTarget, schemeNoTarget ? 'alvo/carta ou Fúria indisponível no momento' : '');
+    if (typeof brm4ResolveScheme === 'function' && brm4ResolveScheme(owner, card, activePlayer)) return;
 
     if(owner.id==='invisible' && card.name==='Reign of Terror') {
       const targets=getAllMyFighters(activePlayer===1?2:1);
@@ -4199,6 +4786,133 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
     return;
   }
   const elementaryCanceledAtk = !!(defCardUsed?.name==='Elementary' && defender.id==='sherlock' && defCardUsed.brm3ElementaryResolved && Number(defCardUsed.brm3ElementaryPrediction)===Number(card?.val));
+  const atkCanceledPre = !card?.uncancellable && !(owner.id==='sherlock' && card?.who!=='ANY') && (elementaryCanceledAtk || !!defCardUsed?.isFeint);
+  const defCanceledPre = !defCardUsed?.uncancellable && !(defender.id==='sherlock' && defCardUsed?.who!=='ANY') && (!!card?.isFeint || (card?.name==='Surprise Attack' && owner.id==='invisible'));
+
+  // Beta 4.0 — Beowulf: O Igual de Grendel (INSTANTÂNEO — defensor resolve antes do atacante)
+  if (defCardUsed?.name === 'The Equal of Grendel' && defender.id === 'beowulf' && !defCanceledPre && !defCardUsed.brm4EqualGrendelResolved && brm4GetRage(defender) >= 2 && card) {
+    const dmgVal = Number(card.val) || 0;
+    const defPlayer = activePlayer === 1 ? 2 : 1;
+    v59Choose([
+      { label: `🔥 Gastar 2 de Fúria: causar ${dmgVal} de dano imediato a ${tempAttacker.obj.name}`, spend: true, score: dmgVal >= 3 ? 24 : 4 },
+      { label: 'Não gastar Fúria', spend: false, score: 6 }
+    ], defPlayer, 'O Igual de Grendel (INSTANTÂNEO): gastar 2 de Fúria?', pick => {
+      defCardUsed.brm4EqualGrendelResolved = true;
+      if (pick?.spend && brm4SpendRage(defender, 2, 'O Igual de Grendel')) {
+        defCardUsed.brm4EqualGrendelSpent = true;
+        if (dmgVal > 0 && tempAttacker?.obj?.hp > 0) v59ApplyDamage(tempAttacker.obj, dmgVal, 'O Igual de Grendel');
+      }
+      if (checkGameWinner()) return;
+      if (tempAttacker?.obj?.hp <= 0) {
+        pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null;
+        interactionState = 'IDLE'; updateArenaUI();
+        if (actionsLeft <= 0) checkHandLimitBeforeEndTurn();
+        else if (currentGameMode === 'solo' && activePlayer === 2) { clearTimeout(aiTimer); aiTimer = setTimeout(runAiTurn, aiPresentationDelay('action')); }
+        return;
+      }
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+    });
+    return;
+  }
+  if (card?.name === 'The Equal of Grendel' && owner.id === 'beowulf' && !atkCanceledPre && !card.brm4EqualGrendelResolved && brm4GetRage(owner) >= 2 && defCardUsed) {
+    const dmgVal = Number(defCardUsed.val) || 0;
+    v59Choose([
+      { label: `🔥 Gastar 2 de Fúria: causar ${dmgVal} de dano imediato a ${tempTarget.obj.name}`, spend: true, score: dmgVal >= 3 ? 24 : 4 },
+      { label: 'Não gastar Fúria', spend: false, score: 6 }
+    ], activePlayer, 'O Igual de Grendel (INSTANTÂNEO): gastar 2 de Fúria?', pick => {
+      card.brm4EqualGrendelResolved = true;
+      if (pick?.spend && brm4SpendRage(owner, 2, 'O Igual de Grendel')) {
+        card.brm4EqualGrendelSpent = true;
+        if (dmgVal > 0 && tempTarget?.obj?.hp > 0) v59ApplyDamage(tempTarget.obj, dmgVal, 'O Igual de Grendel');
+      }
+      if (checkGameWinner()) return;
+      if (tempTarget?.obj?.hp <= 0) {
+        pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null;
+        interactionState = 'IDLE'; updateArenaUI();
+        if (actionsLeft <= 0) checkHandLimitBeforeEndTurn();
+        else if (currentGameMode === 'solo' && activePlayer === 2) { clearTimeout(aiTimer); aiTimer = setTimeout(runAiTurn, aiPresentationDelay('action')); }
+        return;
+      }
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+    });
+    return;
+  }
+
+  // Beta 4.0 — Beowulf: O Rei da Guerra (DURANTE — gaste qualquer quantidade de Fúria para +2 por Fúria)
+  if (defCardUsed?.name === 'The War-King' && defender.id === 'beowulf' && !defCanceledPre && !defCardUsed.brm4WarKingResolved && brm4GetRage(defender) > 0) {
+    const maxR = brm4GetRage(defender);
+    const defPlayer = activePlayer === 1 ? 2 : 1;
+    const opts = [];
+    for (let s = 0; s <= maxR; s++) {
+      const projDef = (Number(defCardUsed.val) || 1) + s * 2;
+      const needed = Math.max(0, (Number(card?.val) || 0) - projDef);
+      opts.push({ label: s === 0 ? 'Não gastar Fúria (Defesa 1)' : `🔥 Gastar ${s} de Fúria (Defesa +${s * 2} → ${projDef})`, spend: s, score: needed === 0 ? 28 - s * 3 : (s === maxR ? 18 : 10) });
+    }
+    v59Choose(opts, defPlayer, `O Rei da Guerra (Fúria: ${maxR}/3): quanta Fúria deseja gastar?`, pick => {
+      defCardUsed.brm4WarKingResolved = true;
+      const spent = Number(pick?.spend) || 0;
+      if (spent > 0 && brm4SpendRage(defender, spent, 'O Rei da Guerra')) defCardUsed.brm4WarKingSpent = spent;
+      else defCardUsed.brm4WarKingSpent = 0;
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+    });
+    return;
+  }
+  if (card?.name === 'The War-King' && owner.id === 'beowulf' && !atkCanceledPre && !card.brm4WarKingResolved && brm4GetRage(owner) > 0) {
+    const maxR = brm4GetRage(owner);
+    const opts = [];
+    for (let s = 0; s <= maxR; s++) {
+      const projAtk = (Number(card.val) || 1) + s * 2;
+      opts.push({ label: s === 0 ? 'Não gastar Fúria (Ataque 1)' : `🔥 Gastar ${s} de Fúria (Ataque +${s * 2} → ${projAtk})`, spend: s, score: s === maxR ? 24 : 8 + s * 4 });
+    }
+    v59Choose(opts, activePlayer, `O Rei da Guerra (Fúria: ${maxR}/3): quanta Fúria deseja gastar?`, pick => {
+      card.brm4WarKingResolved = true;
+      const spent = Number(pick?.spend) || 0;
+      if (spent > 0 && brm4SpendRage(owner, spent, 'O Rei da Guerra')) card.brm4WarKingSpent = spent;
+      else card.brm4WarKingSpent = 0;
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+    });
+    return;
+  }
+
+  // Beta 4.0 — Beowulf: A Antiga Herança (DURANTE — imune a cancelamento; pode gastar 2 Fúria para valor 5 e/ou 1 Fúria para REFORÇAR)
+  if (card?.name === 'The Ancient Heirloom' && owner.id === 'beowulf' && !card.brm4HeirloomResolved && brm4GetRage(owner) >= 1) {
+    const r = brm4GetRage(owner);
+    const hasHand = owner.hand.length > 0;
+    const opts = [];
+    if (r >= 3 && hasHand) opts.push({ label: '🔥 Gastar 3 Fúria: Valor 5 + REFORÇAR com 1 carta da mão', set5: true, doBoost: true, score: 30 });
+    if (r >= 2) opts.push({ label: '🔥 Gastar 2 Fúria: Valor desta carta passa a 5', set5: true, doBoost: false, score: 22 });
+    if (r >= 1 && hasHand) opts.push({ label: '🔥 Gastar 1 Fúria: REFORÇAR esta carta com 1 carta da mão', set5: false, doBoost: true, score: 15 });
+    opts.push({ label: 'Não gastar Fúria (manter valor 3)', set5: false, doBoost: false, score: 2 });
+    v59Choose(opts, activePlayer, `A Antiga Herança (Fúria: ${r}/3): escolha como usar sua Fúria`, pick => {
+      card.brm4HeirloomResolved = true;
+      if (pick?.set5 && brm4SpendRage(owner, 2, 'A Antiga Herança (Valor 5)')) {
+        card.brm4HeirloomSet5 = true;
+      }
+      if (pick?.doBoost && owner.hand.length > 0 && brm4SpendRage(owner, 1, 'A Antiga Herança (Reforço)')) {
+        const handOpts = owner.hand.map((c, i) => ({
+          label: `${c.titlePt || c.name} (REFORÇO +${c.boost || 0})`,
+          index: i,
+          handPickOwner: owner,
+          actionVerb: 'descartar como REFORÇO',
+          score: (Number(c.boost) || 0) * 6 - (Number(c.val) || 0)
+        }));
+        v59Choose(handOpts, activePlayer, 'A Antiga Herança: escolha 1 carta da mão para REFORÇAR o ataque', bPick => {
+          if (bPick && owner.hand[bPick.index]) {
+            const boostC = owner.hand.splice(bPick.index, 1)[0];
+            owner.discard.push(boostC);
+            card.brm4HeirloomBoostCard = boostC;
+            playSoundEffect('boost.mp3', 740, 'triangle', 0.15);
+            addBattleLog(`⚡ A Antiga Herança: ${owner.name} reforçou com [${boostC.titlePt || boostC.name}] (+${boostC.boost || 0}).`, activePlayer === 1 ? 'p1' : 'p2');
+          }
+          checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+        }, true);
+        return;
+      }
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+    });
+    return;
+  }
+
   if(!powerDiscardResolved && !elementaryCanceledAtk && !(defCardUsed?.isFeint && !(owner.id==='sherlock'&&card?.who!=='ANY')) && (card?.name==='Beastform' || card?.name==='Forever Hyde')) {
     const valid=card.name==='Forever Hyde'
       ? c=>c.brm3role==='JEKYLL'
@@ -4305,6 +5019,32 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
     if (defFeinted) atkMissReason = 'carta exclusiva de Sherlock/Watson é imune a cancelamento';
     defFeinted=false;
   }
+  // Beta 4.0 — Cartas imunes a cancelamento (ex.: A Antiga Herança de Beowulf)
+  if (card?.uncancellable) {
+    if (atkFeinted) defMissReason = 'efeitos de A Antiga Herança não podem ser cancelados';
+    atkFeinted = false;
+  }
+  if (defCardUsed?.uncancellable) {
+    if (defFeinted) atkMissReason = 'efeitos desta carta não podem ser cancelados';
+    defFeinted = false;
+  }
+  // Beta 4.0 — Efeitos INSTANTÂNEOS de Beowulf & Chapeuzinho
+  if (defCardUsed?.name === 'The Equal of Grendel' && enemyOwner.id === 'beowulf' && !defFeinted && defCardUsed.brm4EqualGrendelSpent) {
+    defEffectNotes.push(`gastou 2 Fúria e causou ${card.val} de dano imediato`);
+  }
+  if (card?.name === 'The Equal of Grendel' && owner.id === 'beowulf' && !atkFeinted && card.brm4EqualGrendelSpent) {
+    atkEffectNotes.push(`gastou 2 Fúria e causou ${defCardUsed?.val || 0} de dano imediato`);
+  }
+  if (card?.name === 'Epic Poem' && owner.id === 'beowulf' && !atkFeinted) {
+    brm4GainRage(owner, 1, 'Poema Épico');
+    const rageBonus = brm4GetRage(owner);
+    atkPower += rageBonus;
+    atkEffectNotes.push(`ganhou 1 Fúria e +${rageBonus} de ataque pela Fúria atual`);
+    visualLogs.push(`Poema Épico: +${rageBonus} de ataque (${rageBonus} Fúria)!`);
+  }
+  if (defCardUsed?.name === 'What Big Ears You Have' && enemyOwner.id === 'littlered') {
+    defEffectNotes.push('[⚔️ Lâminas] jogada como carta de Defesa');
+  }
   const _brmCardLbl = (c) => (typeof brmCardDisplayName === 'function' ? brmCardDisplayName(c) : (c?.titlePt || c?.name || 'Carta'));
   if (defCardUsed?.isFeint && atkFeinted) defEffectNotes.push(`cancelou efeitos de [${_brmCardLbl(card)}]`);
   if ((card.isFeint || (card.name==='Surprise Attack' && owner.id==='invisible')) && defCardUsed && defFeinted) atkEffectNotes.push(`cancelou efeitos de [${_brmCardLbl(defCardUsed)}]`);
@@ -4370,6 +5110,76 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
     atkEffectNotes.push(`descartou [${discarded.name}] (+${bonus})`);
     visualLogs.push(`Emboscada: [${discarded.name}] descartada aleatoriamente (+${bonus} REFORÇO).`);
   }
+  // Beta 4.0 — Beowulf & Chapeuzinho (DURANTE O COMBATE — defensor antes do atacante)
+  if (defCardUsed?.name === 'The War-King' && enemyOwner.id === 'beowulf' && !defFeinted && (defCardUsed.brm4WarKingSpent || 0) > 0) {
+    const wkBonus = defCardUsed.brm4WarKingSpent * 2;
+    defPower += wkBonus;
+    defEffectNotes.push(`gastou ${defCardUsed.brm4WarKingSpent} Fúria (+${wkBonus} defesa)`);
+    visualLogs.push(`Defesa: O Rei da Guerra (+${wkBonus} por Fúria)!`);
+  }
+  if (defCardUsed?.name === 'Stones in the Belly' && enemyOwner.id === 'littlered' && !defFeinted) {
+    if (brm4BasketMatches(enemyOwner, 'laminas', defCardUsed)) {
+      if (owner.hand.length > 0) {
+        const idxS = Math.floor(Math.random() * owner.hand.length);
+        const discS = owner.hand.splice(idxS, 1)[0]; owner.discard.push(discS);
+        const bVal = Number(discS.boost) || 0; defPower += bVal;
+        window.BRMatchedFX?.forcedDiscard?.(owner, fighter1, fighter2);
+        globalThis.BRMatchedFX?.basketFX?.(enemyOwner.pos, 'laminas');
+        defEffectNotes.push(`[⚔️ Lâminas] ${owner.name} descartou [${discS.titlePt || discS.name}] (+${bVal})`);
+        visualLogs.push(`Defesa: Pedras no Estômago (+${bVal} REFORÇO)!`);
+      } else {
+        defMissReason = 'oponente sem cartas na mão';
+      }
+    } else {
+      defMissReason = 'cesta não possui [Lâminas]';
+    }
+  }
+  if (card?.name === 'The War-King' && owner.id === 'beowulf' && !atkFeinted && (card.brm4WarKingSpent || 0) > 0) {
+    const wkBonus = card.brm4WarKingSpent * 2;
+    atkPower += wkBonus;
+    atkEffectNotes.push(`gastou ${card.brm4WarKingSpent} Fúria (+${wkBonus} ataque)`);
+    visualLogs.push(`Ataque: O Rei da Guerra (+${wkBonus} por Fúria)!`);
+  }
+  if (card?.name === 'The Ancient Heirloom' && owner.id === 'beowulf') {
+    if (card.brm4HeirloomSet5) {
+      atkPower = 5;
+      atkEffectNotes.push('gastou 2 Fúria: valor passou a 5');
+      visualLogs.push('A Antiga Herança: valor passou a 5!');
+    }
+    if (card.brm4HeirloomBoostCard) {
+      const hBoost = Number(card.brm4HeirloomBoostCard.boost) || 0;
+      atkPower += hBoost;
+      boostApplied += hBoost;
+      atkEffectNotes.push(`gastou 1 Fúria para reforçar com [${card.brm4HeirloomBoostCard.titlePt || card.brm4HeirloomBoostCard.name}] (+${hBoost})`);
+      visualLogs.push(`A Antiga Herança: Reforço +${hBoost}!`);
+    }
+  }
+  if (card?.name === 'Long Have I Sought You' && owner.id === 'littlered' && !atkFeinted) {
+    if (calcDistance(tempAttacker.obj.pos, tempTarget.obj.pos) === 1) {
+      atkPower = 6;
+      atkEffectNotes.push('Caçador adjacente: ataque passou a 6');
+      visualLogs.push('Há Muito Procurei Você: Caçador adjacente (Valor 6)!');
+    } else {
+      atkMissReason = 'Caçador não está adjacente ao alvo';
+    }
+  }
+  if (card?.name === 'Stones in the Belly' && owner.id === 'littlered' && !atkFeinted) {
+    if (brm4BasketMatches(owner, 'laminas', card)) {
+      if (enemyOwner.hand.length > 0) {
+        const idxS = Math.floor(Math.random() * enemyOwner.hand.length);
+        const discS = enemyOwner.hand.splice(idxS, 1)[0]; enemyOwner.discard.push(discS);
+        const bVal = Number(discS.boost) || 0; atkPower += bVal;
+        window.BRMatchedFX?.forcedDiscard?.(enemyOwner, fighter1, fighter2);
+        globalThis.BRMatchedFX?.basketFX?.(owner.pos, 'laminas');
+        atkEffectNotes.push(`[⚔️ Lâminas] ${enemyOwner.name} descartou [${discS.titlePt || discS.name}] (+${bVal})`);
+        visualLogs.push(`Ataque: Pedras no Estômago (+${bVal} REFORÇO)!`);
+      } else {
+        atkMissReason = 'oponente sem cartas na mão';
+      }
+    } else {
+      atkMissReason = 'cesta não possui [Lâminas]';
+    }
+  }
   // Assalto na Estrada cancela os efeitos do defensor (exceto cartas imunes de Sherlock) e IGNORA sua defesa.
   if (card.isRobinRobbery && !atkFeinted) {
     if (!(enemyOwner.id === 'sherlock' && defCardUsed?.who !== 'ANY')) defFeinted = true;
@@ -4411,6 +5221,25 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
     globalThis.BRMatchedFX?.deduceFX?.(tempTarget.obj.pos, `ELEMENTAR! (${defCardUsed.brm3ElementaryPrediction})`, 'gold');
     globalThis.BRMatchedFX?.cancel?.(tempAttacker.obj.pos, 'Ataque anulado por Elementar!');
     visualLogs.push(`Elementary: previsão correta (${defCardUsed.brm3ElementaryPrediction}); valor de ataque ignorado e efeitos canceláveis anulados.`);
+  }
+  // Beta 4.0 — Chapeuzinho Vermelho: Que Olhos Grandes Você Tem ([🌸 FLOR] ignora o valor da carta oponente)
+  if (defCardUsed?.name === 'What Big Eyes You Have' && enemyOwner.id === 'littlered' && !defFeinted && typeof brm4BasketMatches === 'function' && brm4BasketMatches(enemyOwner, 'flor', defCardUsed)) {
+    if (atkPower > 0) globalThis.BRMatchedFX?.combatValue?.(tempAttacker.obj.pos, atkPower, 0);
+    globalThis.BRMatchedFX?.basketFX?.(enemyOwner.pos, 'flor');
+    defEffectNotes.push(`[🌸 Flor] ignorou o valor de ataque (${atkPower} → 0)`);
+    visualLogs.push('Que Olhos Grandes Você Tem [🌸 Flor]: valor do ataque ignorado!');
+    atkPower = 0;
+  }
+  if (card?.name === 'What Big Eyes You Have' && owner.id === 'littlered' && !atkFeinted && defCardUsed && typeof brm4BasketMatches === 'function' && brm4BasketMatches(owner, 'flor', card)) {
+    if (defPower > 0) globalThis.BRMatchedFX?.combatValue?.(tempTarget.obj.pos, defPower, 0);
+    globalThis.BRMatchedFX?.basketFX?.(owner.pos, 'flor');
+    atkEffectNotes.push(`[🌸 Flor] ignorou o valor de defesa (${defPower} → 0)`);
+    visualLogs.push('Que Olhos Grandes Você Tem [🌸 Flor]: valor da defesa ignorado!');
+    defPower = 0;
+  }
+  if (typeof brm4CleanCardFlags === 'function') {
+    brm4CleanCardFlags(card);
+    brm4CleanCardFlags(defCardUsed);
   }
   let netDamage = Math.max(0, atkPower - defPower);
   if (defCardUsed && (defCardUsed.isBewildermentNew || defCardUsed.isBewilderment) && !defFeinted) { netDamage = 0; defEffectNotes.push('dano de combate anulado'); visualLogs.push("Defesa: Ilusão! (Dano anulado)"); }
@@ -4701,7 +5530,7 @@ function finalizeCombatPhaseTwo(state) {
   if (state.netDamage >= 5) window.BRMatchedPolishFX?.critical(state.tempTarget?.obj?.pos, state.netDamage);
   const brmHpBeforeCombat = state.tempTarget.obj.hp;
   brmCardCombatLog(state);
-  if (state.defenderWonCombat) { combatLog = `🛡️ DEFESA VENCEU! [${state.defCardUsed ? state.defCardUsed.name : 'Sem defesa'}: ${state.defPower}] bloqueou [${state.card.name}: ${state.atkPower}]!`; spawnFloatingText(state.tempTarget.obj.pos, 'DEFENDIDO!', '#00e5ff'); } else { state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - state.netDamage); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog = `⚔️ ATAQUE VENCEU! ${state.netDamage} de dano em ${state.tempTarget.obj.name}!`; spawnFloatingText(state.tempTarget.obj.pos, `-${state.netDamage}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); }
+  if (state.defenderWonCombat) { combatLog = `🛡️ DEFESA VENCEU! [${state.defCardUsed ? state.defCardUsed.name : 'Sem defesa'}: ${state.defPower}] bloqueou [${state.card.name}: ${state.atkPower}]!`; spawnFloatingText(state.tempTarget.obj.pos, 'DEFENDIDO!', '#00e5ff'); } else { state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - state.netDamage); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog = `⚔️ ATAQUE VENCEU! ${state.netDamage} de dano em ${state.tempTarget.obj.name}!`; spawnFloatingText(state.tempTarget.obj.pos, `-${state.netDamage}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, state.netDamage); }
   state.actualDamage = Math.max(0, brmHpBeforeCombat - state.tempTarget.obj.hp);
   brmCombatDamageLog(state, Math.max(0, brmHpBeforeCombat - state.tempTarget.obj.hp), brmHpBeforeCombat);
   if (state.boostApplied > 0) combatLog += ` (Reforço +${state.boostApplied})`;
@@ -4738,6 +5567,7 @@ function finalizeCombatPhaseTwo(state) {
     if (dCard.isRegroupNew || dCard.isRegroup) { let dCount = state.defenderWonCombat ? 2 : 1; for (let d = 0; d < dCount; d++) { if (!drawCard(state.enemyOwner)) break; } brmMarkCardEffect(state, 'def', `comprou ${dCount} carta(s)`); } else if (dCard.draw && !['Scientific Method','Coded Notes'].includes(dCard.name)) { for (let d = 0; d < dCard.draw; d++) { if (!drawCard(state.enemyOwner)) break; } brmMarkCardEffect(state, 'def', `comprou ${dCard.draw} carta(s)`); }
     
     brm3AfterCombatCard(dCard,state,state.enemyOwner,state.tempTarget.player,false,v59AfterCombatChoices);
+    if (typeof brm4AfterCombatCard === 'function') brm4AfterCombatCard(dCard,state,state.enemyOwner,state.tempTarget.player,false,v59AfterCombatChoices);
     if (dCard.isRobinDefenders && state.enemyOwner.id === 'robinhood') {
       brmMarkCardEffect(state, 'def', 'retorno de Fora da Lei');
       v59AfterCombatChoices.push(done => brmRobinReviveOutlaw(state.enemyOwner, state.tempTarget.player, done));
@@ -4781,8 +5611,9 @@ function finalizeCombatPhaseTwo(state) {
     }
     if (state.owner.id==='sherlock' && aCard.name==='Counterpunch' && state.tempAttacker.obj.hp>0 && state.tempTarget.obj.hp>0 && calcDistance(state.tempAttacker.obj.pos,state.tempTarget.obj.pos)===1) { brmMarkCardEffect(state, 'atk', `causou 2 de dano em ${state.tempTarget.obj.name}`); v59ApplyDamage(state.tempTarget.obj,2,aCard.name); }
     brm3AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
+    if (typeof brm4AfterCombatCard === 'function') brm4AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
     if (aCard.isAidChosen && state.attackerWonCombat) { for (let i = 0; i < 2; i++) { if (!drawCard(state.owner)) break; } brmMarkCardEffect(state, 'atk', 'venceu e comprou 2 cartas'); combatLog += ` 🃏 Aid the Chosen One comprou 2 cartas!`; }
-    if (aCard.bonusDmg && state.attackerWonCombat && state.tempTarget.obj.hp > 0) { const beforeEffectHp = state.tempTarget.obj.hp; window.BRMatchedFX?.heroAbility('medusa', state.tempTarget.obj.pos, 'gaze'); state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - aCard.bonusDmg); brmMarkCardEffect(state, 'atk', `venceu e causou +${beforeEffectHp - state.tempTarget.obj.hp} de dano`); addBattleLog(`✨ EFEITO DE [${aCard.name}]: causou ${beforeEffectHp - state.tempTarget.obj.hp} dano adicional em ${state.tempTarget.obj.name} (${beforeEffectHp} → ${state.tempTarget.obj.hp} PV).`, state.tempAttacker.player === 1 ? 'p1' : 'p2'); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog += ` 🐍 Olhar de Pedra causou +${aCard.bonusDmg} de dano!`; spawnFloatingText(state.tempTarget.obj.pos, `-${aCard.bonusDmg}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); }
+    if (aCard.bonusDmg && state.attackerWonCombat && state.tempTarget.obj.hp > 0) { const beforeEffectHp = state.tempTarget.obj.hp; window.BRMatchedFX?.heroAbility('medusa', state.tempTarget.obj.pos, 'gaze'); state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - aCard.bonusDmg); brmMarkCardEffect(state, 'atk', `venceu e causou +${beforeEffectHp - state.tempTarget.obj.hp} de dano`); addBattleLog(`✨ EFEITO DE [${aCard.name}]: causou ${beforeEffectHp - state.tempTarget.obj.hp} dano adicional em ${state.tempTarget.obj.name} (${beforeEffectHp} → ${state.tempTarget.obj.hp} PV).`, state.tempAttacker.player === 1 ? 'p1' : 'p2'); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog += ` 🐍 Olhar de Pedra causou +${aCard.bonusDmg} de dano!`; spawnFloatingText(state.tempTarget.obj.pos, `-${aCard.bonusDmg}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, beforeEffectHp - state.tempTarget.obj.hp); }
     if (aCard.adjDmgAfter && state.tempAttacker.obj.hp > 0 && state.tempAttacker.obj.pos >= 0) {
       const enemies = [...getAllMyFighters(1), ...getAllMyFighters(2)].filter(e => e.obj.hp > 0 && e.obj.pos >= 0 && calcDistance(state.tempAttacker.obj.pos, e.obj.pos) === 1);
       const options = enemies.map(e => ({label: `${e.obj.name} (${e.obj.hp} PV)`, target: e.obj, score: e.obj.hp <= aCard.adjDmgAfter ? 100 : 10}));
@@ -5376,6 +6207,37 @@ function runAiTurn() {
       if (c.name === 'Strange Case' && ai.deck.length > 0 && enemyFighters.some(e => calcDistance(ai.pos, e.obj.pos) === 1)) sScore = Math.max(sScore, 62);
       if (c.name === 'Calming Research' && (ai.hp <= ai.maxHp - 2 || ai.hand.length <= 3)) sScore = Math.max(sScore, 48);
     }
+    // Beta 4.0 — Beowulf & Chapeuzinho Vermelho: pontuação tática dos esquemas
+    if (ai.id === 'beowulf') {
+      const r = brm4GetRage(ai);
+      if (c.name === 'Vigor and Courage' && player.hand.length > 0) sScore = Math.max(sScore, r < 3 ? 58 : 34);
+      if (c.name === 'Golden Drinking Horn' && r >= 1) sScore = Math.max(sScore, (ai.hp <= ai.maxHp - 2 || ai.hand.length <= 3) ? 56 + r * 6 : 30 + r * 4);
+      if (c.name === 'Remnant of Valor') {
+        const wiglaf = (ai.sidekicks || []).find(s => s.hp > 0 && s.pos >= 0);
+        if (wiglaf) {
+          const adjEnemies = enemyFighters.filter(e => calcDistance(wiglaf.pos, e.obj.pos) === 1).length;
+          const adjBeo = calcDistance(wiglaf.pos, ai.pos) === 1 && ai.hp > 3;
+          if (adjEnemies > 0 || adjBeo) sScore = Math.max(sScore, 36 + adjEnemies * 20 + (adjBeo ? 22 : 0));
+        }
+      }
+    }
+    if (ai.id === 'littlered') {
+      if (c.name === 'A Grimm Tale') {
+        const hasWolf = brm4BasketMatches(ai, 'lobo');
+        const healVal = hasWolf ? 4 : 2;
+        if (ai.hp <= ai.maxHp - 2) sScore = Math.max(sScore, (ai.hp <= 8 ? 66 : 38) + (hasWolf ? 18 : 0));
+        else if (ai.hp <= ai.maxHp - 1 && healVal >= 4) sScore = Math.max(sScore, 24);
+      }
+      if (c.name === 'Into the Woods') sScore = Math.max(sScore, hasLegalAttackNow ? 26 : 52);
+      if (c.name === 'Never Leave the Path') {
+        const topIcon = brm4GetLittleRedBasketIcon(ai);
+        const zoneEnemies = enemyFighters.filter(e => shareZone(ai.pos, e.obj.pos)).length;
+        if (topIcon === 'laminas' && zoneEnemies > 0) sScore = Math.max(sScore, 52 + zoneEnemies * 22);
+        else if (topIcon === 'flor' && ai.hand.length <= 5) sScore = Math.max(sScore, 58);
+        else if (topIcon === 'lobo') sScore = Math.max(sScore, hasLegalAttackNow ? 28 : 54);
+        else if (topIcon === 'curinga') sScore = Math.max(sScore, zoneEnemies > 0 ? 68 : 54);
+      }
+    }
     if (sScore > 0) {
       sScore += brmAiLearnBonus(ai.id, 'scheme', c.name, aiDifficulty);
       if (sScore > bestSchemaScore) { bestSchemaScore = sScore; schemaIdx = i; }
@@ -5405,6 +6267,18 @@ function runAiTurn() {
             effVal += aliceSizeCombatBonus(ai, atk, 'attack');
             if (c.isVoyage && ai.id === 'sinbad') effVal += countVoyages(ai);
             if (c.isRobinAmbush) effVal += 2; // valor esperado com BOOST da carta descartada
+            // Beta 4.0 — avaliação de ataque para Beowulf & Chapeuzinho Vermelho
+            if (ai.id === 'beowulf') {
+              const r = brm4GetRage(ai);
+              if (c.name === 'Epic Poem') effVal += Math.min(3, r + 1);
+              if (c.name === 'The War-King') effVal += r * 2;
+              if (c.name === 'The Ancient Heirloom' && r >= 2) effVal = 5;
+            }
+            if (ai.id === 'littlered') {
+              if (c.name === 'Long Have I Sought You' && calcDistance(atk.obj.pos, tgt.obj.pos) === 1) effVal = 6;
+              if (c.name === 'Stones in the Belly' && brm4BasketMatches(ai, 'laminas') && player.hand.length > 0) effVal += 2;
+              if (c.name === 'Once Upon a Time' && brm4BasketMatches(ai, 'laminas')) effVal += 3;
+            }
             // Cartas que não causam dano imediato não devem ser tratadas
             // como golpes certeiros na heurística de finalização.
             effVal = Math.max(0, Number(effVal) || 0);
@@ -5852,6 +6726,10 @@ function updateArenaUI(forceInitNodes = false) {
   let p2Extra = fighter2.id === 'alice' ? `<span class="size-pill ${fighter2.size.toLowerCase()}">${fighter2.size}</span>` : (fighter2.id === 'sinbad' ? `<span class="voyage-pill">Viagens: ${countVoyages(fighter2)}</span>` : '');
   if(fighter1.id==='jekyll') p1Extra+=`<span class="size-pill">${fighter1.form==='HYDE'?'Sr. Hyde':'Dr. Jekyll'}</span>`;
   if(fighter2.id==='jekyll') p2Extra+=`<span class="size-pill">${fighter2.form==='HYDE'?'Sr. Hyde':'Dr. Jekyll'}</span>`;
+  if(fighter1.id==='beowulf') p1Extra+=`<span class="brm4-rage-pill">🔥 Fúria: ${brm4GetRage(fighter1)}/3</span>`;
+  if(fighter2.id==='beowulf') p2Extra+=`<span class="brm4-rage-pill">🔥 Fúria: ${brm4GetRage(fighter2)}/3</span>`;
+  if(fighter1.id==='littlered') { const m1 = BRM4_BASKET_META[brm4GetLittleRedBasketIcon(fighter1)] || BRM4_BASKET_META.curinga; p1Extra+=`<span class="brm4-basket-pill" style="border-color:${m1.color};color:${m1.color};">${m1.emoji} ${m1.label}</span>`; }
+  if(fighter2.id==='littlered') { const m2 = BRM4_BASKET_META[brm4GetLittleRedBasketIcon(fighter2)] || BRM4_BASKET_META.curinga; p2Extra+=`<span class="brm4-basket-pill" style="border-color:${m2.color};color:${m2.color};">${m2.emoji} ${m2.label}</span>`; }
   let p1CardsHUD = `<span style="font-size:10px; color:#cbd5e1; font-weight:800; background:rgba(0,0,0,0.65); padding:2px 8px; border-radius:6px; border:1px solid var(--panel-border);">🃏 Mão: <span style="${fighter1.hand.length >= 7 ? 'color:var(--accent-red);' : ''}">${fighter1.hand.length}</span> | 📚 Deck: ${fighter1.deck.length}</span>`;
   let p2CardsHUD = `<span style="font-size:10px; color:#cbd5e1; font-weight:800; background:rgba(0,0,0,0.65); padding:2px 8px; border-radius:6px; border:1px solid var(--panel-border);">🃏 Mão: <span style="${fighter2.hand.length >= 7 ? 'color:var(--accent-red);' : ''}">${fighter2.hand.length}</span> | 📚 Deck: ${fighter2.deck.length}</span>`;
 
@@ -5962,6 +6840,53 @@ function updateArenaUI(forceInitNodes = false) {
     }
   }
 
+  // Beta 4.0 — Acessórios de HUD: Fúria de Beowulf (0-3) e Símbolo da Cesta da Chapeuzinho Vermelho.
+  for (const [sideNum, fighterObj] of [[1, fighter1], [2, fighter2]]) {
+    const rageId = `brm4-rage-marker-p${sideNum}`;
+    let rMarker = document.getElementById(rageId);
+    if (fighterObj?.id === 'beowulf') {
+      const rage = brm4GetRage(fighterObj);
+      const sideCard = document.getElementById('hero-side-p' + sideNum);
+      if (sideCard) {
+        if (!rMarker) {
+          rMarker = document.createElement('div');
+          rMarker.id = rageId;
+          rMarker.className = `brm4-rage-marker brm4-p${sideNum}`;
+        }
+        if (rMarker.parentElement !== sideCard) sideCard.appendChild(rMarker);
+        rMarker.style.display = 'flex';
+        rMarker.dataset.rage = String(rage);
+        rMarker.title = `Pontos de Fúria de Beowulf: ${rage}/3 (inicia com 1; +1 sempre que sofrer dano)`;
+        rMarker.innerHTML = `<div class="brm4-rage-medallion" style="background-image:${formatCardUrl('LAYOUT/ACESSÓRIOS/acessorio_beowulf.png')};"></div><div class="brm4-rage-pips">${[1,2,3].map(n=>`<span class="brm4-rage-pip ${rage>=n?'lit':''}">🔥</span>`).join('')}</div><div class="brm4-rage-label">FÚRIA ${rage}/3</div>`;
+      }
+    } else if (rMarker) {
+      rMarker.style.display = 'none';
+    }
+
+    const basketId = `brm4-basket-marker-p${sideNum}`;
+    let bMarker = document.getElementById(basketId);
+    if (fighterObj?.id === 'littlered') {
+      const iconKey = brm4GetLittleRedBasketIcon(fighterObj);
+      const meta = BRM4_BASKET_META[iconKey] || BRM4_BASKET_META.curinga;
+      const sideCard = document.getElementById('hero-side-p' + sideNum);
+      if (sideCard) {
+        if (!bMarker) {
+          bMarker = document.createElement('div');
+          bMarker.id = basketId;
+          bMarker.className = `brm4-basket-marker brm4-p${sideNum}`;
+        }
+        if (bMarker.parentElement !== sideCard) sideCard.appendChild(bMarker);
+        bMarker.style.display = 'flex';
+        bMarker.dataset.icon = iconKey;
+        bMarker.style.setProperty('--basket-accent', meta.color);
+        bMarker.title = `Item atual na Cesta da Chapeuzinho: ${meta.label} (${iconKey === 'curinga' ? 'vale por Lobo, Flor ou Lâminas' : 'ativa efeitos com símbolo ' + meta.label})`;
+        bMarker.innerHTML = `<div class="brm4-basket-icon" style="background-image:${formatCardUrl(meta.img)};"></div><div class="brm4-basket-label">${meta.emoji} ${meta.label.toUpperCase()}</div>`;
+      }
+    } else if (bMarker) {
+      bMarker.style.display = 'none';
+    }
+  }
+
   function updatePlayerPileUI(fighter, slotPlayerNum) {
     const drawPileEl = document.getElementById(`visual-draw-pile-p${slotPlayerNum}`);
     const drawCountEl = document.getElementById(`visual-draw-count-p${slotPlayerNum}`);
@@ -5980,6 +6905,10 @@ function updateArenaUI(forceInitNodes = false) {
         const lastCard = fighter.discard[fighter.discard.length - 1];
         discardPileEl.className = `visual-discard-pile has-card ${lastCard.type}`;
         discardPileEl.style.backgroundImage = formatCardUrl(lastCard.img);
+        discardPileEl.innerHTML = ``;
+      } else if (fighter.id === 'littlered') {
+        discardPileEl.className = 'visual-discard-pile has-card brm4-starting-basket';
+        discardPileEl.style.backgroundImage = formatCardUrl(BRM4_STARTING_BASKET.img);
         discardPileEl.innerHTML = ``;
       } else {
         discardPileEl.className = 'visual-discard-pile';
@@ -6176,6 +7105,44 @@ function updateArenaUI(forceInitNodes = false) {
     }
   });
 
+  // Beta 4.0 — Portas Táticas de Heorot (abrem por 1 movimento, fecham por 0 durante Manobra)
+  container.querySelectorAll('.brm4-door-token').forEach(el => el.remove());
+  const activeDoors = brm4GetActiveDoors();
+  if (activeDoors.length > 0 && !isMapEditorActive) {
+    const maneuverDoorMode = interactionState === 'MANEUVER_QUEUE' && !!currentManeuverActor && !isSelectingBoostCard && !botIsActing;
+    const adjDoorIds = maneuverDoorMode ? new Set(brm4UnitAdjacentDoors(currentManeuverActor.obj.pos).map(d => d.id)) : new Set();
+    const remainingMov = maneuverDoorMode ? getManeuverMaxDist(currentManeuverActor) : 0;
+    const maxClosed = brm4GetMaxClosedDoors();
+    activeDoors.forEach(door => {
+      const closed = brm4ClosedDoors.has(door.id);
+      const isAdj = adjDoorIds.has(door.id);
+      const canClose = isAdj && !closed && brm4ClosedDoors.size < maxClosed;
+      const canOpen = isAdj && closed && remainingMov >= 1;
+      const interactive = canClose || canOpen;
+      if (!closed && !interactive) return;
+      const dEl = document.createElement('button');
+      dEl.type = 'button';
+      dEl.className = `brm4-door-token ${door.orientation === 'vertical' ? 'door-vertical' : 'door-horizontal'} ${closed ? 'is-closed' : 'is-open-action'} ${interactive ? 'is-interactive' : ''}`;
+      dEl.style.left = `${door.x}px`;
+      dEl.style.top = `${door.y}px`;
+      dEl.dataset.doorId = door.id;
+      dEl.title = closed
+        ? (canOpen ? `${door.label} (FECHADA) — Clique para ABRIR (custa 1 mov.)` : `${door.label} (FECHADA — bloqueia movimento, ataques e zonas)`)
+        : `${door.label} (ABERTA) — Clique para FECHAR (grátis: 0 mov.)`;
+      if (closed) {
+        dEl.innerHTML = `<span class="brm4-door-bar" style="background-image:${formatCardUrl('LAYOUT/ACESSÓRIOS/marcador de porta fechada_heorot.png')};"></span>${canOpen ? '<span class="brm4-door-tag">ABRIR (-1)</span>' : ''}`;
+      } else {
+        dEl.innerHTML = `<span class="brm4-door-tag open-tag">FECHAR (0)</span>`;
+      }
+      if (interactive) {
+        dEl.onclick = (e) => { e.stopPropagation(); brm4ToggleDoorDuringManeuver(door.id); };
+      } else {
+        dEl.disabled = true;
+      }
+      container.appendChild(dEl);
+    });
+  }
+
   const handBox = document.getElementById('cards-hand-rack'); handBox.innerHTML = '';
   let myAliveSidekicks = (handOwner.sidekicks || []).filter(s => s.hp > 0 && s.pos >= 0).length;
   const totalHand = handOwner.hand.length; const midIndex = (totalHand - 1) / 2;
@@ -6273,6 +7240,7 @@ function onlineExportLocalState() {
     interactionState,
     isGameOver,
     brmBattleRound: typeof brmBattleRound !== 'undefined' ? brmBattleRound : 1,
+    closedDoors: [...brm4ClosedDoors],
     fighter1: brmOnlineCloneFighter(fighter1),
     fighter2: brmOnlineCloneFighter(fighter2),
     setupQueue: Array.isArray(setupQueue) ? setupQueue.map(mapTask) : [],
@@ -6302,6 +7270,8 @@ function onlineApplyServerState(remote, mySeat) {
   interactionState = remote.interactionState || 'IDLE';
   isGameOver = !!remote.isGameOver;
   if (Number.isInteger(remote.brmBattleRound)) brmBattleRound = remote.brmBattleRound;
+  brm4ClosedDoors = new Set(Array.isArray(remote.closedDoors) ? remote.closedDoors : []);
+  rebuildGraph();
   const hydrateTask = (t) => t ? { player: t.player, type: t.type, count: t.count, placed: t.placed, fighter: t.player === 1 ? fighter1 : fighter2 } : null;
   setupQueue = Array.isArray(remote.setupQueue) ? remote.setupQueue.map(hydrateTask).filter(Boolean) : [];
   currentSetupTask = hydrateTask(remote.currentSetupTask);

@@ -244,7 +244,9 @@ function showValueTag(nodeId, before, after) {
     dracula:   { label:'🦇', defLabel:'🩸', css:'dracula',   proj:'crimson', slash:true,  name:'Investida Carmesim de Drácula' },
     invisible: { label:'🌫️', defLabel:'💨', css:'invisible', proj:'mist',    slash:false, name:'Ataque Espectral do Homem Invisível' },
     jekyll:    { label:'⚗️', defLabel:'🧪', css:'jekyll',    proj:'flask',   slash:false, name:'Alquimia de Jekyll' },
-    hyde:      { label:'☣',  defLabel:'☣',  css:'hyde',      proj:'hyde',    slash:true,  name:'Fúria Brutal de Sr. Hyde' }
+    hyde:      { label:'☣',  defLabel:'☣',  css:'hyde',      proj:'hyde',    slash:true,  name:'Fúria Brutal de Sr. Hyde' },
+    beowulf:   { label:'🪓', defLabel:'🛡️', css:'beowulf',   proj:'gold',    slash:true,  name:'Machado Flamejante de Beowulf' },
+    littlered: { label:'🗡️', defLabel:'🧺', css:'littlered', proj:'crimson', slash:true,  name:'Golpe Rubro da Chapeuzinho' }
   });
   function resolveHeroTheme(owner, piece) {
     const id = owner?.id || '';
@@ -255,6 +257,7 @@ function showValueTag(nodeId, before, after) {
     const unitName = String(state?.tempAttacker?.obj?.name || '').toLowerCase();
     if (unitName.includes('watson')) return 'bullet';
     if (unitName.includes('merlin')) return 'magic';
+    if (unitName.includes('caçador') || unitName.includes('cacador')) return 'arrow';
     return HERO_STRIKES[atkTheme]?.proj || 'gold';
   }
   function spawnClawSlash(pt, theme) {
@@ -411,7 +414,9 @@ function showValueTag(nodeId, before, after) {
     sherlock:  { cls: 'brm-hero-sherlock',  icon: '🔎', description: 'Dedução de Sherlock Holmes' },
     dracula:   { cls: 'brm-hero-dracula',   icon: '🦇', description: 'Poder Sombrio de Drácula' },
     invisible: { cls: 'brm-hero-invisible', icon: '🌫️', description: 'Névoa do Homem Invisível' },
-    jekyll:    { cls: 'brm-hero-jekyll',    icon: '⚗️', description: 'Alquimia de Jekyll & Hyde' }
+    jekyll:    { cls: 'brm-hero-jekyll',    icon: '⚗️', description: 'Alquimia de Jekyll & Hyde' },
+    beowulf:   { cls: 'brm-hero-beowulf',   icon: '🔥', description: 'Fúria de Beowulf' },
+    littlered: { cls: 'brm-hero-littlered', icon: '🧺', description: 'Cesta da Chapeuzinho Vermelho' }
   });
   function heroAbility(hero, nodeId, abilityKind = '') {
     if (!allowed() || !Number.isInteger(nodeId)) return false;
@@ -671,5 +676,27 @@ function showValueTag(nodeId, before, after) {
     window.setTimeout(done, 980);
     return true;
   }
-  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst };
+  function rageFX(nodeId, delta = 1, total = 1) {
+    if (!allowed() || document.hidden) return false;
+    if (Number.isInteger(nodeId) && nodeId >= 0) {
+      areaBurst(nodeId, delta > 0 ? 'crimson' : 'gold');
+    }
+    toast(delta > 0 ? `🔥 Beowulf +${delta} Fúria (${total}/3)` : `🔥 Beowulf gastou ${Math.abs(delta)} Fúria (${total}/3)`, 'brm-toast-turn', 1350);
+    return true;
+  }
+  function basketFX(nodeId, iconKey = 'curinga') {
+    if (!allowed() || document.hidden) return false;
+    const labels = { lobo: '🐺 Lobo', flor: '🌸 Flor', laminas: '⚔️ Lâminas', curinga: '✨ Coringa' };
+    if (Number.isInteger(nodeId) && nodeId >= 0) {
+      heroAbility('littlered', nodeId, iconKey);
+    }
+    toast(`🧺 Cesta ativada: ${labels[iconKey] || iconKey}!`, 'brm-toast-turn', 1350);
+    return true;
+  }
+  function doorFX(door, closed = true) {
+    if (!allowed() || document.hidden) return false;
+    toast(closed ? `🚪 ${door?.label || 'Porta'} FECHADA!` : `🚪 ${door?.label || 'Porta'} ABERTA!`, 'brm-toast-turn', 1200);
+    return true;
+  }
+  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX };
 })();

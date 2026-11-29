@@ -3710,7 +3710,8 @@ body.graphics-low #game-over-overlay.brm-final-enter .game-over-visible-actions 
    os controles, o baralho nem as cartas. */
 #arena-screen[data-battle-theme="sarpedon"] .hud-bottom,
 #arena-screen[data-battle-theme="soho"] .hud-bottom,
-#arena-screen[data-battle-theme="mansao_baskerville"] .hud-bottom {
+#arena-screen[data-battle-theme="mansao_baskerville"] .hud-bottom,
+#arena-screen[data-battle-theme="heorot"] .hud-bottom {
   background-color: #101421 !important;
   background-repeat: no-repeat !important;
   background-size: 100% 362% !important;
@@ -4258,6 +4259,153 @@ body.graphics-no-motion #combat-reveal-overlay #rev-atk-box,body.graphics-no-mot
 #board-nodes-container .board-cell.brm3-fog-cell.brm3-fog-occupied {
  border-color: #7dd3fc;
  box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.95), 0 0 20px rgba(56, 189, 248, 0.95);
+}
+
+/* Beta 4.0 — Portas Táticas de Heorot, Fúria de Beowulf e Cesta da Chapeuzinho Vermelho */
+.color-beowulf { border-color: #f97316 !important; box-shadow: 0 0 18px rgba(249, 115, 22, 0.45); }
+.color-littlered { border-color: #e11d48 !important; box-shadow: 0 0 18px rgba(225, 29, 72, 0.45); }
+
+.brm4-rage-pill,
+.brm4-basket-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #f97316;
+  color: #fdba74;
+  vertical-align: middle;
+}
+
+#arena-screen .hero-side-card .brm4-rage-marker,
+#arena-screen .hero-side-card .brm4-basket-marker {
+  position: absolute;
+  top: 6px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 6px;
+  border-radius: 12px;
+  background: rgba(8, 12, 22, 0.92);
+  border: 1.5px solid rgba(249, 115, 22, 0.72);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+  pointer-events: auto;
+}
+#arena-screen .hero-side-card.side-p1 .brm4-rage-marker,
+#arena-screen .hero-side-card.side-p1 .brm4-basket-marker { left: 6px; right: auto; }
+#arena-screen .hero-side-card.side-p2 .brm4-rage-marker,
+#arena-screen .hero-side-card.side-p2 .brm4-basket-marker { right: 6px; left: auto; }
+
+#arena-screen .hero-side-card .brm4-basket-marker {
+  border-color: var(--basket-accent, #f5c542);
+}
+
+.brm4-rage-medallion,
+.brm4-basket-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
+}
+.brm4-basket-icon {
+  border-radius: 10px;
+  background-size: contain;
+  box-shadow: 0 0 12px var(--basket-accent, rgba(245, 197, 66, 0.5));
+}
+.brm4-rage-pips {
+  display: flex;
+  gap: 2px;
+  line-height: 1;
+}
+.brm4-rage-pip {
+  font-size: 11px;
+  opacity: 0.22;
+  filter: grayscale(1);
+  transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease;
+}
+.brm4-rage-pip.lit {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.12);
+}
+.brm4-rage-label,
+.brm4-basket-label {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #fde68a;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.brm4-basket-label {
+  color: var(--basket-accent, #fde68a);
+}
+
+/* Portas Táticas de Heorot no tabuleiro */
+#board-nodes-container .brm4-door-token {
+  position: absolute !important;
+  transform: translate(-50%, -50%);
+  z-index: 32;
+  border: none;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: default;
+}
+#board-nodes-container .brm4-door-token.door-horizontal { width: 92px; height: 28px; }
+#board-nodes-container .brm4-door-token.door-vertical { width: 28px; height: 92px; }
+#board-nodes-container .brm4-door-token.is-interactive { cursor: pointer; }
+#board-nodes-container .brm4-door-token.is-interactive:hover {
+  filter: brightness(1.18) drop-shadow(0 0 10px rgba(251, 191, 36, 0.95));
+}
+#board-nodes-container .brm4-door-bar {
+  position: absolute;
+  width: 90px;
+  height: 26px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
+  pointer-events: none;
+}
+#board-nodes-container .brm4-door-token.door-vertical .brm4-door-bar {
+  transform: rotate(90deg);
+}
+#board-nodes-container .brm4-door-tag {
+  position: relative;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+}
+#board-nodes-container .brm4-door-tag.open-tag {
+  border-color: #10d876;
+  color: #86efac;
+  animation: brm4DoorPulse 1.4s ease-in-out infinite;
+}
+@keyframes brm4DoorPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 216, 118, 0.55); }
+  50% { transform: scale(1.07); box-shadow: 0 0 12px 2px rgba(16, 216, 118, 0.75); }
 }
 
 /* Beta 3.0 — Acessório 3D de Jekyll & Hyde ao lado da carta de habilidade (efeito moeda) */
