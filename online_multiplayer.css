@@ -5,9 +5,17 @@
   display: none !important;
 }
 #online-lobby-screen {
-  background: radial-gradient(circle at 20% 15%, rgba(250, 204, 21, 0.14), transparent 45%),
-              radial-gradient(circle at 80% 85%, rgba(56, 189, 248, 0.14), transparent 45%),
-              linear-gradient(155deg, #070b14 0%, #0f172a 52%, #070b14 100%);
+  background-color: #1a103c;
+  background-image:
+    url("LAYOUT/fundo_seleção.png"),
+    url("LAYOUT/fundo_sele%C3%A7%C3%A3o.png"),
+    url("LAYOUT/fundo_seleção.jpg"),
+    url("LAYOUT/fundo_selecao.png"),
+    radial-gradient(circle at 50% 35%, #4c1d95 0%, #1e1b4b 55%, #090d16 100%);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transition: background-image 0.8s ease-in-out;
   padding: 20px;
   overflow-y: auto;
 }
@@ -255,10 +263,11 @@
 .ol-select-stage {
   border-radius: 18px;
   padding: 14px 12px 16px;
-  background: radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.12), transparent 58%),
-              rgba(8, 13, 25, 0.78);
+  background: radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.1), transparent 58%),
+              rgba(8, 13, 25, 0.46);
+  backdrop-filter: blur(2px);
   border: 1.5px solid rgba(250, 204, 21, 0.32);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
   margin-bottom: 14px;
 }
 #online-lobby-screen .select-layout {

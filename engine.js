@@ -1321,15 +1321,17 @@ let brmSelectionBackgroundRequest = 0;
 let brmSelectionBackgroundTimer = null;
 const BRM_SELECTION_BG_INTERVAL_MS = 15000;
 function brmSetSelectionBackground(index) {
-  const screen = document.getElementById('hero-select-screen');
+  const screens = ['hero-select-screen', 'online-lobby-screen']
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
   const total = brmSelectionBackgrounds.length;
-  if (!screen || !total) return;
+  if (!screens.length || !total) return;
   const wanted = ((index % total) + total) % total;
   brmSelectionBackgroundIndex = wanted;
   const request = ++brmSelectionBackgroundRequest;
   const candidates = brmSelectionBackgrounds[wanted].flatMap(name =>
     ['png', 'jpg', 'jpeg', 'webp'].map(ext => `LAYOUT/${name}.${ext}`));
-  const previousBackground = screen.style.backgroundImage;
+  const previousBackground = screens[0].style.backgroundImage;
   function probe(i) {
     if (request !== brmSelectionBackgroundRequest) return;
     if (i >= candidates.length) {
@@ -1338,17 +1340,20 @@ function brmSetSelectionBackground(index) {
         brmSelectionBackgroundIndex = 0;
         brmSetSelectionBackground(0);
       } else if (previousBackground) {
-        screen.style.backgroundImage = previousBackground;
+        screens.forEach(s => { s.style.backgroundImage = previousBackground; });
       } else {
-        screen.style.removeProperty('background-image');
+        screens.forEach(s => { s.style.removeProperty('background-image'); });
       }
       return;
     }
     const img = new Image();
     img.onload = () => {
       if (request !== brmSelectionBackgroundRequest) return;
-      screen.style.backgroundImage = `url("${encodeURI(candidates[i])}")`;
-      screen.dataset.fundoAtual = String(wanted + 1);
+      const urlVal = `url("${encodeURI(candidates[i])}")`;
+      screens.forEach(s => {
+        s.style.backgroundImage = urlVal;
+        s.dataset.fundoAtual = String(wanted + 1);
+      });
     };
     img.onerror = () => probe(i + 1);
     img.src = encodeURI(candidates[i]);
@@ -1379,8 +1384,11 @@ function brmStartSelectionBackgroundAuto() {
   brmRandomSelectionBackground();
   if (brmSelectionBackgrounds.length > 1) {
     brmSelectionBackgroundTimer = setInterval(() => {
-      const screen = document.getElementById('hero-select-screen');
-      if (!screen || !screen.classList.contains('active')) { brmStopSelectionBackgroundAuto(); return; }
+      const selScreen = document.getElementById('hero-select-screen');
+      const olScreen = document.getElementById('online-lobby-screen');
+      const anyActive = (selScreen && selScreen.classList.contains('active')) ||
+                        (olScreen && olScreen.classList.contains('active'));
+      if (!anyActive) { brmStopSelectionBackgroundAuto(); return; }
       if (typeof document !== 'undefined' && document.hidden) return;
       brmRandomSelectionBackground();
     }, BRM_SELECTION_BG_INTERVAL_MS);
@@ -1390,7 +1398,8 @@ function brmNextSelectionBackground() { brmRandomSelectionBackground(); }
 function brmToggleSelectionBackground() { brmRandomSelectionBackground(); }
 
 function showScreen(id) {
-  if (id !== 'hero-select-screen') brmStopSelectionBackgroundAuto();
+  const isSelectionBgScreen = id === 'hero-select-screen' || id === 'online-lobby-screen';
+  if (!isSelectionBgScreen) brmStopSelectionBackgroundAuto();
   if (id !== 'arena-screen') { abandonInvalidMapDraft(); localHandAuthorizedPlayer = 0; localHandPendingPlayer = 0; localPrivateEffectPlayer = 0; localPrivateEffectCallback = null; const cover = document.getElementById('local-hand-pass-overlay'); if (cover) cover.hidden = true; }
   clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearTimeout(gameOverTimer); clearCombatTimers();
   isProcessingTurn = false; interactionState = 'IDLE'; hideCardPreview();
@@ -1400,7 +1409,7 @@ function showScreen(id) {
   const oppModal = document.getElementById('opponent-hand-modal'); if (oppModal) oppModal.classList.remove('active');
   const inspModal = document.getElementById('inspect-hand-modal'); if (inspModal) inspModal.classList.remove('active');
   document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
-  if (id === 'hero-select-screen') brmStartSelectionBackgroundAuto();
+  if (isSelectionBgScreen) brmStartSelectionBackgroundAuto();
   const target = document.getElementById(id); if (target) { target.classList.add('active'); target.style.display = 'flex'; }
   if (typeof window !== 'undefined') window.BRMatchedOptimizeFX?.screen(id);
   manageBgmState(); if (id === 'hall-screen') renderHallOfFame(); if (id === 'history-screen') renderHistory();
