@@ -757,3 +757,235 @@
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
 }
 #online-arena-chat[hidden] { display: none !important; }
+
+/* ==========================================================================
+   MODAIS DE REGRAS, TUTORIAL E CONFIGURAÇÕES — MESMO VISUAL AAA DE SALAS ONLINE
+   ========================================================================== */
+.brm-theme-modal[hidden] {
+  display: none !important;
+}
+.brm-theme-modal.modal-overlay.active,
+#brm-tutorial.brm-theme-modal:not([hidden]) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 4200 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px 22px !important;
+  overflow-y: auto !important;
+  background-color: #070e1c !important;
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(6, 12, 26, 0.32) 0%, rgba(4, 9, 20, 0.8) 100%),
+    url("LAYOUT/fundo_seleção4.png"),
+    url("LAYOUT/fundo_sele%C3%A7%C3%A3o4.png"),
+    url("LAYOUT/fundo_selecao4.png"),
+    url("LAYOUT/fundo_seleção.png") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+.brm-theme-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1040px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.brm-modal-logo {
+  width: min(230px, 44vw) !important;
+}
+
+.brm-theme-grid-2 {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.brm-modal-panel {
+  text-align: left;
+  padding: 20px 22px !important;
+  gap: 10px;
+}
+
+.brm-settings-scroll {
+  max-height: min(58vh, 520px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(250, 204, 21, 0.45) rgba(2, 6, 23, 0.5);
+}
+
+.brm-pill-sm {
+  padding: 9px 18px !important;
+  font-size: 19px !important;
+}
+
+.ol-pill-dark {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.55);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+.ol-pill-dark:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.brm-sub-section {
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  padding-top: 12px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.brm-sub-heading {
+  margin: 0 0 4px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: 22px;
+  letter-spacing: 1.2px;
+}
+.brm-sub-heading.gold { color: #facc15; }
+
+.brm-theme-modal select,
+.brm-theme-modal input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(148, 163, 184, 0.42);
+  background: rgba(4, 9, 19, 0.88);
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 700;
+}
+.brm-theme-modal select:focus,
+.brm-theme-modal input[type="text"]:focus {
+  outline: none;
+  border-color: #facc15;
+}
+.brm-theme-modal label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.brm-tiny-status {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.brm-rules-copy {
+  color: #e2e8f0;
+  font-size: 14px;
+  line-height: 1.58;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.brm-rules-copy p { margin: 0; }
+.brm-rules-copy ul { margin: 2px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.brm-rules-copy b { color: #fde047; }
+
+.brm-tut-desc {
+  margin: 4px 0;
+  color: #f1f5f9;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.brm-tut-example {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(250, 204, 21, 0.1);
+  border: 1.5px solid rgba(250, 204, 21, 0.42);
+  color: #fef08a;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.brm-tut-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.brm-tut-practice {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(14, 165, 233, 0.12);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  margin-bottom: 6px;
+}
+.brm-tut-practice h4 {
+  margin: 0 0 6px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 20px;
+  letter-spacing: 1px;
+  color: #7dd3fc;
+}
+.brm-tut-cheatsheet {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 13px;
+}
+
+/* Mantém sliders, abas e botões internos legíveis sobre o painel escuro */
+.brm-theme-modal .graphics-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.brm-theme-modal .graphics-tab {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(56, 189, 248, 0.4);
+  background: rgba(4, 9, 19, 0.8);
+  color: #cbd5e1;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+}
+.brm-theme-modal .graphics-tab.active {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #031524;
+  border-color: #e0f2fe;
+}
+.brm-theme-modal .gameplay-preview-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.brm-theme-modal .gameplay-preview-buttons button {
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  color: #fef08a;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+}
+.brm-theme-modal .gameplay-preview-buttons button:hover {
+  border-color: #fde047;
+  background: rgba(250, 204, 21, 0.18);
+}
+
+@media (max-width: 860px) {
+  .brm-theme-grid-2 { grid-template-columns: 1fr; }
+  .brm-settings-scroll { max-height: none; overflow-y: visible; }
+}
