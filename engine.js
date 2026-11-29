@@ -1701,7 +1701,12 @@ const LIFE_MARKER_FILES = Object.freeze({
   'dr. watson': 'watson_marcador',
   dracula: 'dracula_marcador',
   invisible: 'homeminvisivel_marcador',
-  jekyll: 'jekyll e hyde_marcador'
+  jekyll: 'jekyll e hyde_marcador',
+  beowulf: 'beowulf_marcador',
+  wiglaf: 'wiglaf_marcador',
+  littlered: 'chapeuzinho_marcador',
+  'caçador': 'caçador_marcador',
+  cacador: 'caçador_marcador'
 });
 function lifeMarkerAsset(base) {
   const extensions = ['png', 'webp', 'jpg', 'jpeg', 'svg'];
@@ -1711,12 +1716,23 @@ function lifeMarkerAsset(base) {
     paths.push(...extensions.map(ext => encodeURI(`LAYOUT/MARCADORES/jackalope_marcador.${ext}`)));
     paths.push(...extensions.map(ext => encodeURI(`LAYOUT/ICONES DOS HEROIS/jackalope.${ext}`)));
   }
+  if (base === 'chapeuzinho_marcador') {
+    paths.push(...extensions.map(ext => encodeURI(`LAYOUT/MARCADORES/chapeuzinho vermelho_marcador.${ext}`)));
+    paths.push(...extensions.map(ext => encodeURI(`LAYOUT/MARCADORES/chapeuzinhovermelho_marcador.${ext}`)));
+  }
+  if (base === 'caçador_marcador') {
+    paths.push(...extensions.map(ext => encodeURI(`LAYOUT/MARCADORES/cacador_marcador.${ext}`)));
+  }
   const iconFallbackMap = {
     sherlockholmes_marcador: 'sherlock holmes',
     watson_marcador: 'watson',
     dracula_marcador: 'dracula',
     homeminvisivel_marcador: 'homem invisivel',
-    'jekyll e hyde_marcador': 'jekyll'
+    'jekyll e hyde_marcador': 'jekyll',
+    beowulf_marcador: 'beowulf',
+    wiglaf_marcador: 'wiglaf',
+    chapeuzinho_marcador: 'chapeuzinho vermelho',
+    'caçador_marcador': 'caçador'
   };
   if (iconFallbackMap[base]) {
     paths.push(...extensions.map(ext => encodeURI(`LAYOUT/ICONES DOS HEROIS/${iconFallbackMap[base]}.${ext}`)));
