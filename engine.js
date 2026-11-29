@@ -1314,24 +1314,23 @@ function cycleNodeColor(nodeId, segmentIndex = 0) {
 const brmSelectionBackgrounds = [
   ['fundo_seleção', 'fundo_selecao'],
   ['fundo_seleção2', 'fundo_selecao2'],
-  ['fundo_seleção3', 'fundo_selecao3']
+  ['fundo_seleção3', 'fundo_selecao3'],
+  ['fundo_seleção4', 'fundo_selecao4']
 ];
 let brmSelectionBackgroundIndex = -1;
 let brmSelectionBackgroundRequest = 0;
 let brmSelectionBackgroundTimer = null;
 const BRM_SELECTION_BG_INTERVAL_MS = 15000;
 function brmSetSelectionBackground(index) {
-  const screens = ['hero-select-screen', 'online-lobby-screen']
-    .map(id => document.getElementById(id))
-    .filter(Boolean);
+  const screen = document.getElementById('hero-select-screen');
   const total = brmSelectionBackgrounds.length;
-  if (!screens.length || !total) return;
+  if (!screen || !total) return;
   const wanted = ((index % total) + total) % total;
   brmSelectionBackgroundIndex = wanted;
   const request = ++brmSelectionBackgroundRequest;
   const candidates = brmSelectionBackgrounds[wanted].flatMap(name =>
     ['png', 'jpg', 'jpeg', 'webp'].map(ext => `LAYOUT/${name}.${ext}`));
-  const previousBackground = screens[0].style.backgroundImage;
+  const previousBackground = screen.style.backgroundImage;
   function probe(i) {
     if (request !== brmSelectionBackgroundRequest) return;
     if (i >= candidates.length) {
@@ -1340,20 +1339,17 @@ function brmSetSelectionBackground(index) {
         brmSelectionBackgroundIndex = 0;
         brmSetSelectionBackground(0);
       } else if (previousBackground) {
-        screens.forEach(s => { s.style.backgroundImage = previousBackground; });
+        screen.style.backgroundImage = previousBackground;
       } else {
-        screens.forEach(s => { s.style.removeProperty('background-image'); });
+        screen.style.removeProperty('background-image');
       }
       return;
     }
     const img = new Image();
     img.onload = () => {
       if (request !== brmSelectionBackgroundRequest) return;
-      const urlVal = `url("${encodeURI(candidates[i])}")`;
-      screens.forEach(s => {
-        s.style.backgroundImage = urlVal;
-        s.dataset.fundoAtual = String(wanted + 1);
-      });
+      screen.style.backgroundImage = `url("${encodeURI(candidates[i])}")`;
+      screen.dataset.fundoAtual = String(wanted + 1);
     };
     img.onerror = () => probe(i + 1);
     img.src = encodeURI(candidates[i]);

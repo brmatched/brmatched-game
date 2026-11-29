@@ -97,6 +97,7 @@
     if (el) {
       el.textContent = msg;
       el.dataset.kind = kind;
+      el.hidden = !msg;
     }
   }
 
@@ -109,7 +110,7 @@
     }
     const t0 = performance.now();
     if (badge) {
-      badge.textContent = '🟡 Conectando ao servidor oficial 24h...';
+      badge.innerHTML = '<span class="ol-health-dot"></span> CONECTANDO...';
       badge.dataset.state = 'wait';
     }
     if (!silent) setStatus('Conectando ao servidor oficial (na primeira conexão do dia pode levar até ~20s)...', 'info');
@@ -118,7 +119,9 @@
       const ms = Math.max(1, Math.round(performance.now() - t0));
       state.pingMs = ms;
       if (badge) {
-        badge.textContent = `🟢 Servidor Oficial Online (${ms}ms) · ${info.roomsActive || 0} sala(s)`;
+        const roomsTxt = info.roomsActive > 0 ? ` · ${info.roomsActive} SALA(S)` : '';
+        badge.innerHTML = `<span class="ol-health-dot"></span> SERVIDOR ONLINE${roomsTxt}`;
+        badge.title = `Servidor oficial conectado (${ms}ms)`;
         badge.dataset.state = 'ok';
       }
       const hudPing = $('ol-hud-ping');
@@ -128,7 +131,8 @@
     } catch {
       state.pingMs = null;
       if (badge) {
-        badge.textContent = '🔴 Sem conexão — clique em Testar novamente ou verifique sua internet';
+        badge.innerHTML = '<span class="ol-health-dot"></span> SERVIDOR OFFLINE';
+        badge.title = 'Sem conexão — clique em Servidor / avançado → Testar Conexão';
         badge.dataset.state = 'err';
       }
       const hudPing = $('ol-hud-ping');
@@ -739,10 +743,14 @@
   }
 
   function renderLobbyUI() {
+    const entryHero = $('ol-entry-hero');
     const entry = $('ol-entry-panel');
+    const entryFooter = $('ol-entry-footer');
     const roomPanel = $('ol-room-panel');
     const inRoom = !!(state.roomCode && state.room);
+    if (entryHero) entryHero.hidden = inRoom;
     if (entry) entry.hidden = inRoom;
+    if (entryFooter) entryFooter.hidden = inRoom;
     if (roomPanel) roomPanel.hidden = !inRoom;
     if (!inRoom) {
       lastPreviewMapId = null;
