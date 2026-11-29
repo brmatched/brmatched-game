@@ -11,7 +11,7 @@ window.BRMatchedAudioCatalog = Object.freeze({
     yukon: 'yukon_theme.mp3',
     soho: 'soho_theme.mp3',
     mansao_baskerville: 'mansao_baskerville_theme.mp3',
-    heorot: 'yukon_theme.mp3',
+    heorot: 'heorot_theme.mp3',
     victory: 'victory_theme.mp3',
     defeat: 'defeat_theme.mp3',
     danger: 'damage_theme.mp3'
