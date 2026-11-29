@@ -384,56 +384,232 @@
   box-shadow: 0 6px 18px rgba(185, 28, 28, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.35) !important;
 }
 
-/* ---------- 6. APLICAR PADRÃO VISUAL NOS MODAIS DE COMBATE E DECISÃO ---------- */
+/* ---------- 6. APLICAR PADRÃO VISUAL NAS 10 SUPERFÍCIES OFICIAIS ---------- */
+/* Modais de combate, descarte, efeitos de cartas, seleção de alvos e confirmação */
 .modal-overlay .decision-modal-content,
 .modal-overlay .discard-modal-content,
 .v59-choice-overlay .v59-choice-panel,
-.local-hand-pass-overlay .local-hand-pass-panel {
+.local-hand-pass-overlay .local-hand-pass-panel,
+#maneuver-options,
+#online-lobby-screen .ol-card,
+#online-arena-chat {
   background:
     repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 7px),
     linear-gradient(180deg, var(--brm-navy-1) 0%, var(--brm-navy-2) 60%, var(--brm-navy-3) 100%) !important;
   border: 2.5px solid var(--brm-gold-2) !important;
   border-radius: 14px !important;
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.88),
-    0 0 26px rgba(250, 204, 21, 0.24),
-    inset 0 0 0 2px rgba(250, 204, 21, 0.18) !important;
+    0 20px 52px rgba(0, 0, 0, 0.86),
+    0 0 24px rgba(250, 204, 21, 0.2),
+    inset 0 0 0 1.5px rgba(250, 204, 21, 0.18) !important;
 }
+
+/* Títulos padronizados em todos os modais e painéis (quadrinhos, dourado, itálico, maiúsculas) */
+.modal-overlay .decision-modal-content h2,
+.v59-choice-overlay .v59-choice-title,
+.local-hand-pass-overlay #local-hand-pass-title,
+#maneuver-options .maneuver-options-heading,
+#combat-help-modal #combat-help-title,
+#ability-modal-title {
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  text-transform: uppercase !important;
+  letter-spacing: 2px !important;
+  color: #fde047 !important;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.92) !important;
+}
+
+/* Botão circular vermelho com X branco em todos os modais */
 .modal-overlay .btn-close-modal {
-  width: 36px !important;
-  height: 36px !important;
+  width: 38px !important;
+  height: 38px !important;
   border-radius: 50% !important;
-  border: 2px solid #fde047 !important;
-  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%) !important;
-  color: #fff !important;
+  border: 2.5px solid #fde047 !important;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.45) 0%, transparent 48%),
+    linear-gradient(180deg, #ef4444 0%, #b91c1c 60%, #7f1d1d 100%) !important;
+  color: #ffffff !important;
   font-weight: 900 !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75) !important;
+  font-size: 18px !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.8), 0 0 12px rgba(239, 68, 68, 0.45) !important;
 }
+
+/* Abas da Pilha de Descarte (Dourada ativa / Cinza-escuro com borda prata inativa) */
 .modal-overlay .discard-tab {
   border-radius: 10px 10px 0 0 !important;
-  border: 1.5px solid rgba(148, 163, 184, 0.4) !important;
+  border: 1.5px solid rgba(203, 213, 225, 0.48) !important;
   background: linear-gradient(180deg, #2b384a 0%, #141c28 100%) !important;
   color: #cbd5e1 !important;
   font-family: 'Bangers', system-ui, sans-serif !important;
   font-style: italic !important;
-  letter-spacing: 1.2px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 1.4px !important;
 }
 .modal-overlay .discard-tab.active {
   border-color: #fde047 !important;
-  background: linear-gradient(180deg, #ca8a04 0%, #713f12 100%) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 196, 0.35) 0%, transparent 45%),
+    linear-gradient(180deg, #ca8a04 0%, #713f12 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35) !important;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.38) !important;
 }
+
+/* Zoom de Habilidades Especiais (#ability-modal) com moldura dourada */
+#ability-modal #ability-modal-img {
+  border: 3px solid var(--brm-gold-2) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92), 0 0 28px rgba(250, 204, 21, 0.32) !important;
+}
+
+/* Cores semânticas oficiais nos botões de confirmação, seleção, conclusão, saída e cancelamento */
+/* 🟡 Dourado = Confirmar e selecionar */
 .v59-choice-overlay .v59-choice-confirm,
-.local-hand-pass-overlay #local-hand-pass-confirm {
+.local-hand-pass-overlay #local-hand-pass-confirm,
+#btn-confirm-lg,
+#ol-btn-confirm-p1:not(.confirmed),
+#ol-btn-confirm-p2:not(.confirmed) {
   border-radius: 999px !important;
   border: 2px solid #fef08a !important;
-  background: linear-gradient(180deg, #22c55e 0%, #15803d 60%, #052e16 100%) !important;
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 58%, #854d0e 100%) !important;
   color: #ffffff !important;
   font-family: 'Bangers', system-ui, sans-serif !important;
   font-style: italic !important;
   letter-spacing: 1.5px !important;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 🟢 Verde = Concluir e salvar */
+#btn-save-game,
+#btn-end-hand-pick,
+#ol-btn-start,
+#btn-game-over-rematch {
+  border-radius: 999px !important;
+  border: 2px solid #fde047 !important;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 58%, #052e16 100%) !important;
+  color: #ffffff !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.4px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 🔴 Vermelho = Sair e desistir */
+#arena-screen .btn-sys-danger,
+#online-lobby-screen .ol-btn-red {
+  border-radius: 999px !important;
+  border: 2px solid #fde047 !important;
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 58%, #7f1d1d 100%) !important;
+  color: #ffffff !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.4px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* ⚫ Cinza = Cancelar e voltar */
+#combat-help-modal .combat-help-close,
+#btn-cancel-attack-select,
+.game-over-cta-secondary,
+#online-lobby-screen .ol-back-pill {
+  border-radius: 999px !important;
+  border: 2px solid #cbd5e1 !important;
+  background: linear-gradient(180deg, #475569 0%, #273446 58%, #111827 100%) !important;
+  color: #f8fafc !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.6px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65) !important;
+}
+#online-lobby-screen .ol-back-pill:hover,
+.game-over-cta-secondary:hover {
+  border-color: #fde047 !important;
+  color: #ffffff !important;
+}
+
+/* Opções da Manobra na Arena (cores semânticas: Azul avançar, Dourado reforçar, Cinza pular) */
+#maneuver-options #btn-move-now {
+  border-radius: 999px !important;
+  border: 2px solid #bae6fd !important;
+  background: linear-gradient(180deg, #22d3ee 0%, #0284c7 60%, #0c4a6e 100%) !important;
+  color: #ffffff !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.3px !important;
+}
+#maneuver-options #btn-boost-maneuver {
+  border-radius: 999px !important;
+  border: 2px solid #fef08a !important;
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 60%, #854d0e 100%) !important;
+  color: #ffffff !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.3px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+#maneuver-options #btn-skip-move {
+  border-radius: 999px !important;
+  border: 2px solid #cbd5e1 !important;
+  background: linear-gradient(180deg, #475569 0%, #273446 60%, #111827 100%) !important;
+  color: #f1f5f9 !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.3px !important;
+}
+
+/* ---------- 10. HISTÓRICO DA PARTIDA (#battle-log-container) NO PADRÃO VISUAL ---------- */
+#battle-log-container.battle-log-panel {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.016) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, rgba(13, 29, 52, 0.95) 0%, rgba(4, 9, 18, 0.97) 100%) !important;
+  border: 2px solid var(--brm-gold-2) !important;
+  border-right: none !important;
+  border-radius: 14px 0 0 14px !important;
+  box-shadow: -10px 0 32px rgba(0, 0, 0, 0.78), 0 0 18px rgba(250, 204, 21, 0.16) !important;
+}
+#battle-log-container .log-header {
+  background: linear-gradient(180deg, rgba(202, 138, 4, 0.34) 0%, rgba(13, 29, 52, 0.85) 100%) !important;
+  border-bottom: 1.5px solid rgba(250, 204, 21, 0.65) !important;
+  color: #fde047 !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.6px !important;
+  font-size: 18px !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
+}
+#battle-log-container .log-toggle-tab {
+  background: linear-gradient(180deg, #ca8a04 0%, #713f12 100%) !important;
+  border: 2px solid #fde047 !important;
+  border-right: none !important;
+  color: #ffffff !important;
+}
+#battle-log-container .brm-history-tools input,
+#battle-log-container .brm-history-tools select {
+  background: rgba(3, 8, 17, 0.9) !important;
+  border: 1.5px solid rgba(203, 213, 225, 0.38) !important;
+  color: #f8fafc !important;
+  border-radius: 8px !important;
+}
+#battle-log-container #brm-history-export {
+  border-radius: 999px !important;
+  border: 1.5px solid #bae6fd !important;
+  background: linear-gradient(180deg, #22d3ee 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+
+/* Salas Online: moldura padronizada no banner do código e na barra flutuante */
+#online-lobby-screen .ol-code-banner {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, var(--brm-navy-1) 0%, var(--brm-navy-2) 100%) !important;
+  border: 2.5px solid var(--brm-gold-2) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 20px rgba(250, 204, 21, 0.2) !important;
+}
+#online-arena-bar {
+  background: linear-gradient(180deg, var(--brm-navy-1) 0%, var(--brm-navy-3) 100%) !important;
+  border: 2px solid var(--brm-gold-2) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75), 0 0 16px rgba(250, 204, 21, 0.22) !important;
 }
 
 /* ---------- 7. COLEÇÃO DE BARALHOS (#library-screen) NO PADRÃO VISUAL ---------- */
@@ -449,15 +625,16 @@
 }
 #library-screen .btn-back {
   border-radius: 999px !important;
-  border: 2px solid #facc15 !important;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(6, 11, 22, 0.96) 100%) !important;
-  color: #fef3c7 !important;
+  border: 2px solid #cbd5e1 !important;
+  background: linear-gradient(180deg, #475569 0%, #273446 58%, #111827 100%) !important;
+  color: #f8fafc !important;
   font-family: 'Bangers', system-ui, sans-serif !important;
   font-style: italic !important;
   font-size: 20px !important;
   letter-spacing: 1.5px !important;
   padding: 8px 26px !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(250, 204, 21, 0.25) !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important;
 }
 #library-screen .library-sidebar,
 #library-screen .library-content {
