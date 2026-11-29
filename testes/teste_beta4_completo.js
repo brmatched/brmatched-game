@@ -194,12 +194,12 @@ function runCombat(h, { atkPlayer = 1, atkUnit = 'hero', defUnit = 'hero', atkCa
 
 console.log('\n=== 1. ARENA HEOROT & PORTAS TÁTICAS ===');
 
-test('Heorot: 30 espaços, 49 conexões válidas, 5 portas e passa validateArenaMap', () => {
+test('Heorot: 30 espaços, 50 conexões válidas, 5 portas e passa validateArenaMap', () => {
   const h = createHarness();
   const res = vm.runInContext(`validateArenaMap(ARENAS_DATA.heorot)`, h.ctx);
   assert(res.valid, 'Heorot inválido: ' + res.errors.join('; '));
   assert(vm.runInContext(`ARENAS_DATA.heorot.nodes.length`, h.ctx) === 30, 'Esperava 30 nós');
-  assert(vm.runInContext(`ARENAS_DATA.heorot.edges.length`, h.ctx) === 49, 'Esperava 49 arestas');
+  assert(vm.runInContext(`ARENAS_DATA.heorot.edges.length`, h.ctx) === 50, 'Esperava 50 arestas');
   assert(vm.runInContext(`ARENAS_DATA.heorot.doors.length`, h.ctx) === 5, 'Esperava 5 portas');
 });
 
