@@ -893,6 +893,30 @@
     }
   }
 
+  window.brmSelectSettingsTab = function brmSelectSettingsTab(tabKey) {
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 520, 'sine', 0.08);
+    document.querySelectorAll('#settings-modal [data-settings-tab]').forEach((btn) => {
+      const active = btn.dataset.settingsTab === tabKey;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    ['audio', 'gameplay', 'graphics', 'arena'].forEach((k) => {
+      const pane = document.getElementById(`brm-settings-pane-${k}`);
+      if (pane) pane.classList.toggle('is-active', k === tabKey);
+    });
+  };
+
+  window.brmSelectRulesTab = function brmSelectRulesTab(tabKey) {
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 520, 'sine', 0.08);
+    document.querySelectorAll('#rules-modal [data-rules-tab]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.rulesTab === tabKey);
+    });
+    ['turno', 'combate'].forEach((k) => {
+      const pane = document.getElementById(`brm-rules-pane-${k}`);
+      if (pane) pane.classList.toggle('is-active', k === tabKey);
+    });
+  };
+
   window.brmExitGameApp = function brmExitGameApp() {
     if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 280, 'triangle', 0.12);
     if (!window.confirm('Deseja sair do BRMATCHED?')) return;

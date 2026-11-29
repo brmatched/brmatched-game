@@ -1,0 +1,530 @@
+/* ==========================================================================
+   BRMATCHED — PADRÃO VISUAL OFICIAL (Beta 4.0)
+   Sistema unificado de janelas douradas chanfradas, abas trapezoidais,
+   botões pílula metálicos (Ouro, Ciano, Aço, Rubi, Esmeralda), divisores
+   com losango dourado e sub-cartões escovados em todo o jogo.
+   ========================================================================== */
+
+:root {
+  --brm-gold-1: #fff3b0;
+  --brm-gold-2: #facc15;
+  --brm-gold-3: #d99b16;
+  --brm-gold-4: #8c5c07;
+  --brm-navy-1: #0d1d34;
+  --brm-navy-2: #07101f;
+  --brm-navy-3: #040912;
+  --brm-steel-1: #3b4a5e;
+  --brm-steel-2: #1f2a38;
+  --brm-steel-3: #101722;
+}
+
+/* ---------- 1. JANELA PADRÃO COM MOLDURA DOURADA + EMBLEMA 3 CARTAS ---------- */
+.brm-std-window {
+  position: relative;
+  width: min(940px, 95vw);
+  margin: auto;
+  padding: 26px 28px 20px;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    radial-gradient(circle at 50% 0%, rgba(30, 58, 95, 0.45), transparent 60%),
+    linear-gradient(180deg, var(--brm-navy-1) 0%, var(--brm-navy-2) 55%, var(--brm-navy-3) 100%);
+  border: 2.5px solid var(--brm-gold-2);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.88),
+    0 0 28px rgba(250, 204, 21, 0.22),
+    inset 0 0 0 2px rgba(250, 204, 21, 0.22),
+    inset 0 1px 18px rgba(250, 204, 21, 0.12);
+  color: #f1f5f9;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Cantoneiras greco-nórdicas douradas internas */
+.brm-win-key {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.92;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23facc15' stroke-width='2.1'%3E%3Cpath d='M2 22V2h20M7 17V7h10v6h-5v-2'/%3E%3C/svg%3E");
+}
+.brm-win-key.tl { top: 6px; left: 6px; }
+.brm-win-key.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.brm-win-key.br { bottom: 6px; right: 6px; transform: scale(-1); }
+
+/* Emblema das 3 cartas douradas no topo central */
+.brm-win-crest {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68px;
+  height: 36px;
+  z-index: 6;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(250, 204, 21, 0.45));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 42'%3E%3Cg stroke='%23fde047' stroke-width='2.2' fill='%230b1526'%3E%3Crect x='10' y='8' width='18' height='26' rx='3' transform='rotate(-16 19 21)'/%3E%3Crect x='48' y='8' width='18' height='26' rx='3' transform='rotate(16 57 21)'/%3E%3Crect x='29' y='4' width='18' height='28' rx='3' fill='%2316243d'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Botão circular vermelho brilhante X no canto superior direito */
+.brm-win-close {
+  position: absolute;
+  top: -15px;
+  right: -15px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid #fde047;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.52) 0%, transparent 48%),
+    linear-gradient(180deg, #ef4444 0%, #b91c1c 58%, #7f1d1d 100%);
+  color: #ffffff;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 10;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.82), 0 0 14px rgba(239, 68, 68, 0.55);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.brm-win-close:hover {
+  transform: scale(1.1) rotate(90deg);
+  filter: brightness(1.14);
+}
+
+/* Linha de título da janela: ——— TÍTULO DA JANELA ——— */
+.brm-win-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 2px;
+}
+.brm-win-title {
+  margin: 0;
+  padding: 2px 14px 2px 8px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: 2.2px;
+  line-height: 1.12;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fff6c2 0%, #facc15 55%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.92));
+}
+
+/* ---------- 2. ABAS TRAPEZOIDAIS (ABA ATIVA DOURADA / INATIVA AÇO) ---------- */
+.brm-std-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  border-bottom: 2px solid rgba(250, 204, 21, 0.55);
+  padding: 0 6px;
+  margin-top: 2px;
+}
+.brm-std-tab {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 45%),
+    linear-gradient(180deg, #2b384a 0%, #17202e 65%, #101722 100%);
+  color: #cbd5e1;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: clamp(18px, 1.7vw, 22px);
+  letter-spacing: 1.4px;
+  cursor: pointer;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  transition: filter 0.16s ease, transform 0.16s ease, color 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.brm-std-tab:hover:not(.is-active) {
+  color: #f8fafc;
+  filter: brightness(1.18);
+}
+.brm-std-tab.is-active {
+  border-color: #fde047;
+  border-width: 2px 2px 0 2px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 196, 0.42) 0%, transparent 42%),
+    linear-gradient(180deg, #ca8a04 0%, #854d0e 58%, #3a2206 100%);
+  color: #ffffff;
+  box-shadow:
+    0 -4px 18px rgba(250, 204, 21, 0.35),
+    inset 0 2px 0 rgba(255, 251, 214, 0.85);
+  transform: translateY(1px);
+  z-index: 2;
+}
+.brm-std-tab-pane {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 4px 2px;
+  min-height: 310px;
+}
+.brm-std-tab-pane.is-active {
+  display: flex;
+}
+
+/* ---------- 3. DIVISOR COM LOSANGO DOURADO (───◆───) ---------- */
+.brm-section-title {
+  margin: 0;
+  padding-right: 10px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: 24px;
+  letter-spacing: 1.6px;
+  background: linear-gradient(180deg, #fff3b0 0%, #facc15 60%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
+}
+.brm-diamond-divider {
+  position: relative;
+  height: 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0 6px;
+}
+.brm-diamond-divider::before {
+  content: "";
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.78) 28%, #fef08a 50%, rgba(250, 204, 21, 0.78) 72%, transparent 100%);
+}
+.brm-diamond-divider::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fff7c2 0%, #facc15 65%, #b45309 100%);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.85);
+}
+
+/* Rodapé interno da janela: ——— RODAPÉ ——— */
+.brm-win-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 6px;
+  padding-top: 4px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: 16px;
+  letter-spacing: 1.8px;
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* ---------- 4. SUB-CARTÕES ESCOVADOS (AZUL, OURO, AÇO) ---------- */
+.brm-subcard {
+  padding: 14px 16px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.brm-subcard-navy {
+  background:
+    repeating-linear-gradient(130deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
+    linear-gradient(160deg, #0d223d 0%, #071324 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  box-shadow: inset 0 1px 10px rgba(56, 189, 248, 0.08);
+}
+.brm-subcard-steel {
+  background:
+    repeating-linear-gradient(130deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 6px),
+    linear-gradient(160deg, #273240 0%, #151c26 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.48);
+}
+.brm-subcard-gold {
+  background:
+    repeating-linear-gradient(130deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 6px),
+    linear-gradient(160deg, #ca8a04 0%, #713f12 100%);
+  border: 1.5px solid #fef08a;
+  color: #fffbeb;
+}
+
+.brm-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* ---------- 5. OS 5 BOTÕES PÍLULA METÁLICOS OFICIAIS ---------- */
+.brm-btn,
+.ol-pill-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 11px 24px;
+  border-radius: 999px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: 22px;
+  letter-spacing: 1.6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.82);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+.brm-btn::before,
+.ol-pill-btn::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 10px;
+  right: 10px;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+.brm-btn:hover:not(:disabled),
+.ol-pill-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.018);
+  filter: brightness(1.1);
+}
+.brm-btn:active:not(:disabled),
+.ol-pill-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+.brm-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Ouro — CONFIRMAR */
+.brm-btn-gold,
+.ol-pill-gold {
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 56%, #854d0e 100%) !important;
+  color: #ffffff !important;
+  border: 2px solid #fef08a !important;
+  box-shadow: 0 8px 20px rgba(202, 138, 4, 0.45), inset 0 -2px 6px rgba(66, 32, 6, 0.55) !important;
+}
+/* Ciano — CONTINUAR */
+.brm-btn-cyan,
+.ol-pill-cyan {
+  background: linear-gradient(180deg, #22d3ee 0%, #0284c7 56%, #0c4a6e 100%) !important;
+  color: #ffffff !important;
+  border: 2px solid #bae6fd !important;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.45), inset 0 -2px 6px rgba(8, 47, 73, 0.6) !important;
+}
+/* Aço — CANCELAR */
+.brm-btn-steel,
+.ol-pill-dark {
+  background: linear-gradient(180deg, #475569 0%, #273446 56%, #111827 100%) !important;
+  color: #f1f5f9 !important;
+  border: 2px solid #cbd5e1 !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 -2px 6px rgba(2, 6, 23, 0.65) !important;
+}
+/* Rubi — SAIR */
+.brm-btn-red {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 56%, #7f1d1d 100%) !important;
+  color: #ffffff !important;
+  border: 2px solid #fde047 !important;
+  box-shadow: 0 8px 20px rgba(185, 28, 28, 0.48), inset 0 -2px 6px rgba(69, 10, 10, 0.65) !important;
+}
+/* Esmeralda — CONCLUÍDO */
+.brm-btn-green {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 56%, #052e16 100%) !important;
+  color: #ffffff !important;
+  border: 2px solid #fde047 !important;
+  box-shadow: 0 8px 20px rgba(21, 128, 61, 0.48), inset 0 -2px 6px rgba(5, 46, 22, 0.65) !important;
+}
+.brm-btn-sm {
+  padding: 8px 18px !important;
+  font-size: 18px !important;
+}
+
+/* Botões do Menu Principal com acabamento metálico polido */
+#main-menu .btn-menu-exit {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 58%, #450a0a 100%) !important;
+  color: #ffffff !important;
+  border: 2px solid #fde047 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+/* ---------- 6. APLICAR PADRÃO VISUAL NOS MODAIS DE COMBATE E DECISÃO ---------- */
+.modal-overlay .decision-modal-content,
+.modal-overlay .discard-modal-content,
+.v59-choice-overlay .v59-choice-panel,
+.local-hand-pass-overlay .local-hand-pass-panel {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, var(--brm-navy-1) 0%, var(--brm-navy-2) 60%, var(--brm-navy-3) 100%) !important;
+  border: 2.5px solid var(--brm-gold-2) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.88),
+    0 0 26px rgba(250, 204, 21, 0.24),
+    inset 0 0 0 2px rgba(250, 204, 21, 0.18) !important;
+}
+.modal-overlay .btn-close-modal {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  border: 2px solid #fde047 !important;
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%) !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75) !important;
+}
+.modal-overlay .discard-tab {
+  border-radius: 10px 10px 0 0 !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.4) !important;
+  background: linear-gradient(180deg, #2b384a 0%, #141c28 100%) !important;
+  color: #cbd5e1 !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.2px !important;
+}
+.modal-overlay .discard-tab.active {
+  border-color: #fde047 !important;
+  background: linear-gradient(180deg, #ca8a04 0%, #713f12 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35) !important;
+}
+.v59-choice-overlay .v59-choice-confirm,
+.local-hand-pass-overlay #local-hand-pass-confirm {
+  border-radius: 999px !important;
+  border: 2px solid #fef08a !important;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 60%, #052e16 100%) !important;
+  color: #ffffff !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.5px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* ---------- 7. COLEÇÃO DE BARALHOS (#library-screen) NO PADRÃO VISUAL ---------- */
+#library-screen {
+  background-color: #070e1c !important;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(6, 12, 26, 0.35) 0%, rgba(4, 9, 20, 0.85) 100%),
+    url("LAYOUT/fundo_seleção4.png"),
+    url("LAYOUT/fundo_sele%C3%A7%C3%A3o4.png"),
+    url("LAYOUT/fundo_seleção.png") !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+#library-screen .btn-back {
+  border-radius: 999px !important;
+  border: 2px solid #facc15 !important;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(6, 11, 22, 0.96) 100%) !important;
+  color: #fef3c7 !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  font-size: 20px !important;
+  letter-spacing: 1.5px !important;
+  padding: 8px 26px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(250, 204, 21, 0.25) !important;
+}
+#library-screen .library-sidebar,
+#library-screen .library-content {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, rgba(13, 29, 52, 0.92) 0%, rgba(6, 12, 24, 0.95) 100%) !important;
+  border: 2px solid rgba(250, 204, 21, 0.72) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75), 0 0 20px rgba(250, 204, 21, 0.14) !important;
+}
+#library-screen .lib-hero-btn.active {
+  border-color: #fde047 !important;
+  background: linear-gradient(90deg, rgba(202, 138, 4, 0.42), rgba(133, 77, 14, 0.28)) !important;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.3) !important;
+}
+#library-screen .lib-stat-box {
+  background: linear-gradient(160deg, #0d223d 0%, #071324 100%) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.45) !important;
+  border-radius: 10px !important;
+}
+
+/* ---------- 8. CAMPOS RECUADOS & RESPONSIVIDADE ---------- */
+.brm-std-window input[type="text"],
+.brm-std-window select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(203, 213, 225, 0.45);
+  background: rgba(3, 8, 17, 0.88);
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 700;
+}
+.brm-std-window input[type="text"]:focus,
+.brm-std-window select:focus {
+  outline: none;
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
+}
+.brm-std-window .graphics-tabs {
+  display: flex;
+  gap: 8px;
+}
+.brm-std-window .graphics-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: linear-gradient(180deg, #2b384a 0%, #141c28 100%);
+  color: #cbd5e1;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-style: italic;
+  font-size: 17px;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+}
+.brm-std-window .graphics-tab.active {
+  border-color: #bae6fd;
+  background: linear-gradient(180deg, #22d3ee 0%, #0284c7 65%, #0c4a6e 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 780px) {
+  .brm-std-window { padding: 22px 16px 16px; }
+  .brm-std-tabs { flex-wrap: wrap; }
+  .brm-std-tab { font-size: 16px; padding: 8px 10px; }
+  .brm-two-col { grid-template-columns: 1fr; }
+}
