@@ -126,7 +126,7 @@
     <div class="ol-frame-corner bottom-right" aria-hidden="true"></div>
     <div class="ol-version-badge" aria-hidden="true">BETA 4.0</div>
 
-    <div class="brm-theme-shell" onclick="event.stopPropagation()">
+    <div class="brm-theme-shell brm-settings-shell" onclick="event.stopPropagation()">
       <div class="ol-entry-hero">
         <img src="LAYOUT/titulo_menu.png" alt="BRMatched" class="ol-hero-logo brm-modal-logo" onerror="this.hidden=true;">
         <div class="ol-hero-subtitle-line">
@@ -136,11 +136,10 @@
         </div>
       </div>
 
-      <div class="brm-theme-grid-2">
-        <!-- COLUNA ESQUERDA (DOURADA): ÁUDIO & JOGABILIDADE -->
-        <div class="ol-panel ol-panel-gold brm-modal-panel brm-settings-scroll">
-          <h3 class="ol-panel-title gold"><span class="ol-panel-ico">🔊</span> ÁUDIO &amp; JOGABILIDADE</h3>
-
+      <div class="brm-theme-grid-4">
+        <!-- JANELA 1 (DOURADA): ÁUDIO -->
+        <div class="ol-panel ol-panel-gold brm-modal-panel brm-settings-card">
+          <h3 class="ol-panel-title gold"><span class="ol-panel-ico">🔊</span> ÁUDIO</h3>
           <div class="audio-panel" style="width:100%; margin-top:2px;">
             <div class="audio-slider-group">
               <label>Volume Principal: <span id="lbl-audio-master">100%</span></label>
@@ -154,133 +153,138 @@
               <label>Efeitos (SFX): <span id="lbl-audio-sfx">100%</span></label>
               <input type="range" id="cfg-audio-sfx" min="0" max="100" value="100" oninput="onAudioSliderChange('sfx')">
             </div>
-            <button type="button" class="ol-pill-btn ol-pill-gold brm-pill-sm" onclick="playTestSFX()">▶ TESTAR EFEITO SONORO</button>
-
-            <details class="audio-file-mapping ol-advanced">
-              <summary>🎵 Associar músicas (pasta SONS/BGM)</summary>
-              <p>Copie as músicas para <code>SONS/BGM</code>. Aceita MP3, OGG e WAV.</p>
-              <label>Menu <input type="text" id="cfg-track-menu" placeholder="menu_theme.mp3" spellcheck="false"></label>
-              <label>Marmoreal <input type="text" id="cfg-track-marmoreal" placeholder="marmoreal_theme.mp3" spellcheck="false"></label>
-              <label>Sarpedon <input type="text" id="cfg-track-sarpedon" placeholder="sarpedon_theme.mp3" spellcheck="false"></label>
-              <label>Floresta de Sherwood <input type="text" id="cfg-track-floresta_sherwood" placeholder="floresta sherwood_theme.mp3" spellcheck="false"></label>
-              <label>Yukon <input type="text" id="cfg-track-yukon" placeholder="yukon_theme.mp3" spellcheck="false"></label>
-              <label>Seleção de heróis <input type="text" id="cfg-track-selection" placeholder="menuseleção_theme.mp3" spellcheck="false"></label>
-              <label>Vitória <input type="text" id="cfg-track-victory" placeholder="victory_theme.mp3" spellcheck="false"></label>
-              <label>Derrota <input type="text" id="cfg-track-defeat" placeholder="defeat_theme.mp3" spellcheck="false"></label>
-              <label>Alerta de perigo <input type="text" id="cfg-track-danger" placeholder="damage_theme.mp3" spellcheck="false"></label>
-              <button type="button" class="btn-action" id="cfg-audio-apply">Salvar nomes das músicas</button>
-              <button type="button" class="btn-action" id="cfg-audio-track-test">Testar trilha da tela atual</button>
-              <button type="button" class="btn-action" id="cfg-audio-check" style="margin-top:8px">🔎 Verificar arquivos de áudio</button>
-              <p id="cfg-audio-status" role="status" aria-live="polite"></p>
-              <button type="button" class="btn-action" id="cfg-all-assets-check" style="margin-top:8px">🔎 Verificar imagens e sons</button>
-              <pre id="cfg-all-assets-result" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:180px;overflow:auto;text-align:left;font:12px/1.5 system-ui,sans-serif;color:#e2e8f0" hidden></pre>
-              <pre id="cfg-audio-check-result" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:160px;overflow:auto;text-align:left;font:12px/1.5 system-ui,sans-serif;color:#e2e8f0" hidden></pre>
-            </details>
+            <button type="button" class="ol-pill-btn ol-pill-gold brm-pill-sm" onclick="playTestSFX()">▶ TESTAR SOM</button>
           </div>
+          <label class="gameplay-check"><input type="checkbox" id="cfg-ui-sounds" checked> Sons de interface e confirmações</label>
+          <label class="gameplay-check"><input type="checkbox" id="cfg-combat-sounds" checked> Sons de combate e movimento</label>
+          <div class="gameplay-preview-buttons">
+            <button type="button" onclick="BRMatchedOptions.preview('ui')">▶ Interface</button>
+            <button type="button" onclick="BRMatchedOptions.preview('combat')">▶ Combate</button>
+          </div>
+          <details class="audio-file-mapping ol-advanced">
+            <summary>🎵 Associar músicas (SONS/BGM)</summary>
+            <p>Copie os arquivos para <code>SONS/BGM</code> (MP3, OGG ou WAV).</p>
+            <label>Menu <input type="text" id="cfg-track-menu" placeholder="menu_theme.mp3" spellcheck="false"></label>
+            <label>Marmoreal <input type="text" id="cfg-track-marmoreal" placeholder="marmoreal_theme.mp3" spellcheck="false"></label>
+            <label>Sarpedon <input type="text" id="cfg-track-sarpedon" placeholder="sarpedon_theme.mp3" spellcheck="false"></label>
+            <label>Floresta de Sherwood <input type="text" id="cfg-track-floresta_sherwood" placeholder="floresta sherwood_theme.mp3" spellcheck="false"></label>
+            <label>Yukon <input type="text" id="cfg-track-yukon" placeholder="yukon_theme.mp3" spellcheck="false"></label>
+            <label>Seleção de heróis <input type="text" id="cfg-track-selection" placeholder="menuseleção_theme.mp3" spellcheck="false"></label>
+            <label>Vitória <input type="text" id="cfg-track-victory" placeholder="victory_theme.mp3" spellcheck="false"></label>
+            <label>Derrota <input type="text" id="cfg-track-defeat" placeholder="defeat_theme.mp3" spellcheck="false"></label>
+            <label>Alerta de perigo <input type="text" id="cfg-track-danger" placeholder="damage_theme.mp3" spellcheck="false"></label>
+            <button type="button" class="btn-action" id="cfg-audio-apply">Salvar nomes das músicas</button>
+            <button type="button" class="btn-action" id="cfg-audio-track-test">Testar trilha atual</button>
+            <button type="button" class="btn-action" id="cfg-audio-check" style="margin-top:6px">🔎 Verificar áudios</button>
+            <p id="cfg-audio-status" role="status" aria-live="polite"></p>
+            <button type="button" class="btn-action" id="cfg-all-assets-check" style="margin-top:6px">🔎 Verificar imagens e sons</button>
+            <pre id="cfg-all-assets-result" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:160px;overflow:auto;text-align:left;font:12px/1.5 system-ui,sans-serif;color:#e2e8f0" hidden></pre>
+            <pre id="cfg-audio-check-result" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:140px;overflow:auto;text-align:left;font:12px/1.5 system-ui,sans-serif;color:#e2e8f0" hidden></pre>
+          </details>
+        </div>
 
-          <section class="gameplay-options brm-sub-section" aria-label="Configurações de jogabilidade e sons">
-            <h4 class="brm-sub-heading gold">🎮 JOGABILIDADE &amp; IA</h4>
-            <label class="gameplay-check"><input type="checkbox" id="cfg-auto-save" checked> Salvar partida automaticamente quando estiver seguro</label>
-            <label for="cfg-ai-difficulty">Dificuldade do bot</label>
+        <!-- JANELA 2 (CIANO): JOGABILIDADE -->
+        <div class="ol-panel ol-panel-cyan brm-modal-panel brm-settings-card">
+          <h3 class="ol-panel-title cyan"><span class="ol-panel-ico">🎮</span> JOGABILIDADE</h3>
+          <label class="gameplay-check"><input type="checkbox" id="cfg-auto-save" checked> Salvar partida automaticamente</label>
+          <div class="ol-field" style="margin-bottom:4px;">
+            <label for="cfg-ai-difficulty">DIFICULDADE DO BOT</label>
             <select id="cfg-ai-difficulty">
               <option value="easy">Fácil — menos agressivo</option>
               <option value="normal" selected>Normal — equilibrado</option>
-              <option value="hard">Difícil — escolhas mais estratégicas</option>
-              <option value="expert">Especialista — planejamento tático e conservação de cartas</option>
+              <option value="hard">Difícil — mais estratégico</option>
+              <option value="expert">Especialista — tático</option>
             </select>
-            <label for="cfg-bot-speed">Ritmo das ações do bot</label>
+          </div>
+          <div class="ol-field" style="margin-bottom:4px;">
+            <label for="cfg-bot-speed">RITMO DAS AÇÕES DO BOT</label>
             <select id="cfg-bot-speed">
-              <option value="slow">Lento — 3 segundos entre ações</option>
-              <option value="normal" selected>Normal — 2 segundos entre ações</option>
-              <option value="fast">Rápido — 1 segundo entre ações</option>
+              <option value="slow">Lento — 3s entre ações</option>
+              <option value="normal" selected>Normal — 2s entre ações</option>
+              <option value="fast">Rápido — 1s entre ações</option>
             </select>
-            <label class="gameplay-check"><input type="checkbox" id="cfg-ui-sounds" checked> Sons de interface e confirmações</label>
-            <label class="gameplay-check"><input type="checkbox" id="cfg-combat-sounds" checked> Sons de combate e movimento</label>
-            <div class="gameplay-preview-buttons">
-              <button type="button" onclick="BRMatchedOptions.preview('ui')">▶ Testar interface</button>
-              <button type="button" onclick="BRMatchedOptions.preview('combat')">▶ Testar combate</button>
-            </div>
-            <details class="ol-advanced">
-              <summary>🧠 Aprendizado estratégico dos Bots (Offline)</summary>
-              <p style="font-size:12px; color:#cbd5e1; margin:8px 0;">O Bot mantém um perfil separado para cada herói neste computador; não altera regras nem vê cartas secretas.</p>
-              <p id="cfg-ai-learning-status" role="status" aria-live="polite" style="font-size:12px; color:#fde047;">Perfis prontos para aprendizado.</p>
-              <button type="button" id="cfg-ai-learning-reset" class="btn-action" style="width:100%;font-size:13px;">♻️ Reiniciar aprendizado dos Bots</button>
-            </details>
-            <p id="cfg-gameplay-status" aria-live="polite" class="brm-tiny-status">Preferências salvas no navegador.</p>
-          </section>
+          </div>
+          <div class="brm-learning-box">
+            <strong>🧠 Aprendizado dos Bots (Offline)</strong>
+            <p id="cfg-ai-learning-status" role="status" aria-live="polite">Perfis prontos para aprendizado.</p>
+            <button type="button" id="cfg-ai-learning-reset" class="ol-pill-btn ol-pill-dark brm-pill-xs">♻️ REINICIAR APRENDIZADO</button>
+          </div>
+          <p id="cfg-gameplay-status" aria-live="polite" class="brm-tiny-status">Preferências salvas no navegador.</p>
         </div>
 
-        <!-- COLUNA DIREITA (CIANO): GRÁFICOS & ARENA -->
-        <div class="ol-panel ol-panel-cyan brm-modal-panel brm-settings-scroll">
-          <h3 class="ol-panel-title cyan"><span class="ol-panel-ico">🖥️</span> GRÁFICOS &amp; ARENA</h3>
-          <section class="graphics-panel brm-sub-section" aria-label="Configurações gráficas" style="margin-top:0; border:none; padding:0; background:transparent;">
-            <div class="graphics-tabs" role="tablist" aria-label="Categorias de gráficos">
-              <button type="button" class="graphics-tab active" data-gfx-tab="display" aria-selected="true">EXIBIÇÃO</button>
-              <button type="button" class="graphics-tab" data-gfx-tab="quality" aria-selected="false">QUALIDADE</button>
-              <button type="button" class="graphics-tab" data-gfx-tab="image" aria-selected="false">IMAGEM</button>
-            </div>
-            <div class="graphics-page active" id="gfx-page-display">
-              <div class="graphics-info" id="gfx-display-info">Detectando janela e monitor...</div>
-              <label class="graphics-field">Modo de exibição
-                <select id="cfg-graphics-display">
-                  <option value="window">Janela do navegador</option>
-                  <option value="fullscreen">Tela cheia (navegador)</option>
-                </select>
-              </label>
-              <label class="graphics-field">Ajuste do tabuleiro
-                <select id="cfg-graphics-mode"><option value="auto">Automático (recomendado)</option><option value="manual">Manual</option></select>
-              </label>
-              <label class="graphics-field">Escala do tabuleiro: <strong id="lbl-graphics-scale">100%</strong>
-                <input type="range" id="cfg-graphics-scale" min="50" max="150" step="5" value="100">
-              </label>
-              <label class="graphics-field">Tamanho dos textos: <strong id="lbl-graphics-text">100%</strong>
-                <input type="range" id="cfg-graphics-text" min="85" max="125" step="5" value="100">
-              </label>
-              <p class="graphics-help">A resolução real e o V-Sync seguem o navegador e o sistema operacional.</p>
-            </div>
-            <div class="graphics-page" id="gfx-page-quality">
-              <label class="graphics-field">Predefinição de efeitos
-                <select id="cfg-graphics-quality">
-                  <option value="high">Alta — visual completo</option>
-                  <option value="medium">Média — menos efeitos</option>
-                  <option value="low">Baixa — efeitos leves</option>
-                </select>
-              </label>
-              <label class="graphics-checkbox"><input type="checkbox" id="cfg-graphics-motion" checked> Ativar animações e movimentos</label>
-              <p class="graphics-help">Sombras e desfoques decorativos são ajustados automaticamente pelo nível de qualidade.</p>
-            </div>
-            <div class="graphics-page" id="gfx-page-image">
-              <label class="graphics-field">Brilho do tabuleiro: <strong id="lbl-graphics-brightness">100%</strong>
-                <input type="range" id="cfg-graphics-brightness" min="70" max="130" step="5" value="100">
-              </label>
-              <label class="graphics-field">Contraste do tabuleiro: <strong id="lbl-graphics-contrast">100%</strong>
-                <input type="range" id="cfg-graphics-contrast" min="70" max="130" step="5" value="100">
-              </label>
-              <p class="graphics-help">Ajustes aplicados ao tabuleiro em tempo real, sem alterar as cores das zonas.</p>
-            </div>
-            <label class="graphics-checkbox graphics-log-option">
-              <input type="checkbox" id="cfg-clean-art" checked>
-              Arte limpa (ocultar linhas e marcações decorativas)
+        <!-- JANELA 3 (DOURADA): GRÁFICOS -->
+        <div class="ol-panel ol-panel-gold brm-modal-panel brm-settings-card">
+          <h3 class="ol-panel-title gold"><span class="ol-panel-ico">🖥️</span> GRÁFICOS</h3>
+          <div class="graphics-tabs" role="tablist" aria-label="Categorias de gráficos">
+            <button type="button" class="graphics-tab active" data-gfx-tab="display" aria-selected="true">EXIBIÇÃO</button>
+            <button type="button" class="graphics-tab" data-gfx-tab="quality" aria-selected="false">QUALIDADE</button>
+            <button type="button" class="graphics-tab" data-gfx-tab="image" aria-selected="false">IMAGEM</button>
+          </div>
+          <div class="graphics-page active" id="gfx-page-display">
+            <div class="graphics-info" id="gfx-display-info">Detectando janela e monitor...</div>
+            <label class="graphics-field">Modo de exibição
+              <select id="cfg-graphics-display">
+                <option value="window">Janela do navegador</option>
+                <option value="fullscreen">Tela cheia</option>
+              </select>
             </label>
-            <label class="graphics-checkbox graphics-log-option">
-              <input type="checkbox" id="cfg-show-battle-log" checked>
-              Exibir histórico de combate durante a partida
+            <label class="graphics-field">Ajuste do tabuleiro
+              <select id="cfg-graphics-mode"><option value="auto">Automático (recomendado)</option><option value="manual">Manual</option></select>
             </label>
-            <details class="map-editor-settings ol-advanced" id="map-editor-settings">
-              <summary>🛠️ Edição e calibração do mapa</summary>
-              <p style="font-size:12px; color:#cbd5e1;">Ferramentas para ajustar espaços e conexões do mapa atual.</p>
-              <div class="map-editor-controls">
-                <button type="button" class="btn-sys btn-sys-purple" id="btn-edit-map" onclick="toggleMapEditor()">🛠️ Modo Editor: OFF</button>
-                <button type="button" class="btn-sys" id="btn-clear-edges" style="display:none;" onclick="clearAllEdges()">🗑️ Limpar Linhas</button>
-                <button type="button" class="btn-sys" id="btn-export-map" style="display:none;" onclick="exportCalibratedMap()">📋 Exportar Mapa</button>
-              </div>
-              <p class="map-editor-hint">Ative o editor e feche este menu. Arraste o centro de uma casa para reposicioná-la.</p>
-            </details>
-            <div class="graphics-actions" style="margin-top:12px;">
-              <button type="button" id="cfg-graphics-reset" class="ol-pill-btn ol-pill-cyan brm-pill-sm">♻️ RESTAURAR PADRÕES</button>
-              <span id="gfx-save-status" aria-live="polite" class="brm-tiny-status">Preferências salvas automaticamente</span>
+            <label class="graphics-field">Escala do tabuleiro: <strong id="lbl-graphics-scale">100%</strong>
+              <input type="range" id="cfg-graphics-scale" min="50" max="150" step="5" value="100">
+            </label>
+            <label class="graphics-field">Tamanho dos textos: <strong id="lbl-graphics-text">100%</strong>
+              <input type="range" id="cfg-graphics-text" min="85" max="125" step="5" value="100">
+            </label>
+          </div>
+          <div class="graphics-page" id="gfx-page-quality">
+            <label class="graphics-field">Predefinição de efeitos
+              <select id="cfg-graphics-quality">
+                <option value="high">Alta — visual completo</option>
+                <option value="medium">Média — menos efeitos</option>
+                <option value="low">Baixa — efeitos leves</option>
+              </select>
+            </label>
+            <label class="graphics-checkbox"><input type="checkbox" id="cfg-graphics-motion" checked> Ativar animações e movimentos</label>
+            <p class="graphics-help">Sombras e desfoques decorativos seguem o nível de qualidade.</p>
+          </div>
+          <div class="graphics-page" id="gfx-page-image">
+            <label class="graphics-field">Brilho do tabuleiro: <strong id="lbl-graphics-brightness">100%</strong>
+              <input type="range" id="cfg-graphics-brightness" min="70" max="130" step="5" value="100">
+            </label>
+            <label class="graphics-field">Contraste do tabuleiro: <strong id="lbl-graphics-contrast">100%</strong>
+              <input type="range" id="cfg-graphics-contrast" min="70" max="130" step="5" value="100">
+            </label>
+            <p class="graphics-help">Ajustes aplicados em tempo real, sem alterar as cores das zonas.</p>
+          </div>
+        </div>
+
+        <!-- JANELA 4 (CIANO): ARENA -->
+        <div class="ol-panel ol-panel-cyan brm-modal-panel brm-settings-card">
+          <h3 class="ol-panel-title cyan"><span class="ol-panel-ico">🗺️</span> ARENA</h3>
+          <label class="graphics-checkbox graphics-log-option">
+            <input type="checkbox" id="cfg-clean-art" checked>
+            Arte limpa (ocultar linhas decorativas)
+          </label>
+          <label class="graphics-checkbox graphics-log-option">
+            <input type="checkbox" id="cfg-show-battle-log" checked>
+            Exibir histórico de combate na partida
+          </label>
+          <details class="map-editor-settings ol-advanced" id="map-editor-settings">
+            <summary>🛠️ Edição e calibração do mapa</summary>
+            <p style="font-size:12px; color:#cbd5e1; margin:6px 0;">Ajuste espaços e conexões do mapa atual.</p>
+            <div class="map-editor-controls">
+              <button type="button" class="btn-sys btn-sys-purple" id="btn-edit-map" onclick="toggleMapEditor()">🛠️ Modo Editor: OFF</button>
+              <button type="button" class="btn-sys" id="btn-clear-edges" style="display:none;" onclick="clearAllEdges()">🗑️ Limpar Linhas</button>
+              <button type="button" class="btn-sys" id="btn-export-map" style="display:none;" onclick="exportCalibratedMap()">📋 Exportar Mapa</button>
             </div>
-          </section>
+            <p class="map-editor-hint">Ative o editor e feche este menu. Arraste o centro de uma casa para reposicioná-la.</p>
+          </details>
+          <div class="graphics-actions" style="margin-top:auto; padding-top:8px;">
+            <button type="button" id="cfg-graphics-reset" class="ol-pill-btn ol-pill-cyan brm-pill-sm">♻️ RESTAURAR PADRÕES</button>
+            <span id="gfx-save-status" aria-live="polite" class="brm-tiny-status">Preferências salvas automaticamente</span>
+          </div>
         </div>
       </div>
 
