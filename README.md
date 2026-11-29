@@ -1,13 +1,14 @@
-# ⚔️ BRMATCHED — A Batalha de Mitos (Beta 3.0 • Becos e Brumas)
+# ⚔️ BRMATCHED — A Batalha de Mitos (Beta 3.0 • Londres Meia-Noite)
 
 **BRMATCHED** é um jogo brasileiro gratuito de **Deck-Building com Tabuleiro (Sistema DBT)** para Windows PC, com artes em estilo *graphic novel*, 10 heróis lendários, 300 cartas oficiais em PT-BR e 6 arenas ilustradas.
 
 - 🌐 **Site oficial & Downloads:** https://brmatched.github.io/
+- 🔒 **Privacy Policy / Política de Privacidade:** https://brmatched.github.io/privacy/
 - 📦 **Releases oficiais:** https://github.com/brmatched/brmatched.github.io/releases
 
 ---
 
-## 🎮 Conteúdo do Beta 3.0 (Becos e Brumas)
+## 🎮 Conteúdo do Beta 3.0 (Londres Meia-Noite)
 - **10 Heróis Jogáveis:** Medusa, Rei Arthur, Alice, Sinbad, Pé-Grande, Robin Hood, Sherlock Holmes (Dr. Watson), Drácula (3 Irmãs), Homem Invisível (3 Névoas) e Dr. Jekyll & Sr. Hyde.
 - **6 Arenas:** Marmoreal, Sarpedon, Floresta de Sherwood, Yukon, Soho e Mansão Baskerville (com Passagens Secretas).
 - **Modos de Jogo:** Solo contra IA tática e 2 Jogadores no mesmo PC (com sigilo de mão).
@@ -40,7 +41,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 - **Build & Origin Integrity:** All official Windows installers (`.exe`) are built automatically from this public repository using **GitHub-hosted runners** (`windows-latest`) via [`.github/workflows/release-signed.yml`](.github/workflows/release-signed.yml).
 - **Approval & Roles:** Code signing requests are submitted exclusively by the automated release workflow and approved by the project maintainer (`brmatched`).
-- **Privacy:** BRMATCHED does not collect telemetry, personal data, or analytics, and does not transmit user files. Official offline releases run 100% locally without requiring an internet connection.
+- **Privacy:** BRMATCHED does not collect telemetry, personal data, or analytics, and does not transmit user files. Official offline releases run 100% locally without requiring an internet connection. Full Privacy Policy: https://brmatched.github.io/privacy/
 
 ---
 
