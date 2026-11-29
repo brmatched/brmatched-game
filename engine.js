@@ -6857,7 +6857,9 @@ function updateArenaUI(forceInitNodes = false) {
         rMarker.style.display = 'flex';
         rMarker.dataset.rage = String(rage);
         rMarker.title = `Pontos de Fúria de Beowulf: ${rage}/3 (inicia com 1; +1 sempre que sofrer dano)`;
-        rMarker.innerHTML = `<div class="brm4-rage-medallion" style="background-image:${formatCardUrl('LAYOUT/ACESSÓRIOS/acessorio_beowulf.png')};"></div><div class="brm4-rage-pips">${[1,2,3].map(n=>`<span class="brm4-rage-pip ${rage>=n?'lit':''}">🔥</span>`).join('')}</div><div class="brm4-rage-label">FÚRIA ${rage}/3</div>`;
+        rMarker.innerHTML = `<div class="brm4-rage-medallion"></div><div class="brm4-rage-pips">${[1,2,3].map(n=>`<span class="brm4-rage-pip ${rage>=n?'lit':''}">🔥</span>`).join('')}</div><div class="brm4-rage-label">FÚRIA ${rage}/3</div>`;
+        const rMed = rMarker.querySelector('.brm4-rage-medallion');
+        if (rMed) rMed.style.backgroundImage = `${formatCardUrl('LAYOUT/ACESSÓRIOS/acessorio_beowulf.png')}, ${formatCardUrl('LAYOUT/ACESSORIOS/acessorio_beowulf.png')}`;
       }
     } else if (rMarker) {
       rMarker.style.display = 'none';
@@ -6880,7 +6882,9 @@ function updateArenaUI(forceInitNodes = false) {
         bMarker.dataset.icon = iconKey;
         bMarker.style.setProperty('--basket-accent', meta.color);
         bMarker.title = `Item atual na Cesta da Chapeuzinho: ${meta.label} (${iconKey === 'curinga' ? 'vale por Lobo, Flor ou Lâminas' : 'ativa efeitos com símbolo ' + meta.label})`;
-        bMarker.innerHTML = `<div class="brm4-basket-icon" style="background-image:${formatCardUrl(meta.img)};"></div><div class="brm4-basket-label">${meta.emoji} ${meta.label.toUpperCase()}</div>`;
+        bMarker.innerHTML = `<div class="brm4-basket-icon"></div><div class="brm4-basket-label">${meta.emoji} ${meta.label.toUpperCase()}</div>`;
+        const bIco = bMarker.querySelector('.brm4-basket-icon');
+        if (bIco) bIco.style.backgroundImage = `${formatCardUrl(meta.img)}, ${formatCardUrl(meta.img.replace('ACESSÓRIOS', 'ACESSORIOS'))}`;
       }
     } else if (bMarker) {
       bMarker.style.display = 'none';
@@ -7130,7 +7134,9 @@ function updateArenaUI(forceInitNodes = false) {
         ? (canOpen ? `${door.label} (FECHADA) — Clique para ABRIR (custa 1 mov.)` : `${door.label} (FECHADA — bloqueia movimento, ataques e zonas)`)
         : `${door.label} (ABERTA) — Clique para FECHAR (grátis: 0 mov.)`;
       if (closed) {
-        dEl.innerHTML = `<span class="brm4-door-bar" style="background-image:${formatCardUrl('LAYOUT/ACESSÓRIOS/marcador de porta fechada_heorot.png')};"></span>${canOpen ? '<span class="brm4-door-tag">ABRIR (-1)</span>' : ''}`;
+        dEl.innerHTML = `<span class="brm4-door-bar"></span>${canOpen ? '<span class="brm4-door-tag">ABRIR (-1)</span>' : ''}`;
+        const dBar = dEl.querySelector('.brm4-door-bar');
+        if (dBar) dBar.style.backgroundImage = `${formatCardUrl('LAYOUT/ACESSÓRIOS/marcador de porta fechada_heorot.png')}, ${formatCardUrl('LAYOUT/ACESSORIOS/marcador de porta fechada_heorot.png')}`;
       } else {
         dEl.innerHTML = `<span class="brm4-door-tag open-tag">FECHAR (0)</span>`;
       }
