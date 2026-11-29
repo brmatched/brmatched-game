@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
+const base=path.join(__dirname,'..');const engine=fs.readFileSync(path.join(base,'engine.js'),'utf8');
+const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+const script=fs.readFileSync(path.join(base,'render_v64.js'),'utf8');
+const sandbox={window:{},WeakMap,Map};vm.runInNewContext(script,sandbox);
+const r=sandbox.window.BRMatchedRenderV64;assert(r);
+const el={textContent:'',innerHTML:''};r.setText(el,'x');r.setText(el,'x');assert.strictEqual(el.textContent,'x');
+r.setHTML(el,'<b>y</b>');assert.strictEqual(el.innerHTML,'<b>y</b>');
+const cells=[{dataset:{id:'0'}},{dataset:{id:'1'}}];const container={querySelectorAll:()=>cells};
+const map=r.cells(container);assert.strictEqual(map.size,2);assert.strictEqual(map.get(1),cells[1]);
+assert(html.indexOf('render_v64.js')<html.indexOf('engine.js'));
+assert(engine.includes('boardCells?.get(n.id)'));
+assert(engine.includes('div.innerHTML !== nextToken'));
+console.log('V64: 8 verificações de renderização aprovadas.');

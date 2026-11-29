@@ -1,0 +1,92 @@
+/* BRMATCHED V62 — camada consolidada de interface.
+ * A CSS histórica permanece para compatibilidade; estas são as definições finais
+ * de layout e comunicação. Não altera coordenadas do Marmoreal nem cartas. */
+:root { --brm-ui-gap: clamp(6px, .8vw, 14px); --brm-ui-edge:clamp(8px, 1vw, 20px); }
+/* 1. Orientações: nunca no topo, não sobre o tabuleiro. */
+#arena-screen .combat-banner-container { display:none !important; }
+#arena-screen .combat-instruction[hidden] { display:none !important; }
+#arena-screen .combat-instruction {
+  position:absolute; z-index:175; left:50%; top:auto;
+  bottom:calc(var(--gfx-combat-hud-height, 165px) + 8px);
+  transform:translateX(-50%); pointer-events:none;
+  width:max-content; max-width:min(56vw, 760px);
+  box-sizing:border-box; padding:6px 12px;
+  border:1px solid #eab308; border-radius:8px;
+  background:rgba(9,16,33,.94); color:#fde68a;
+  font:700 clamp(11px,.75vw,13px)/1.3 system-ui,sans-serif;
+  text-align:center; overflow-wrap:anywhere;
+  box-shadow:0 3px 14px #0009;
+}
+#arena-screen .combat-instruction.warning {color:#fecaca;border-color:#fb7185;}
+/* 2. Faixa inferior: mão | pilhas | ações, sem empilhamento inesperado. */
+#arena-screen .hud-bottom {
+  display:grid !important; grid-template-columns:minmax(0,1fr) minmax(145px,220px) minmax(160px,185px) !important;
+  grid-template-areas:'hand piles actions' !important;
+  gap:var(--brm-ui-gap) !important; align-items:end !important;
+  padding-inline:var(--brm-ui-edge) !important;
+}
+#arena-screen .deck-area {grid-area:hand !important;min-width:0 !important;}
+#arena-screen .right-piles-wrapper {grid-area:piles !important;transform:none !important;max-width:100% !important;min-width:0 !important;justify-self:end !important;}
+#arena-screen .action-buttons-group {grid-area:actions !important; min-width:0 !important;max-width:100% !important;width:100% !important;justify-self:end !important;}
+#arena-screen .right-piles-wrapper .piles-area {gap:8px !important;}
+#arena-screen .right-piles-wrapper .visual-deck-pile,
+#arena-screen .right-piles-wrapper .visual-discard-slot {width:clamp(56px,4.5vw,82px) !important;height:clamp(78px,6.2vw,112px) !important;}
+#arena-screen .primary-actions {display:grid !important;grid-template-columns:1fr 1fr !important;gap:4px !important;}
+#arena-screen .primary-actions .btn-action {min-height:38px !important;padding:5px !important;font-size:clamp(12px,.85vw,16px) !important;}
+#arena-screen .system-actions {display:grid !important;grid-template-columns:1fr 1fr !important;}
+/* 3. Controles de ajuda sempre juntos. */
+#arena-screen .btn-combat-settings {right:clamp(10px,1vw,20px) !important;}
+#arena-screen .btn-combat-help {right:calc(clamp(10px,1vw,20px) + 51px) !important;}
+/* 4. Preservar os ajustes anteriores do leque, zoom e Alice. */
+#arena-screen .hero-side-card .alice-marker {pointer-events:none;}
+#card-zoom-preview {pointer-events:none;}
+@media (max-width:1100px) {
+ #arena-screen .hud-bottom {grid-template-columns:minmax(0,1fr) minmax(120px,170px) minmax(140px,165px) !important;gap:5px !important;}
+ #arena-screen .combat-instruction {max-width:52vw;font-size:11px;}
+ #arena-screen .primary-actions {grid-template-columns:1fr !important;}
+}
+@media (max-width:750px) {
+ #arena-screen .hud-bottom {grid-template-columns:minmax(0,1fr) minmax(96px,125px) minmax(104px,125px) !important;}
+ #arena-screen .combat-instruction {left:42%;max-width:66vw;}
+ #arena-screen .primary-actions .btn-action {font-size:11px !important;}
+}
+
+/* V63: exercícios e indicadores acessíveis, sem mexer nas artes. */
+.brm-practice[hidden]{display:none!important}
+.brm-practice{margin:12px 0;padding:12px;border:1px solid #64748b;border-radius:10px;background:#111827;color:#f8fafc}
+.brm-practice h3{font:22px 'Bangers',sans-serif;color:#fde047;margin:0 0 8px}
+.brm-practice p{font:14px/1.5 system-ui,sans-serif;margin:6px 0}
+.brm-practice-choices{display:flex;flex-wrap:wrap;gap:8px}
+.brm-practice-choices button{border:1px solid #eab308;border-radius:8px;background:#23334f;color:#fff;padding:9px 12px;cursor:pointer;font:600 13px system-ui,sans-serif}
+.brm-practice-choices button:disabled{opacity:.55;cursor:default}
+#brm-practice-feedback[data-result="correct"]{color:#86efac}
+#brm-practice-feedback[data-result="retry"]{color:#fcd34d}
+#arena-screen button:focus-visible,#arena-screen .deck-card:focus-visible,.brm-tutorial-panel button:focus-visible,.brm-practice button:focus-visible{outline:3px solid #facc15!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.brm-tutorial-panel *{transition:none!important;animation:none!important}}
+
+/* V91 — grade definitiva: duas pilhas fixas sem sobreposição */
+#arena-screen .hud-bottom {
+  display: grid !important;
+  grid-template-columns: minmax(158px,205px) minmax(0,1fr) minmax(158px,205px) minmax(190px,230px) !important;
+  grid-template-areas: "left hand right actions" !important;
+  grid-template-rows: minmax(0,1fr) !important;
+  gap: clamp(6px,.7vw,14px) !important;
+  align-items: end !important;
+}
+#arena-screen .hud-bottom > .left-piles-wrapper {grid-area:left !important;}
+#arena-screen .hud-bottom > .deck-area {grid-area:hand !important;}
+#arena-screen .hud-bottom > .right-piles-wrapper {grid-area:right !important;}
+#arena-screen .hud-bottom > .action-buttons-group {grid-area:actions !important;}
+#arena-screen .hud-bottom > .right-piles-wrapper .deck-controls {display:none !important;}
+@media (max-width:1280px) {
+  #arena-screen .hud-bottom {
+    grid-template-columns: minmax(130px,170px) minmax(0,1fr) minmax(130px,170px) minmax(170px,210px) !important;
+    grid-template-areas:"left hand right actions" !important;
+  }
+}
+@media (max-width:850px) {
+  #arena-screen .hud-bottom {
+    grid-template-columns:minmax(104px,125px) minmax(0,1fr) minmax(104px,125px) minmax(145px,165px) !important;
+    grid-template-areas:"left hand right actions" !important;
+  }
+}

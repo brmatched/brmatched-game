@@ -1,0 +1,71 @@
+
+/* BRMATCHED V96.5 — animações de regras e feedback */
+.brm-feedback-toast{
+  position:fixed; left:50%; top:84px; transform:translateX(-50%) translateY(-10px) scale(.96);
+  z-index:3400; pointer-events:none; min-width:240px; max-width:min(72vw,640px);
+  padding:10px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(180deg,rgba(15,23,42,.94),rgba(30,41,59,.90)); color:#f8fafc;
+  text-align:center; font:700 14px/1.35 system-ui,sans-serif; letter-spacing:.02em;
+  box-shadow:0 16px 42px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.05) inset;
+  opacity:0; animation:brmToastInOut 1.5s ease-out both;
+}
+.brm-toast-turn{ color:#f8fafc; }
+.brm-toast-choice{ color:#fde68a; }
+.brm-toast-cancel{ color:#fca5a5; }
+.brm-toast-exhaust{ color:#fca5a5; }
+.brm-toast-ko{ color:#fecdd3; }
+.brm-toast-heal{ color:#86efac; }
+@keyframes brmToastInOut{
+  0%{opacity:0;transform:translateX(-50%) translateY(-12px) scale(.96)}
+  14%,74%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-12px) scale(1.01)}
+}
+.brm-choice-outline,.brm-turn-flash,.brm-exhaust-flash,.brm-cancel-flash,.brm-heal-flash,.brm-ko-flash{
+  position:relative; overflow:visible;
+}
+.brm-choice-outline::after,.brm-turn-flash::after,.brm-exhaust-flash::after,.brm-cancel-flash::after,.brm-heal-flash::after,.brm-ko-flash::after{
+  content:''; position:absolute; inset:-6px; pointer-events:none; border-radius:16px;
+}
+.brm-choice-outline::after{ border:2px dashed #fde68a; box-shadow:0 0 0 4px rgba(253,230,138,.18),0 0 18px rgba(253,230,138,.34); animation:brmChoicePulse 1.15s ease-out 1; }
+.brm-turn-flash::after{ border:2px solid rgba(125,211,252,.72); box-shadow:0 0 0 5px rgba(125,211,252,.16),0 0 18px rgba(56,189,248,.25); animation:brmChoicePulse 1.0s ease-out 1; }
+.brm-exhaust-flash::after{ border:2px solid rgba(248,113,113,.75); box-shadow:0 0 0 5px rgba(248,113,113,.18),0 0 18px rgba(239,68,68,.35); animation:brmChoicePulse 1.1s ease-out 1; }
+.brm-cancel-flash::after{ border:2px solid rgba(248,113,113,.75); box-shadow:0 0 0 5px rgba(248,113,113,.18),0 0 20px rgba(248,113,113,.42); animation:brmChoicePulse .95s ease-out 1; }
+.brm-heal-flash::after{ border:2px solid rgba(74,222,128,.8); box-shadow:0 0 0 5px rgba(74,222,128,.18),0 0 20px rgba(74,222,128,.4); animation:brmChoicePulse 1.05s ease-out 1; }
+.brm-ko-flash::after{ border:2px solid rgba(244,114,182,.8); box-shadow:0 0 0 5px rgba(244,114,182,.18),0 0 22px rgba(244,114,182,.4); animation:brmChoicePulse 1.2s ease-out 1; }
+@keyframes brmChoicePulse{
+  0%{opacity:0;transform:scale(.92)}
+  35%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.07)}
+}
+.brm-feedback-value{
+  position:fixed; z-index:3300; pointer-events:none; padding:4px 7px; border-radius:999px;
+  background:rgba(15,23,42,.92); border:1px solid rgba(255,255,255,.15); color:#f8fafc;
+  font:700 12px/1 system-ui,sans-serif; transform:translate(-50%,-50%); opacity:0;
+  animation:brmValueHop .95s ease-out both;
+}
+.brm-feedback-value.up{ color:#fde68a; }
+.brm-feedback-value.down{ color:#bfdbfe; }
+@keyframes brmValueHop{
+  0%{opacity:0;transform:translate(-50%,-34%) scale(.75)}
+  20%{opacity:1;transform:translate(-50%,-78%) scale(1.08)}
+  100%{opacity:0;transform:translate(-50%,-170%) scale(.98)}
+}
+.brm-online-turn-banner{ position:fixed; right:18px; top:18px; z-index:2600; background:rgba(15,23,42,.92); color:#e2e8f0; padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.12); box-shadow:0 10px 24px rgba(0,0,0,.22); font:700 13px/1.2 system-ui,sans-serif; opacity:0; animation:brmOnlineBanner 1.45s ease-out both; pointer-events:none; }
+@keyframes brmOnlineBanner{0%{opacity:0;transform:translateY(-8px)}18%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){ .brm-feedback-toast,.brm-feedback-value,.brm-online-turn-banner{display:none!important;animation:none!important} }
+body.graphics-no-motion .brm-feedback-toast, body.graphics-no-motion .brm-feedback-value, body.graphics-no-motion .brm-online-turn-banner,
+body.graphics-low .brm-feedback-toast, body.graphics-low .brm-feedback-value, body.graphics-low .brm-online-turn-banner{display:none!important;animation:none!important}
+
+
+/* V96.6 — realce sem interceptar clique, baseado nas casas VALIDAS do motor. */
+#board-nodes-container .board-cell.brm-choice-valid { outline:3px solid rgba(252,211,77,.9); outline-offset:4px; box-shadow:0 0 20px rgba(252,211,77,.4); }
+#board-nodes-container .board-cell.brm-choice-valid::before {content:'';position:absolute;inset:-8px;border:2px dashed rgba(253,230,138,.85);border-radius:50%;pointer-events:none;animation:brmValidCell 1.5s ease-in-out infinite;}
+@keyframes brmValidCell {0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+#board.online-choice-active .online-board-cell .brm-online-valid {stroke:#fbbf24!important;stroke-width:4!important;filter:drop-shadow(0 0 6px rgba(251,191,36,.65));}
+#decision-panel.brm-choice-outline {outline:2px solid rgba(251,191,36,.75);outline-offset:2px;}
+#board.brm-online-heal {filter:drop-shadow(0 0 8px rgba(74,222,128,.6));}
+#board.brm-online-cancel {filter:drop-shadow(0 0 8px rgba(248,113,113,.6));}
+#board.brm-online-exhaust {filter:drop-shadow(0 0 8px rgba(239,68,68,.6));}
+#board.brm-online-ko {filter:drop-shadow(0 0 10px rgba(244,114,182,.75));}
+@media (prefers-reduced-motion:reduce){#board-nodes-container .board-cell.brm-choice-valid::before{animation:none!important}}
+body.graphics-no-motion #board-nodes-container .board-cell.brm-choice-valid::before,body.graphics-low #board-nodes-container .board-cell.brm-choice-valid::before {animation:none!important}

@@ -1,0 +1,50 @@
+# ⚔️ BRMATCHED — A Batalha de Mitos (Beta 3.0 • Becos e Brumas)
+
+**BRMATCHED** é um jogo brasileiro gratuito de **Deck-Building com Tabuleiro (Sistema DBT)** para Windows PC, com artes em estilo *graphic novel*, 10 heróis lendários, 300 cartas oficiais em PT-BR e 6 arenas ilustradas.
+
+- 🌐 **Site oficial & Downloads:** https://brmatched.github.io/
+- 📦 **Releases oficiais:** https://github.com/brmatched/brmatched.github.io/releases
+
+---
+
+## 🎮 Conteúdo do Beta 3.0 (Becos e Brumas)
+- **10 Heróis Jogáveis:** Medusa, Rei Arthur, Alice, Sinbad, Pé-Grande, Robin Hood, Sherlock Holmes (Dr. Watson), Drácula (3 Irmãs), Homem Invisível (3 Névoas) e Dr. Jekyll & Sr. Hyde.
+- **6 Arenas:** Marmoreal, Sarpedon, Floresta de Sherwood, Yukon, Soho e Mansão Baskerville (com Passagens Secretas).
+- **Modos de Jogo:** Solo contra IA tática e 2 Jogadores no mesmo PC (com sigilo de mão).
+
+---
+
+## 💻 Como rodar localmente (desenvolvimento)
+
+Requisitos: **Node.js >= 18**
+
+```bash
+npm install
+npm run desktop
+```
+
+### Rodar os testes e gerar o instalador Windows (x64)
+
+```bash
+npm run verificar:beta
+npm run test:beta3:rules
+node testes/teste_beta3_todas_cartas.js
+npm run gerar-instalador:beta3
+```
+
+---
+
+## 🔐 Code Signing Policy (SignPath Foundation)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Build & Origin Integrity:** All official Windows installers (`.exe`) are built automatically from this public repository using **GitHub-hosted runners** (`windows-latest`) via [`.github/workflows/release-signed.yml`](.github/workflows/release-signed.yml).
+- **Approval & Roles:** Code signing requests are submitted exclusively by the automated release workflow and approved by the project maintainer (`brmatched`).
+- **Privacy:** BRMATCHED does not collect telemetry, personal data, or analytics, and does not transmit user files. Official offline releases run 100% locally without requiring an internet connection.
+
+---
+
+## 📜 Licença
+
+- **Código-fonte (`*.js`, `*.html`, `*.css`, `electron/*`):** licenciado sob a **GNU General Public License v3.0 (GPL-3.0)** — consulte o arquivo [`LICENSE`](LICENSE).
+- **Artes, cartas, mapas e trilhas sonoras (`LAYOUT/`, `BARALHOS/`, `HABILIDADES/`, `SONS/`, `MAPAS_BETA/`):** direitos reservados ao projeto **BRMATCHED**; o uso fora da distribuição gratuita oficial do jogo requer autorização expressa do autor.

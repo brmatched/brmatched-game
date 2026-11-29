@@ -1,0 +1,34 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const ROOT=path.join(__dirname,'..');
+const js=fs.readFileSync(path.join(ROOT,'online_v69.js'),'utf8');
+const html=fs.readFileSync(path.join(ROOT,'online.html'),'utf8');
+const css=fs.readFileSync(path.join(ROOT,'online_v81.css'),'utf8');
+for(const id of ['connection-state','selected-cell','board','hand','card','decision-option','online-card-zoom'])
+ assert(html.includes('id="'+id+'"'),`Faltando controle ${id}`);
+assert(html.includes('online_v81.css'));
+assert(js.includes('if(!boardReady)')&&js.includes('boardCells.forEach'), 'Mapa precisa reutilizar nós do DOM');
+assert(js.includes('if(renderedHandKey!==handKey||renderedHandSeat!==s.seat)'), 'Mão deve preservar DOM sem mudança');
+assert(js.includes("e.key==='Enter'||e.key===' '"), 'Acesso às casas por teclado');
+assert(js.includes('aria-pressed'), 'Cartas anunciadas como selecionadas');
+assert(js.includes('if(decisionSelect.dataset.optionKey!==optionKey)'), 'Opções de escolhas devem preservar seleção');
+assert(css.includes('prefers-reduced-motion'), 'Movimento reduzido');
+// Teste real da função de diferenciação dos selects.
+const start=js.indexOf('function setOpts(sel,items){');
+const end=js.indexOf("setOpts($('my-unit')",start);
+assert(start>=0&&end>start);
+const source=js.slice(start,end)+'\nthis.setOpts=setOpts;';
+let replacements=0;
+const document={createElement:()=>({value:'',textContent:''})};
+const ctx={document};vm.runInNewContext(source,ctx);
+const select={dataset:{},value:'',options:[],replaceChildren(){replacements++;this.options=[];this.value='';},appendChild(opt){this.options.push(opt);if(this.options.length===1)this.value=opt.value;}};
+ctx.setOpts(select,[['1','Alice'],['2','Sinbad']]);
+select.value='2';ctx.setOpts(select,[['1','Alice'],['2','Sinbad']]);
+assert.equal(replacements,1,'SSE idêntico não pode reconstruir opções');
+assert.equal(select.value,'2','SSE idêntico deve manter escolha');
+ctx.setOpts(select,[['1','Alice'],['2','Sinbad atualizado']]);
+assert.equal(replacements,2);assert.equal(select.value,'2','Alteração de legenda deve manter escolha');
+console.log('V81: 7 controles presentes, mapa e mão incrementais, teclado, estilos e preservação de seletor: OK');

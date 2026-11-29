@@ -1,0 +1,28 @@
+/* BRMATCHED 96.10 — componentes visuais; nenhuma alteração de regras */
+.brm9610-critical {position:fixed;z-index:3550;pointer-events:none;transform:translate(-50%,-50%);font:900 21px/1.1 system-ui,sans-serif;color:#ffb4b4;text-shadow:0 0 10px #cc2433,0 3px 8px #151515;animation:brm9610Critical .85s ease-out forwards}
+@keyframes brm9610Critical{0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}25%{opacity:1;transform:translate(-50%,-95%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-180%) scale(.96)}}
+.brm9610-low-hp{outline:2px solid #fb7185!important;outline-offset:2px;animation:brm9610Urgent 1.6s ease-in-out infinite}
+@keyframes brm9610Urgent{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,.28)}50%{box-shadow:0 0 0 6px rgba(251,113,133,.07)}}
+.brm9610-sidekick-ko,.brm9610-sidekick-return{position:fixed;z-index:3400;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;width:74px;height:74px;display:grid;place-items:center;font:800 36px system-ui,sans-serif}
+.brm9610-sidekick-ko{color:#fb7185;border:3px dotted currentColor;animation:brm9610Vanish .85s ease-out forwards}
+.brm9610-sidekick-return{color:#86efac;border:3px dashed currentColor;animation:brm9610Return .95s ease-out forwards}
+@keyframes brm9610Vanish{0%{opacity:.85;transform:translate(-50%,-50%) scale(.65)}60%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(65deg)}}
+@keyframes brm9610Return{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-30deg)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.13)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}}
+.brm9610-card-special{position:fixed;z-index:3600;pointer-events:none;padding:8px 16px;left:50%;top:27%;transform:translateX(-50%);border:1px solid #d4b864;border-radius:12px;background:rgba(14,21,38,.92);color:#ffe6a6;font:750 15px system-ui,sans-serif;text-align:center;animation:brm9610Card 1.25s ease-out forwards}
+.brm9610-card-special[data-hero="arthur"]{color:#ffe08b}.brm9610-card-special[data-hero="alice"]{color:#efc0ff}.brm9610-card-special[data-hero="medusa"]{color:#b4fbb0}.brm9610-card-special[data-hero="sinbad"]{color:#a7eafa}
+@keyframes brm9610Card{0%{opacity:0;transform:translateX(-50%) translateY(8px) scale(.9)}22%,75%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-7px) scale(1.05)}}
+.brm9610-actions{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle}
+.brm9610-action-dot{width:12px;height:12px;display:inline-grid;place-items:center;border-radius:50%;border:1px solid rgba(255,231,173,.75);background:linear-gradient(#ffd77b,#c38c28);box-shadow:0 0 8px rgba(255,207,92,.28)}
+.brm9610-action-dot.spent{background:#475569;border-color:#64748b;box-shadow:none;opacity:.55}
+.brm9610-action-dot.brm9610-consumed{animation:brm9610Spend .55s ease-out}
+@keyframes brm9610Spend{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+.brm9610-victory{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:3950;pointer-events:none;background:rgba(12,20,34,.92);padding:10px 18px;border:1px solid currentColor;border-radius:14px;text-align:center;font:800 20px system-ui,sans-serif;animation:brm9610Card 1.65s ease-out forwards}
+.brm9610-victory.arthur{color:#ffe08b}.brm9610-victory.alice{color:#efc0ff}.brm9610-victory.medusa{color:#b4fbb0}.brm9610-victory.sinbad{color:#a7eafa}
+.brm9610-tutorial-demo{margin:12px auto;max-width:440px;border:1px solid rgba(255,255,255,.22);background:rgba(10,15,30,.65);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:14px;color:#ecf2ff;text-align:center;font:700 13px system-ui,sans-serif}
+.brm9610-tutorial-demo[hidden]{display:none!important}
+.brm9610-tutorial-demo .unit{width:35px;height:35px;border-radius:50%;border:2px solid #ffe08b;background:rgba(248,186,65,.21);display:grid;place-items:center}
+.brm9610-tutorial-demo .arrow{color:#f0c96b;font-size:24px;animation:brm9610Guide 1.65s ease-in-out infinite}
+.brm9610-tutorial-demo .defender{border-color:#82caff;background:rgba(79,158,255,.15)}
+@keyframes brm9610Guide{0%,100%{opacity:.5;transform:translateX(-3px)}50%{opacity:1;transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){.brm9610-critical,.brm9610-sidekick-ko,.brm9610-sidekick-return,.brm9610-card-special,.brm9610-victory,.brm9610-tutorial-demo .arrow{display:none!important;animation:none!important}.brm9610-low-hp,.brm9610-action-dot{animation:none!important}}
+body.graphics-low .brm9610-critical,body.graphics-low .brm9610-sidekick-ko,body.graphics-low .brm9610-sidekick-return,body.graphics-low .brm9610-card-special,body.graphics-low .brm9610-victory,body.graphics-no-motion .brm9610-critical,body.graphics-no-motion .brm9610-sidekick-ko,body.graphics-no-motion .brm9610-sidekick-return,body.graphics-no-motion .brm9610-card-special,body.graphics-no-motion .brm9610-victory{display:none!important;animation:none!important}

@@ -1,0 +1,16 @@
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
+assert.strictEqual((html.match(/id="hud-turn-pill"/g)||[]).length,1);
+assert.strictEqual((html.match(/id="hud-actions-pill"/g)||[]).length,1);
+const arena=html.slice(html.indexOf('<div id="arena-screen"'));
+const board=arena.slice(arena.indexOf('<div class="board-wrapper">'),arena.indexOf('<!-- Engrenagem'));
+assert(board.includes('hud-status-corner'),'HUD não está na arena');
+assert(!arena.slice(0,arena.indexOf('<div class="board-wrapper">')).includes('id="hud-turn-pill"'),'HUD ainda está no topo');
+assert(css.includes('background-size:contain !important'),'Fundo não usa ajuste sem corte');
+assert(css.includes('.board-wrapper .hero-side-card > img'),'Fichas não limitadas');
+assert(css.includes('.board-wrapper > .hud-status-corner'),'Estilo do HUD faltando');
+assert(css.includes('pointer-events:none;'),'HUD pode bloquear cliques');
+assert(html.includes('id="hero-side-p1-image"')&&html.includes('id="hero-side-p2-image"'));
+console.log('V52: 9 verificações de posicionamento e integridade aprovadas.');

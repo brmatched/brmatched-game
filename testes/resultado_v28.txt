@@ -1,0 +1,31 @@
+OK Todos os quatro heróis cadastrados
+OK Medusa: 30 cartas físicas e metadados essenciais
+OK Medusa: elegibilidade de defesa validada para todas as cartas (herói/ajudante)
+OK Rei Arthur: 30 cartas físicas e metadados essenciais
+OK Rei Arthur: elegibilidade de defesa validada para todas as cartas (herói/ajudante)
+OK Alice: 30 cartas físicas e metadados essenciais
+OK Alice: elegibilidade de defesa validada para todas as cartas (herói/ajudante)
+OK Sinbad: 30 cartas físicas e metadados essenciais
+OK Sinbad: elegibilidade de defesa validada para todas as cartas (herói/ajudante)
+OK Sete viagens distintas de Sinbad
+OK Alice: seis cartas com mudança de tamanho
+OK Feint: presente e versátil nos quatro heróis
+OK Rei Arthur: Excalibur ataque seis e Santo Graal defesa
+OK 1v1: jogador 1 necessita confirmação antes da primeira mão
+OK 1v1: jogador 2 bloqueado até sua confirmação
+OK 1v1: a mão da defesa pertence ao defensor
+OK 1v1: ao voltar ao ataque, defensor não lê mão do atacante
+OK 1v1: preparação exige troca de controle para segundo jogador
+OK 1v1: efeito privado não expõe cartas ao jogador anterior
+OK Modo solo não exige tela de troca de controle
+OK Combate: Excalibur 6 supera defesa 2 por quatro pontos
+OK Combate: Alice gigante soma +2 ao ataque do herói
+OK Combate: Alice pequena soma +1 à sua defesa
+OK Combate: deslocamento Momentous Shift muda valor para 5
+OK Combate: Sinbad recebe bônus de viagens descartadas
+
+137 verificações concluídas.
+OK Merlin pode atacar à distância em zona compartilhada
+OK Herói corpo a corpo não alcança alvo distante da mesma zona
+
+TOTAL FINAL: 139 verificações automatizadas aprovadas.

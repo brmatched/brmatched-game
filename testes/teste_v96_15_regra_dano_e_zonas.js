@@ -1,0 +1,12 @@
+"use strict";
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),src=fs.readFileSync(path.join(root,'engine.js'),'utf8');
+const fragment=src.match(/function v59ApplyDamage\(target, damage, label\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(fragment,'rotina de dano obrigatório não localizada');
+const vm=require('node:vm');
+const impacts=[], calls=[]; const scope={window:{BRMatchedAdvancedFX:{counterAttack:p=>impacts.push(['counter',p])}},killSidekick:t=>{t.pos=-1;calls.push('kill')},spawnFloatingText:(p,v)=>impacts.push(['float',p,v]),triggerCellAnimation:p=>impacts.push(['animation',p]),addBattleLog:m=>calls.push(m),checkGameWinner:()=>{},updateArenaUI:()=>{}};
+vm.runInNewContext(fragment+';this.dmg=v59ApplyDamage;',scope);
+const sidekick={name:'Harpia',hp:1,pos:13,isHero:false};scope.dmg(sidekick,2,'Contra-ataque');
+assert.equal(sidekick.pos,-1);assert.deepEqual(impacts.map(x=>x[1]),[13,13,13]);assert.match(calls.join('|'),/1 dano/);
+assert.match(fs.readFileSync(path.join(root,'server/match.js'),'utf8'),/!m\.setupArea\(hero\.pos,to\)/);
+console.log('V96.15: dano preciso, posição original e checagem de zona OK');

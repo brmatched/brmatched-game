@@ -1,0 +1,10 @@
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
+const block=css.slice(css.indexOf('/* V56 — Leque'));
+assert(block.includes('min-width: 1300px'));
+assert(block.includes('inset: auto auto 4px 50% !important'));
+assert(block.includes('transform: translateX(-50%) !important'));
+assert(block.includes('left:clamp(16px, 2.1vw, 44px) !important'));
+assert(block.includes('right:auto !important'));
+assert(block.includes('right:calc(clamp(12px, 1vw, 22px) + 52px) !important'));
+console.log('V56: verificações de posicionamento CSS aprovadas.');

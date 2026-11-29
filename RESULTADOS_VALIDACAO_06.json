@@ -1,0 +1,43 @@
+{
+  "suite": "motor real: testes dirigidos",
+  "records": [
+    {
+      "name": "Coded Notes: 3 compras + 2 devoluções com ordem, cartas conservadas",
+      "status": "PASS"
+    },
+    {
+      "name": "The Game is Afoot: movimento pós-combate já previsto no fluxo genérico (sem duplicação)",
+      "status": "PASS"
+    },
+    {
+      "name": "Confirm Suspicion: IA não lê a mão oculta para prever valor",
+      "status": "PASS"
+    },
+    {
+      "name": "Deduce Strategy: escolha da defesa executada antes do combate",
+      "status": "PASS"
+    },
+    {
+      "name": "Deduce Strategy: jogador pode recusar substituição",
+      "status": "PASS"
+    },
+    {
+      "name": "Deduce Strategy: cálculo usa BOOST sem modificar valor impresso",
+      "status": "PASS"
+    },
+    {
+      "name": "Mistform: escolha casa livre + ação adicional no motor de esquemas",
+      "status": "PASS"
+    },
+    {
+      "name": "Surprise Attack: cancela defesa e move somente névoa sob o Invisível",
+      "status": "PASS"
+    },
+    {
+      "name": "Coded Notes: compra não ocorre duas vezes no processamento pós-combate",
+      "status": "PASS"
+    }
+  ],
+  "passed": 9,
+  "failed": 0
+}

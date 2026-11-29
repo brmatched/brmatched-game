@@ -1,0 +1,432 @@
+// ====================================================
+// BANCO DE DADOS DE HERÓIS, CARTAS E MAPAS (BRMATCHED - BUILD V116)
+// ====================================================
+
+function buildSafeBgImage(path) {
+  if (!path) return 'none';
+  let urls = [`url('${path}')`];
+  if (path.includes('.jpg')) urls.push(`url('${path.replace('.jpg', '.png')}')`);
+  if (path.includes('.png')) urls.push(`url('${path.replace('.png', '.jpg')}')`);
+  
+  if (path.includes('harpias.png')) urls.push(`url('${path.replace('harpias.png', 'harpia.png')}')`);
+  if (path.includes('harpia.png') && !path.includes('harpias.png')) urls.push(`url('${path.replace('harpia.png', 'harpias.png')}')`);
+  if (path.includes('arthur.png')) urls.push(`url('${path.replace('arthur.png', 'arhur.png')}')`);
+  if (path.includes('arhur.png')) urls.push(`url('${path.replace('arhur.png', 'arthur.png')}')`);
+  if (path.includes('coelho.png')) urls.push(`url('${path.replace('coelho.png', 'jaguadarte.png')}')`);
+  if (path.includes('jaguadarte.png')) urls.push(`url('${path.replace('jaguadarte.png', 'coelho.png')}')`);
+  if (path.includes('MARMOREAL.png') || path.includes('marmoreal.png')) {
+    urls = [
+      `url('LAYOUT/MAPAS/MARMOREAL.png')`,
+      `url('LAYOUT/MAPAS/marmoreal.png')`,
+      `url('LAYOUT/MARMOREAL.png')`,
+      `url('LAYOUT/marmoreal.png')`
+    ];
+  }
+  return urls.join(', ');
+}
+
+const HABILIDADES_ARTS = {
+  medusa: 'HABILIDADES/medusa_habilidade.png',
+  arthur: 'HABILIDADES/arthur_habilidade.png',
+  alice: 'HABILIDADES/alice_habilidade.png',
+  sinbad: 'HABILIDADES/sinbad_habilidade.png',
+  bigfoot: 'HABILIDADES/pegrande_habilidade.png',
+  robinhood: 'HABILIDADES/robinhood_habilidade.png',
+  sherlock: 'HABILIDADES/sherlock_holmes_habilidade.png',
+  dracula: 'HABILIDADES/dracula_habilidade.png',
+  invisible: 'HABILIDADES/homem_invisivel_habilidade.png',
+  jekyll: 'HABILIDADES/jekyll e hyde_habilidade.png'
+};
+
+const MEDUSA_ARTS = {
+  back: 'LAYOUT/VERSO DO BARALHO/verso_medusa.png',
+  "Second Shot": 'BARALHOS/medusa/second shot.png',
+  "Gaze of Stone": 'BARALHOS/medusa/gaze of stone.png',
+  "Hiss and Slither": 'BARALHOS/medusa/hiss and slither.png',
+  "Snipe": 'BARALHOS/medusa/snipe.png',
+  "A Momentary Glance": 'BARALHOS/medusa/a momentary glance.png',
+  "Clutching Claws": 'BARALHOS/medusa/clutghing claws.png',
+  "The Hounds of Mighty Zeus": 'BARALHOS/medusa/the hounds of mighty zeus.png',
+  "Winged Frenzy": 'BARALHOS/medusa/winged frenzy.png',
+  "Regroup": 'BARALHOS/medusa/regroup.png',
+  "Dash": 'BARALHOS/medusa/dash.png',
+  "Feint": 'BARALHOS/medusa/feint.png'
+};
+
+const ARTHUR_ARTS = {
+  back: 'LAYOUT/VERSO DO BARALHO/verso_reiarthur.png',
+  "Excalibur!": 'BARALHOS/rei arthur/excalibur.png',
+  "The Aid of Morgana": 'BARALHOS/rei arthur/the aid of morgana.png',
+  "Aid the Chosen One": 'BARALHOS/rei arthur/aid the chosen one.png',
+  "The Lady of the Lake": 'BARALHOS/rei arthur/the lady of the lake.png',
+  "The Holy Grail": 'BARALHOS/rei arthur/the holy grail.png',
+  "Noble Sacrifice": 'BARALHOS/rei arthur/noble sacrifice.png',
+  "Divine Intervention": 'BARALHOS/rei arthur/divine intervention.png',
+  "Swift Strike": 'BARALHOS/rei arthur/swift strike.png',
+  "Command the Storms": 'BARALHOS/rei arthur/comand the storms.png',
+  "Bewilderment": 'BARALHOS/rei arthur/bewilderment.png',
+  "Skirmish": 'BARALHOS/rei arthur/skirmish.png',
+  "Momentous Shift": 'BARALHOS/rei arthur/momentous shift.png',
+  "Feint": 'BARALHOS/rei arthur/feint.png',
+  "Regroup": 'BARALHOS/rei arthur/regroup.png',
+  "Restless Spirits": 'BARALHOS/rei arthur/restless spirits.png',
+  "Prophecy": 'BARALHOS/rei arthur/prophecy.png'
+};
+
+const ALICE_ARTS = {
+  back: 'LAYOUT/VERSO DO BARALHO/verso_alice.png',
+  "Looking Glass": 'BARALHOS/alice/looking glass.png',
+  "Eat Me": 'BARALHOS/alice/eat me.png',
+  "Drink Me": 'BARALHOS/alice/drink me.png',
+  "Snicker-Snack": 'BARALHOS/alice/snicker-snack.png',
+  "Claws That Catch": 'BARALHOS/alice/claws that catch.png',
+  "Jaws That Bite": 'BARALHOS/alice/jaws that bite.png',
+  "Manxome Foe": 'BARALHOS/alice/manxome foe.png',
+  "I'm Late, I'm Late": 'BARALHOS/alice/im late im late.png',
+  "Mad as a Hatter": 'BARALHOS/alice/mad as a hatter.png',
+  "O Frabjous Day!": 'BARALHOS/alice/o frabjous day.png',
+  "The Other Side of the Mushroom": 'BARALHOS/alice/the other side of the mushroom.png',
+  "Feint": 'BARALHOS/alice/feint.png',
+  "Regroup": 'BARALHOS/alice/regroup.png',
+  "Skirmish": 'BARALHOS/alice/skirmish.png',
+  "Momentous Shift": 'BARALHOS/alice/momentous shift.png'
+};
+
+const SINBAD_ARTS = {
+  back: 'LAYOUT/VERSO DO BARALHO/verso_sinbad.png',
+  "Voyage to the Island That Was a Whale": 'BARALHOS/sinbad/voyage to the island that was a whale.png',
+  "Voyage to the Valley of the Giant Snakes": 'BARALHOS/sinbad/voyage to the valley of the fiant snakes.png',
+  "Voyage to the Creature With Eyes Like Coals of Fire": 'BARALHOS/sinbad/voyage to the creature with eyes like coals of fire.png',
+  "Voyage to the Cannibals With the Root of Madness": 'BARALHOS/sinbad/voyage to the cannibals with the root of madness.png',
+  "Voyage to the City of the Man-Eating Apes": 'BARALHOS/sinbad/voyage to the city of the man-eating apes.png',
+  "Voyage to the City of the King of Serendib": 'BARALHOS/sinbad/voyage to the city of the king of serendib.png',
+  "Voyage Home": 'BARALHOS/sinbad/voyage home.png',
+  "Exploit": 'BARALHOS/sinbad/exploit.png',
+  "Toil and Danger": 'BARALHOS/sinbad/toil and danger.png',
+  "By Fortune and Fate": 'BARALHOS/sinbad/by fortune and fate.png',
+  "Riches Beyond Compare": 'BARALHOS/sinbad/riches beyond compare.png',
+  "Commanding Impact": 'BARALHOS/sinbad/commanding impact.png',
+  "Leap Away": 'BARALHOS/sinbad/leap away.png',
+  "Feint": 'BARALHOS/sinbad/feint.png',
+  "Regroup": 'BARALHOS/sinbad/regroup.png',
+  "Momentous Shift": 'BARALHOS/sinbad/momentous shift.png'
+};
+
+const HEROES_DATA = [
+  { 
+    id: 'medusa', name: 'Medusa', iconImg: 'LAYOUT/ICONES DOS HEROIS/medusa.png', iconFallback: '🐍', hp: 16, move: 3, range: 2, colorClass: 'color-medusa', cardBack: MEDUSA_ARTS.back, abilityCard: HABILIDADES_ARTS.medusa, 
+    passive: 'No início do seu turno, você PODE causar 1 de dano a um oponente na zona da Medusa.', 
+    sidekick: { name: 'Harpias', count: 3, hp: 1, range: 1, iconImg: 'LAYOUT/ICONES DOS HEROIS/harpias.png', iconFallback: '🦅' }, cards: [
+      { name: "Second Shot", type: 'ATAQUE', val: 3, who: 'HERO', count: 3, boost: 3, canBoostAtk: true, img: MEDUSA_ARTS["Second Shot"], desc: 'DURANTE: Você pode REFORÇAR este ataque.' },
+      { name: "Gaze of Stone", type: 'ATAQUE', val: 2, who: 'HERO', count: 3, boost: 4, bonusDmg: 8, img: MEDUSA_ARTS["Gaze of Stone"], desc: 'APÓS: Se vencer o combate, cause 8 de dano ao oponente.' },
+      { name: "Hiss and Slither", type: 'DEFESA', val: 4, who: 'HERO', count: 3, boost: 3, discardOpponent: 1, img: MEDUSA_ARTS["Hiss and Slither"], desc: 'APÓS: Oponente descarta 1 carta.' },
+      { name: "Snipe", type: 'VERSATIL', val: 3, who: 'ANY', count: 3, boost: 1, draw: 1, img: MEDUSA_ARTS["Snipe"], desc: 'APÓS: Compre 1 carta.' },
+      { name: "A Momentary Glance", type: 'ESQUEMA', val: 0, who: 'HERO', count: 2, boost: 4, directDmg: 2, img: MEDUSA_ARTS["A Momentary Glance"], desc: 'Cause 2 de dano a qualquer combatente na zona da Medusa.' },
+      { name: "Clutching Claws", type: 'VERSATIL', val: 3, who: 'SIDEKICK', count: 3, boost: 2, discardOpponent: 1, img: MEDUSA_ARTS["Clutching Claws"], desc: 'APÓS: Seu oponente descarta 1 carta.' },
+      { name: "The Hounds of Mighty Zeus", type: 'VERSATIL', val: 4, who: 'SIDEKICK', count: 2, boost: 3, img: MEDUSA_ARTS["The Hounds of Mighty Zeus"], desc: 'APÓS: Mova cada Harpia em até 3 espaços.' },
+      { name: "Winged Frenzy", type: 'ESQUEMA', val: 0, who: 'ANY', count: 2, boost: 2, reviveHarpia: true, isWingedFrenzy: true, pushSelf: 3, img: MEDUSA_ARTS["Winged Frenzy"], desc: 'Mova cada lutador até 3 espaços através de oponentes e retorne 1 Harpia à zona.' },
+      { name: "Feint", type: 'VERSATIL', val: 2, who: 'ANY', count: 3, boost: 2, isFeint: true, img: MEDUSA_ARTS["Feint"], desc: 'INSTANTÂNEO: Cancele todos os efeitos da carta oponente.' },
+      { name: "Regroup", type: 'VERSATIL', val: 1, who: 'ANY', count: 3, boost: 2, isRegroup: true, img: MEDUSA_ARTS["Regroup"], desc: 'APÓS: Compre 1 carta. Se vencer, compre 2.' },
+      { name: "Dash", type: 'VERSATIL', val: 3, who: 'ANY', count: 3, boost: 1, pushSelf: 3, img: MEDUSA_ARTS["Dash"], desc: 'APÓS: Mova seu lutador em até 3 espaços.' }
+    ]
+  },
+  { 
+    id: 'arthur', name: 'Rei Arthur', iconImg: 'LAYOUT/ICONES DOS HEROIS/arthur.png', iconFallback: '👑', hp: 18, move: 2, range: 1, colorClass: 'color-arthur', cardBack: ARTHUR_ARTS.back, abilityCard: HABILIDADES_ARTS.arthur, 
+    passive: 'Ao atacar com Rei Arthur, você pode REFORÇAR o ataque descartando 1 carta.', 
+    sidekick: { name: 'Merlin', count: 1, hp: 7, range: 2, iconImg: 'LAYOUT/ICONES DOS HEROIS/merlin.png', iconFallback: '🧙‍♂️' }, cards: [
+      { name: "Excalibur!", type: 'ATAQUE', val: 6, who: 'HERO', count: 1, boost: 3, img: ARTHUR_ARTS["Excalibur!"], desc: 'Espada Lendária (Sem efeitos especiais).' },
+      { name: "The Aid of Morgana", type: 'ATAQUE', val: 4, who: 'HERO', count: 1, boost: 2, draw: 2, img: ARTHUR_ARTS["The Aid of Morgana"], desc: 'APÓS: Compre 2 cartas.' },
+      { name: "Aid the Chosen One", type: 'ATAQUE', val: 4, who: 'SIDEKICK', count: 1, boost: 2, isAidChosen: true, img: ARTHUR_ARTS["Aid the Chosen One"], desc: 'APÓS: Se você venceu o combate, compre 2 cartas.' },
+      { name: "The Lady of the Lake", type: 'ESQUEMA', val: 0, who: 'HERO', count: 1, boost: 2, searchExcalibur: true, img: ARTHUR_ARTS["The Lady of the Lake"], desc: 'Busque a Excalibur no baralho ou descarte e adicione-a à sua mão.' },
+      { name: "The Holy Grail", type: 'DEFESA', val: 1, who: 'HERO', count: 1, boost: 2, isGrail: true, img: ARTHUR_ARTS["The Holy Grail"], desc: 'APÓS: Se PV estiver <= 4, defina PV para 8.' },
+      { name: "Noble Sacrifice", type: 'ATAQUE', val: 2, who: 'HERO', count: 3, boost: 3, canBoostAtk: true, img: ARTHUR_ARTS["Noble Sacrifice"], desc: 'DURANTE: Pode REFORÇAR.' },
+      { name: "Divine Intervention", type: 'VERSATIL', val: 3, who: 'HERO', count: 2, boost: 2, pushSelf: 5, img: ARTHUR_ARTS["Divine Intervention"], desc: 'APÓS: Mova o Rei Arthur até 5 espaços.' },
+      { name: "Swift Strike", type: 'ATAQUE', val: 3, who: 'ANY', count: 2, boost: 2, pushSelf: 4, img: ARTHUR_ARTS["Swift Strike"], desc: 'APÓS: Mova seu lutador até 4 espaços.' },
+      { name: "Command the Storms", type: 'ESQUEMA', val: 0, who: 'SIDEKICK', count: 2, boost: 2, pushSelf: 3, img: ARTHUR_ARTS["Command the Storms"], desc: 'Mova cada lutador até 3 espaços.' },
+      { name: "Bewilderment", type: 'DEFESA', val: 0, who: 'SIDEKICK', count: 2, boost: 2, pushSelf: 99, isBewildermentNew: true, img: ARTHUR_ARTS["Bewilderment"], desc: 'DURANTE: Evite todos os danos. APÓS: Você pode posicionar seu lutador em qualquer espaço ou permanecer onde está.' },
+      { name: "Skirmish", type: 'VERSATIL', val: 4, who: 'ANY', count: 3, boost: 1, isSkirmish: true, img: ARTHUR_ARTS["Skirmish"], desc: 'APÓS: Se você venceu, mova um dos combatentes envolvidos em até 2.' },
+      { name: "Momentous Shift", type: 'VERSATIL', val: 3, who: 'ANY', count: 3, boost: 1, isMomentous: true, img: ARTHUR_ARTS["Momentous Shift"], desc: 'DURANTE: Se começou o turno em outro espaço, o valor é 5.' },
+      { name: "Feint", type: 'VERSATIL', val: 2, who: 'ANY', count: 3, boost: 1, isFeint: true, img: ARTHUR_ARTS["Feint"], desc: 'INSTANTÂNEO: Cancele os efeitos da carta oponente.' },
+      { name: "Regroup", type: 'VERSATIL', val: 1, who: 'ANY', count: 3, boost: 1, isRegroupNew: true, img: ARTHUR_ARTS["Regroup"], desc: 'APÓS: Compre 1 carta. Se venceu, compre 2 em vez disso.' },
+      { name: "Restless Spirits", type: 'ESQUEMA', val: 0, who: 'SIDEKICK', count: 1, boost: 2, isRestlessSpirits: true, img: ARTHUR_ARTS["Restless Spirits"], desc: 'Escolha um espaço na zona de Merlin e um espaço adjacente a ele. Cause 2 de dano a cada combatente adversário nesses dois espaços. Se derrotar alguém, compre 1 carta.' },
+      { name: "Prophecy", type: 'ESQUEMA', val: 0, who: 'SIDEKICK', count: 1, boost: 2, isProphecyNew: true, img: ARTHUR_ARTS["Prophecy"], desc: 'Olhe 4 cartas do topo. Fique com 2 e coloque 2 de volta no topo em qualquer ordem.' }
+    ]
+  },
+  { 
+    id: 'alice', name: 'Alice', iconImg: 'LAYOUT/ICONES DOS HEROIS/alice.png', iconFallback: '🍄', hp: 13, move: 2, range: 1, colorClass: 'color-alice', cardBack: ALICE_ARTS.back, abilityCard: HABILIDADES_ARTS.alice, 
+    passive: 'Alterna Tamanho: GIGANTE (+2 Ataque) ou PEQUENA (+1 Defesa).', 
+    sidekick: { name: 'Coelho Raivoso', count: 1, hp: 8, range: 1, iconImg: 'LAYOUT/ICONES DOS HEROIS/jaguadarte.png', iconFallback: '🐇' }, cards: [
+      { name: "Snicker-Snack", type: 'ATAQUE', val: 3, who: 'HERO', count: 1, boost: 4, isSnickerSnack: true, img: ALICE_ARTS["Snicker-Snack"], desc: 'APÓS: Se venceu, olhe a mão do oponente e escolha 1 carta para descartar.' },
+      { name: "O Frabjous Day!", type: 'ATAQUE', val: 4, who: 'HERO', count: 1, boost: 4, toggleSize: true, img: ALICE_ARTS["O Frabjous Day!"], desc: 'APÓS: Mude de tamanho.' },
+      { name: "The Other Side of the Mushroom", type: 'ATAQUE', val: 3, who: 'HERO', count: 1, boost: 4, toggleSize: true, pushSelf: 3, img: ALICE_ARTS["The Other Side of the Mushroom"], desc: 'APÓS: Mova até 3 e mude tamanho.' },
+      { name: "Claws That Catch", type: 'ATAQUE', val: 3, who: 'SIDEKICK', count: 2, boost: 2, bonusVsHero: 2, img: ALICE_ARTS["Claws That Catch"], desc: 'DURANTE: Se alvo for Herói, valor é 5.' },
+      { name: "Jaws That Bite", type: 'ATAQUE', val: 4, who: 'SIDEKICK', count: 2, boost: 2, adjDmgAfter: 2, img: ALICE_ARTS["Jaws That Bite"], desc: 'APÓS: Cause 2 de dano a alguém adjacente.' },
+      { name: "Looking Glass", type: 'DEFESA', val: 2, who: 'HERO', count: 2, boost: 4, isLookingGlass: true, img: ALICE_ARTS["Looking Glass"], desc: 'APÓS: Escolha 2 efeitos diferentes: compre 2 cartas; cure 3 PV de Alice; ou posicione Alice em qualquer outra casa.' },
+      { name: "Eat Me", type: 'ESQUEMA', val: 0, who: 'HERO', count: 2, boost: 3, toggleSize: true, pushSelf: 3, img: ALICE_ARTS["Eat Me"], desc: 'Mova Alice até 3 espaços. Altere o tamanho.' },
+      { name: "Drink Me", type: 'ESQUEMA', val: 0, who: 'HERO', count: 2, boost: 2, toggleSize: true, draw: 2, img: ALICE_ARTS["Drink Me"], desc: 'Compre 2 cartas. Altere o tamanho.' },
+      { name: "I'm Late, I'm Late", type: 'VERSATIL', val: 2, who: 'HERO', count: 3, boost: 3, toggleSize: true, pushSelf: 5, img: ALICE_ARTS["I'm Late, I'm Late"], desc: 'APÓS: Mova Alice até 5 espaços. Altere o tamanho.' },
+      { name: "Mad as a Hatter", type: 'VERSATIL', val: 3, who: 'ANY', count: 2, boost: 1, toggleSize: true, isMadAsAHatter: true, img: ALICE_ARTS["Mad as a Hatter"], desc: 'APÓS: Mova cada lutador até 2 espaços. Altere o tamanho.' },
+      { name: "Manxome Foe", type: 'VERSATIL', val: 3, who: 'ANY', count: 2, boost: 2, isManxomeFoe: true, img: ALICE_ARTS["Manxome Foe"], desc: 'DURANTE: Descarte o topo do baralho e some o BOOST dela a esta carta.' },
+      { name: "Skirmish", type: 'VERSATIL', val: 4, who: 'ANY', count: 2, boost: 1, isSkirmish: true, img: ALICE_ARTS["Skirmish"], desc: 'APÓS: Se você venceu, mova um dos combatentes envolvidos em até 2.' },
+      { name: "Momentous Shift", type: 'VERSATIL', val: 3, who: 'ANY', count: 2, boost: 1, isMomentous: true, img: ALICE_ARTS["Momentous Shift"], desc: 'DURANTE: Se começou o turno em outro espaço, o valor é 5.' },
+      { name: "Feint", type: 'VERSATIL', val: 2, who: 'ANY', count: 3, boost: 2, isFeint: true, img: ALICE_ARTS["Feint"], desc: 'INSTANTÂNEO: Cancele os efeitos.' },
+      { name: "Regroup", type: 'VERSATIL', val: 1, who: 'ANY', count: 3, boost: 2, isRegroup: true, img: ALICE_ARTS["Regroup"], desc: 'APÓS: Compre 1 (ou 2 se vencer).' }
+    ]
+  },
+  { 
+    id: 'sinbad', name: 'Sinbad', iconImg: 'LAYOUT/ICONES DOS HEROIS/sinbad.png', iconFallback: '⛵', hp: 15, move: 2, range: 1, colorClass: 'color-sinbad', cardBack: SINBAD_ARTS.back, abilityCard: HABILIDADES_ARTS.sinbad, 
+    passive: 'Manobras: +1 Mov. para cada VIAGEM no descarte.', 
+    sidekick: { name: 'Marujo', count: 1, hp: 6, range: 1, iconImg: 'LAYOUT/ICONES DOS HEROIS/marujo.png', iconFallback: '👳' }, cards: [
+      { name: "Voyage to the City of the Man-Eating Apes", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, damageOpposingFighter: 2, img: SINBAD_ARTS["Voyage to the City of the Man-Eating Apes"], desc: 'DURANTE: +1 por outra Viagem. APÓS: Cause 2 de dano ao combatente adversário deste combate.' },
+      { name: "Voyage to the City of the King of Serendib", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, draw: 1, img: SINBAD_ARTS["Voyage to the City of the King of Serendib"], desc: 'DURANTE: +1 por Viagem. APÓS: Compre 1.' },
+      { name: "Voyage to the Valley of the Giant Snakes", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, inspectHand: true, img: SINBAD_ARTS["Voyage to the Valley of the Giant Snakes"], desc: 'DURANTE: +1 por Viagem. APÓS: Observe a mão do oponente.' },
+      { name: "Voyage to the Creature With Eyes Like Coals of Fire", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, randomDiscardOpponent: 1, img: SINBAD_ARTS["Voyage to the Creature With Eyes Like Coals of Fire"], desc: 'DURANTE: +1 por outra Viagem. APÓS: O adversário descarta 1 carta aleatória.' },
+      { name: "Voyage to the Cannibals With the Root of Madness", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, pushSelf: 2, img: SINBAD_ARTS["Voyage to the Cannibals With the Root of Madness"], desc: 'DURANTE: +1 por Viagem. APÓS: Mova 2.' },
+      { name: "Voyage to the Island That Was a Whale", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, heal: 2, img: SINBAD_ARTS["Voyage to the Island That Was a Whale"], desc: 'DURANTE: +1 por Viagem. APÓS: Cura 2.' },
+      { name: "Voyage Home", type: 'ATAQUE', val: 2, who: 'HERO', count: 1, boost: 1, isVoyage: true, img: SINBAD_ARTS["Voyage Home"], desc: 'DURANTE: +1 por Viagem. APÓS: Pegue as Viagens.' },
+      { name: "Exploit", type: 'VERSATIL', val: 4, who: 'ANY', count: 2, boost: 1, draw: 1, img: SINBAD_ARTS["Exploit"], desc: 'APÓS: Compre 1 carta.' },
+      { name: "Toil and Danger", type: 'VERSATIL', val: 3, who: 'HERO', count: 4, boost: 1, pushSelf: 3, img: SINBAD_ARTS["Toil and Danger"], desc: 'APÓS: Mova Sinbad em até 3 espaços.' },
+      { name: "By Fortune and Fate", type: 'ATAQUE', val: 3, who: 'SIDEKICK', count: 3, boost: 1, draw: 2, img: SINBAD_ARTS["By Fortune and Fate"], desc: 'APÓS: Compre 2.' },
+      { name: "Riches Beyond Compare", type: 'ESQUEMA', val: 0, who: 'HERO', count: 2, boost: 1, draw: 3, img: SINBAD_ARTS["Riches Beyond Compare"], desc: 'Compre 3.' },
+      { name: "Commanding Impact", type: 'ATAQUE', val: 5, who: 'ANY', count: 1, boost: 2, draw: 1, img: SINBAD_ARTS["Commanding Impact"], desc: 'APÓS: Compre 1 carta.' },
+      { name: "Leap Away", type: 'VERSATIL', val: 4, who: 'ANY', count: 2, boost: 1, pushOther: 4, isLeapAwaySinbad: true, img: SINBAD_ARTS["Leap Away"], desc: 'APÓS: Se venceu, escolha um dos lutadores envolvidos e mova-o até 4.' },
+      { name: "Momentous Shift", type: 'VERSATIL', val: 3, who: 'ANY', count: 3, boost: 1, isMomentous: true, img: SINBAD_ARTS["Momentous Shift"], desc: 'DURANTE: Se começou o turno em outro espaço, o valor é 5.' },
+      { name: "Feint", type: 'VERSATIL', val: 2, who: 'ANY', count: 3, boost: 1, isFeint: true, img: SINBAD_ARTS["Feint"], desc: 'INSTANTÂNEO: Cancele os efeitos.' },
+      { name: "Regroup", type: 'VERSATIL', val: 1, who: 'ANY', count: 3, boost: 1, isRegroup: true, img: SINBAD_ARTS["Regroup"], desc: 'APÓS: Compre 1 (ou 2 se vencer).' }
+    ]
+  }
+,  {
+    id:'bigfoot', name:'Pé Grande', iconImg:'LAYOUT/ICONES DOS HEROIS/pe_grande.png', iconFallback:'🌲',
+    hp:16, move:3, range:1, colorClass:'color-bigfoot',
+    cardBack:'LAYOUT/VERSO DO BARALHO/verso_pegrande.png',
+    abilityCard:'HABILIDADES/pegrande_habilidade.png',
+    passive:'No final do seu turno, se não houver combatentes adversários na zona do Pé Grande, você pode comprar 1 carta.',
+    sidekick:{name:'Jackalope', count:1, hp:6, range:1, iconImg:'LAYOUT/ICONES DOS HEROIS/jackalope.png', iconFallback:'🐇'},
+    cards:[
+      { name:'Atravessar as Árvores', originalName:'Crash Through the Trees', titlePt:'Atravessar as Árvores', type:"ESQUEMA", val:0, who:"HERO", count:2, boost:3, img:"BARALHOS/pé grande/Crash Through the Trees(1).png", desc:"Mova o Pé Grande até 5 espaços. Você pode mover o Pé Grande através de espaços que contenham lutadores oponentes.", isBigfootTreeCrash:true },
+      { name:'Desengajar', originalName:'Disengage', titlePt:'Desengajar', type:"ATAQUE", val:4, who:"ANY", count:2, boost:2, img:"BARALHOS/pé grande/disengage(1).png", desc:"Após o combate: Escolha um espaço vazio na zona deste lutador. Coloque este lutador nesse espaço.", isBigfootDisengage:true },
+      { name:'Finta', originalName:'Feint', titlePt:'Finta', type:"VERSATIL", val:2, who:"ANY", count:3, boost:2, img:"BARALHOS/pé grande/Feint(6).png", desc:"Instantâneo: Cancele todos os efeitos da carta do seu oponente.", isFeint:true },
+      { name:'Boato', originalName:'Hoax', titlePt:'Boato', type:"VERSATIL", val:4, who:"ANY", count:3, boost:2, img:"BARALHOS/pé grande/HOAX(1).png", desc:"Após o combate: Mova seu lutador até 5 espaços. Você pode mover esse lutador através de espaços que contenham lutadores oponentes.", pushSelf:5, ignoreEnemiesOnMove:true },
+      { name:'É Apenas Imaginação Sua', originalName:"It's Just Your Imagination", titlePt:'É Apenas Imaginação Sua', type:"DEFESA", val:3, who:"ANY", count:2, boost:3, img:"BARALHOS/pé grande/It's Just Your Imagination.png", desc:"Instantâneo: Cancele todos os efeitos da carta do seu oponente.", isFeint:true },
+      { name:'Chifres de Jackalope', originalName:'Jackalope Horns', titlePt:'Chifres de Jackalope', type:"ESQUEMA", val:0, who:"SIDEKICK", count:3, boost:2, img:"BARALHOS/pé grande/Jackalope Horns(1).png", desc:"Mova o Jackalope até 5 espaços. Você pode mover o Jackalope através de espaços que contenham lutadores oponentes. Em seguida, cause 2 pontos de dano a um único lutador adjacente ao Jackalope, à sua escolha.", isJackalopeHorns:true },
+      { name:'Maior que a Vida', originalName:'Larger Than Life', titlePt:'Maior que a Vida', type:"ATAQUE", val:6, who:"HERO", count:3, boost:3, img:"BARALHOS/pé grande/Larger Than Life.png", desc:"" },
+      { name:'Mudança Monumental', originalName:'Momentous Shift', titlePt:'Mudança Monumental', type:"VERSATIL", val:3, who:"ANY", count:3, boost:1, img:"BARALHOS/pé grande/Momentous Shift(5).png", desc:"Durante o combate: Se o seu lutador começou este turno em um espaço diferente, o valor desta carta é 5.", isMomentous:true },
+      { name:'Reagrupar', originalName:'Regroup', titlePt:'Reagrupar', type:"VERSATIL", val:1, who:"ANY", count:3, boost:2, img:"BARALHOS/pé grande/Regroup(7).png", desc:"Após o combate: Compre 1 carta. Se você venceu o combate, compre 2 cartas em vez disso.", isRegroup:true },
+      { name:'Selvageria', originalName:'Savagery', titlePt:'Selvageria', type:"ATAQUE", val:4, who:"HERO", count:3, boost:3, img:"BARALHOS/pé grande/Savagery(1).png", desc:"Após o combate: Se você venceu o combate, cause 1 ponto de dano a cada lutador adjacente ao Pé Grande.", isBigfootSavagery:true },
+      { name:'Escaramuça', originalName:'Skirmish', titlePt:'Escaramuça', type:"VERSATIL", val:4, who:"ANY", count:3, boost:1, img:"BARALHOS/pé grande/Skirmish(4).png", desc:"Após o combate: Se você venceu o combate, escolha um dos lutadores envolvidos e mova-o até 2 espaços.", isSkirmish:true }
+    ]
+  }
+, {
+    id:'robinhood', name:'Robin Hood', iconImg:'LAYOUT/ICONES DOS HEROIS/robin_hood.png', iconFallback:'🏹',
+    hp:13, move:2, range:2, colorClass:'color-robinhood',
+    cardBack:'LAYOUT/VERSO DO BARALHO/verso_robinhood.png',
+    abilityCard:'HABILIDADES/robinhood_habilidade.png',
+    passive:'Após atacar, você pode mover o lutador que atacou até 2 espaços (Robin Hood ou Fora da Lei).',
+    sidekick:{name:'Fora da Lei', count:4, hp:1, range:1, iconImg:'LAYOUT/ICONES DOS HEROIS/Fora_da_lei.png', iconFallback:'🏹'},
+    cards:[
+      {name:'Olho de Caçador',originalName:"A Hunter's Eye",titlePt:'Olho de Caçador',type:'ATAQUE',val:5,who:'HERO',count:3,boost:4,desc:'',img:'BARALHOS/robin hood/A Hunters Eye.png'},
+      {name:'Tiro Desarmante',originalName:'Disarming Shot',titlePt:'Tiro Desarmante',type:'ATAQUE',val:4,who:'HERO',count:2,boost:3,isRobinDisarming:true,desc:'Após o combate: Compre uma quantidade de cartas igual ao dano causado ao combatente adversário.',img:'BARALHOS/robin hood/disarming shot.png'},
+      {name:'Emboscada',originalName:'Ambush',titlePt:'Emboscada',type:'ATAQUE',val:2,who:'ANY',count:2,boost:3,isRobinAmbush:true,desc:'Durante o combate: O oponente descarta 1 carta aleatória. Adicione o valor de BOOST dela ao valor de ataque desta carta.',img:'BARALHOS/robin hood/Ambush.png'},
+      {name:'Assalto na Estrada',originalName:'Highway Robbery',titlePt:'Assalto na Estrada',type:'ATAQUE',val:2,who:'SIDEKICK',count:4,boost:2,isRobinRobbery:true,desc:'Instantâneo: Cancele todos os efeitos da carta adversária e ignore seu valor de defesa.',img:'BARALHOS/robin hood/Highway Robbery.png'},
+      {name:'Tiro Perfurante',originalName:'Piercing Shot',titlePt:'Tiro Perfurante',type:'ATAQUE',val:2,who:'HERO',count:2,boost:3,draw:2,desc:'Após o combate: Compre 2 cartas.',img:'BARALHOS/robin hood/piercing shot.png'},
+      {name:'Escárnio',originalName:'Snark',titlePt:'Escárnio',type:'VERSATIL',val:3,who:'ANY',count:3,boost:1,isRobinSnark:true,desc:'Após o combate: Se seu lutador estiver adjacente ao adversário, compre 1 carta.',img:'BARALHOS/robin hood/Snark.png'},
+      {name:'Luta Astuta',originalName:'Wily Fighting',titlePt:'Luta Astuta',type:'VERSATIL',val:3,who:'ANY',count:3,boost:1,isRobinWily:true,desc:'Após o combate: Cause 1 de dano a cada lutador adversário adjacente ao seu lutador.',img:'BARALHOS/robin hood/Wily Fighting.png'},
+      {name:'Finta',originalName:'Feint',titlePt:'Finta',type:'VERSATIL',val:2,who:'ANY',count:3,boost:2,isFeint:true,desc:'Instantâneo: Cancele todos os efeitos da carta do oponente.',img:'BARALHOS/robin hood/feint.png'},
+      {name:'Reagrupar',originalName:'Regroup',titlePt:'Reagrupar',type:'VERSATIL',val:1,who:'ANY',count:3,boost:2,isRegroup:true,desc:'Após o combate: Compre 1 carta; se venceu, compre 2 em vez disso.',img:'BARALHOS/robin hood/regroup.png'},
+      {name:'Defensores de Sherwood',originalName:'Defenders of Sherwood',titlePt:'Defensores de Sherwood',type:'DEFESA',val:3,who:'ANY',count:2,boost:2,isRobinDefenders:true,desc:'Após o combate: Compre 1 carta. Retorne um Fora da Lei derrotado (se houver) a qualquer espaço na zona de Robin Hood.',img:'BARALHOS/robin hood/Defenders of Sherwood.png'},
+      {name:'Roubo dos Ricos',originalName:'Steal From the Rich',titlePt:'Roubo dos Ricos',type:'ESQUEMA',val:0,who:'HERO',count:3,boost:3,isRobinSteal:true,desc:'Compre 1 carta e escolha um oponente. Ele pode descartar 1 carta; se não descartar, compre mais 1 carta.',img:'BARALHOS/robin hood/Steal From the Rich.png'}
+    ]
+  }
+
+];
+
+const ZONE_COLORS = { 
+  'purple': '#9b59b6', 
+  'gold': '#ffa502', 
+  'green': '#2ed573', 
+  'red': '#ff3860', 
+  'blue': '#1e90ff',
+  'dark_blue': '#1e3a8a',
+  'brown': '#8d6e63',
+  'pink': '#d81b60',
+  'white': '#e2e8f0',
+  'light_gray': '#cbd5e1',
+  'dark_gray': '#475569',
+  'dark_green': '#166534',
+  'light_green': '#86efac',
+  'light_brown': '#c69c6d',
+  'dark_brown': '#5c4033',
+  'orange': '#f97316'
+};
+
+let BOARD_NODES = [
+  { id: 0 , x: 93 , y: 227, zones: ['gold', 'pink'], divisions: 2, colors: ['gold', 'pink'] },
+  { id: 1 , x: 90 , y: 143, zones: ['green', 'gold'], divisions: 2, colors: ['green', 'gold'] },
+  { id: 2 , x: 107, y: 317, zones: ['gold', 'pink'], divisions: 2, colors: ['gold', 'pink'] },
+  { id: 3 , x: 113, y: 55 , zones: ['white', 'gold'], divisions: 2, colors: ['white', 'gold'] },
+  { id: 4 , x: 198, y: 153, zones: ['gold', 'green'], divisions: 2, colors: ['gold', 'green'] },
+  { id: 5 , x: 254, y: 229, zones: ['blue', 'green'], divisions: 2, colors: ['blue', 'green'] },
+  { id: 6 , x: 159, y: 444, zones: ['brown'], divisions: 1, colors: ['brown'] },
+  { id: 7 , x: 224, y: 45 , zones: ['white'], divisions: 1, colors: ['white'] },
+  { id: 8 , x: 442, y: 71 , zones: ['green', 'blue'], divisions: 2, colors: ['green', 'blue'] },
+  { id: 9 , x: 322, y: 154, zones: ['blue', 'green'], divisions: 2, colors: ['blue', 'green'] },
+  { id: 10, x: 208, y: 326, zones: ['pink'], divisions: 1, colors: ['pink'] },
+  { id: 11, x: 271, y: 467, zones: ['brown'], divisions: 1, colors: ['brown'] },
+  { id: 12, x: 340, y: 46 , zones: ['white'], divisions: 1, colors: ['white'] },
+  { id: 13, x: 443, y: 188, zones: ['blue', 'green'], divisions: 2, colors: ['blue', 'green'] },
+  { id: 14, x: 362, y: 262, zones: ['blue', 'green', 'pink'], divisions: 3, colors: ['blue', 'green', 'pink'] },
+  { id: 15, x: 335, y: 379, zones: ['blue', 'green', 'brown'], divisions: 3, colors: ['blue', 'green', 'brown'] },
+  { id: 16, x: 547, y: 46 , zones: ['white'], divisions: 1, colors: ['white'] },
+  { id: 17, x: 444, y: 316, zones: ['blue', 'green', 'pink'], divisions: 3, colors: ['blue', 'green', 'pink'] },
+  { id: 18, x: 392, y: 467, zones: ['green', 'brown', 'purple'], divisions: 3, colors: ['green', 'brown', 'purple'] },
+  { id: 19, x: 564, y: 156, zones: ['blue', 'green', 'pink'], divisions: 3, colors: ['blue', 'green', 'pink'] },
+  { id: 20, x: 524, y: 263, zones: ['blue', 'green', 'pink'], divisions: 3, colors: ['blue', 'green', 'pink'] },
+  { id: 21, x: 555, y: 381, zones: ['blue', 'green', 'brown'], divisions: 3, colors: ['blue', 'green', 'brown'] },
+  { id: 22, x: 494, y: 466, zones: ['purple', 'brown'], divisions: 2, colors: ['purple', 'brown'] },
+  { id: 23, x: 669, y: 45 , zones: ['white'], divisions: 1, colors: ['white'] },
+  { id: 24, x: 687, y: 152, zones: ['blue', 'green'], divisions: 2, colors: ['blue', 'green'] },
+  { id: 25, x: 633, y: 226, zones: ['blue', 'green'], divisions: 2, colors: ['blue', 'green'] },
+  { id: 26, x: 695, y: 331, zones: ['purple'], divisions: 1, colors: ['purple'] },
+  { id: 27, x: 645, y: 452, zones: ['purple', 'brown'], divisions: 2, colors: ['purple', 'brown'] },
+  { id: 28, x: 794, y: 115, zones: ['blue', 'purple'], divisions: 2, colors: ['blue', 'purple'] },
+  { id: 29, x: 792, y: 305, zones: ['purple'], divisions: 1, colors: ['purple'] },
+  { id: 30, x: 794, y: 215, zones: ['blue', 'purple'], divisions: 2, colors: ['blue', 'purple'] }
+];
+
+let BOARD_EDGES = [
+  [0, 1], [0, 2], [1, 3], [1, 4], [2, 6], [2, 10], [3, 7], [4, 5], [4, 9], [5, 9], [5, 14], [6, 11], [7, 12], [8, 12], [8, 13], [8, 16], [9, 13], [9, 14], [10, 15], [11, 18], [13, 19], [14, 17], [15, 21], [16, 23], [17, 18], [17, 20], [17, 22], [18, 22], [19, 20], [19, 24], [19, 25], [20, 25], [21, 26], [22, 27], [23, 28], [24, 25], [24, 28], [25, 30], [26, 27], [26, 29], [28, 30], [29, 30]
+];
+
+const TOTAL_NODES = 31;
+let P1_START_NODE = 0;
+let P2_START_NODE = 27;
+
+const ARENAS_DATA = {
+  marmoreal: {
+    id: 'marmoreal',
+    name: 'Marmoreal',
+    image: 'LAYOUT/MAPAS/MARMOREAL.png',
+    width: 900,
+    height: 520,
+    nodes: BOARD_NODES,
+    edges: BOARD_EDGES,
+    startNodes: [P1_START_NODE, P2_START_NODE],
+    ready: true
+  },
+  sarpedon: {
+    id: 'sarpedon', name: 'Sarpedon',
+    image: 'MAPAS_BETA/SARPEDON.png', width: 900, height: 520,
+    expectedSpaces: 38, expectedZones: 6,
+    nodes: [{"id": 0, "x": 54, "y": 56, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 1, "x": 156, "y": 41, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 2, "x": 244, "y": 64, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 3, "x": 338, "y": 45, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 4, "x": 48, "y": 153, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 5, "x": 141, "y": 126, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 6, "x": 230, "y": 159, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 7, "x": 317, "y": 139, "zones": ["green"], "divisions": 1, "colors": ["green"]}, {"id": 8, "x": 46, "y": 253, "zones": ["blue"], "divisions": 1, "colors": ["blue"]}, {"id": 9, "x": 141, "y": 281, "zones": ["blue"], "divisions": 1, "colors": ["blue"]}, {"id": 10, "x": 227, "y": 244, "zones": ["blue"], "divisions": 1, "colors": ["blue"]}, {"id": 11, "x": 51, "y": 337, "zones": ["blue"], "divisions": 1, "colors": ["blue"]}, {"id": 12, "x": 142, "y": 376, "zones": ["blue"], "divisions": 1, "colors": ["blue"]}, {"id": 13, "x": 54, "y": 421, "zones": ["blue"], "divisions": 1, "colors": ["blue"]}, {"id": 14, "x": 454, "y": 43, "zones": ["gold"], "divisions": 1, "colors": ["gold"]}, {"id": 15, "x": 509, "y": 113, "zones": ["gold"], "divisions": 1, "colors": ["gold"]}, {"id": 16, "x": 422, "y": 154, "zones": ["gold"], "divisions": 1, "colors": ["gold"]}, {"id": 17, "x": 594, "y": 159, "zones": ["gold"], "divisions": 1, "colors": ["gold"]}, {"id": 18, "x": 359, "y": 234, "zones": ["gold", "purple"], "divisions": 2, "colors": ["gold", "purple"]}, {"id": 19, "x": 291, "y": 310, "zones": ["gold", "purple"], "divisions": 2, "colors": ["gold", "purple"]}, {"id": 20, "x": 662, "y": 232, "zones": ["brown", "purple", "gold"], "divisions": 3, "colors": ["brown", "purple", "gold"]}, {"id": 21, "x": 603, "y": 301, "zones": ["brown", "purple", "gold"], "divisions": 3, "colors": ["brown", "purple", "gold"]}, {"id": 22, "x": 247, "y": 393, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 23, "x": 168, "y": 461, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 24, "x": 383, "y": 367, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 25, "x": 465, "y": 421, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 26, "x": 563, "y": 377, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 27, "x": 551, "y": 464, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 28, "x": 713, "y": 304, "zones": ["purple"], "divisions": 1, "colors": ["purple"]}, {"id": 29, "x": 841, "y": 134, "zones": ["red"], "divisions": 1, "colors": ["red"]}, {"id": 30, "x": 840, "y": 221, "zones": ["red"], "divisions": 1, "colors": ["red"]}, {"id": 31, "x": 843, "y": 301, "zones": ["red"], "divisions": 1, "colors": ["red"]}, {"id": 32, "x": 781, "y": 367, "zones": ["red"], "divisions": 1, "colors": ["red"]}, {"id": 33, "x": 766, "y": 450, "zones": ["red"], "divisions": 1, "colors": ["red"]}, {"id": 34, "x": 674, "y": 467, "zones": ["red"], "divisions": 1, "colors": ["red"]}, {"id": 35, "x": 747, "y": 76, "zones": ["brown"], "divisions": 1, "colors": ["brown"]}, {"id": 36, "x": 843, "y": 41, "zones": ["brown"], "divisions": 1, "colors": ["brown"]}, {"id": 37, "x": 696, "y": 147, "zones": ["brown"], "divisions": 1, "colors": ["brown"]}],
+    edges: [[0, 1], [0, 4], [0, 5], [1, 2], [1, 5], [2, 3], [2, 6], [2, 7], [3, 7], [3, 14], [4, 5], [4, 8], [5, 6], [6, 7], [6, 10], [7, 16], [7, 18], [8, 9], [8, 11], [9, 10], [9, 11], [10, 18], [10, 19], [11, 12], [11, 13], [12, 13], [12, 22], [12, 23], [13, 23], [14, 15], [14, 16], [15, 16], [15, 17], [16, 18], [17, 20], [17, 37], [18, 19], [18, 24], [19, 22], [19, 24], [20, 21], [20, 28], [20, 37], [21, 26], [21, 28], [22, 23], [22, 24], [24, 25], [25, 27], [26, 27], [27, 34], [28, 32], [29, 30], [29, 35], [29, 36], [30, 31], [31, 32], [32, 33], [33, 34], [35, 36], [35, 37]],
+    startNodes: [11, 26], ready: true
+  },
+  // Sherwood e Yukon: calibração manual fornecida pelo usuário, preservada sem recalibração automática.
+  floresta_sherwood: {
+    id: 'floresta_sherwood', name: 'Floresta de Sherwood',
+    image: 'LAYOUT/MAPAS/FLORESTA_SHERWOOD.png', width: 900, height: 520,
+    nodes: [{"id":0,"x":302,"y":62,"zones":["red"],"colors":["red"],"divisions":1,"diameter":9.6},{"id":1,"x":403,"y":55,"zones":["light_gray","red"],"colors":["light_gray","red"],"divisions":2,"diameter":9.6},{"id":2,"x":510,"y":53,"zones":["red","dark_green"],"colors":["red","dark_green"],"divisions":2,"diameter":9.6},{"id":3,"x":612,"y":59,"zones":["red","dark_green"],"colors":["red","dark_green"],"divisions":2,"diameter":9.6},{"id":4,"x":725,"y":54,"zones":["dark_gray","dark_green","red"],"colors":["dark_gray","dark_green","red"],"divisions":3,"diameter":9.6},{"id":5,"x":675,"y":144,"zones":["dark_green"],"colors":["dark_green"],"divisions":1,"diameter":9.6},{"id":6,"x":787,"y":143,"zones":["dark_gray","dark_green"],"colors":["dark_gray","dark_green"],"divisions":2,"diameter":9.6},{"id":7,"x":832,"y":233,"zones":["dark_green","dark_gray"],"colors":["dark_green","dark_gray"],"divisions":2,"diameter":9.6},{"id":8,"x":824,"y":341,"zones":["gold","dark_gray"],"colors":["gold","dark_gray"],"divisions":2,"diameter":9.6},{"id":9,"x":776,"y":443,"zones":["gold","dark_gray"],"colors":["gold","dark_gray"],"divisions":2,"diameter":9.6},{"id":10,"x":722,"y":354,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.6},{"id":11,"x":663,"y":453,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.6},{"id":12,"x":560,"y":461,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.6},{"id":13,"x":454,"y":463,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.6},{"id":14,"x":405,"y":374,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.6},{"id":15,"x":344,"y":454,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.6},{"id":16,"x":244,"y":445,"zones":["green","gold"],"colors":["green","gold"],"divisions":2,"diameter":9.6},{"id":17,"x":143,"y":425,"zones":["green"],"colors":["green"],"divisions":1,"diameter":9.6},{"id":18,"x":73,"y":356,"zones":["green"],"colors":["green"],"divisions":1,"diameter":9.6},{"id":19,"x":74,"y":256,"zones":["green"],"colors":["green"],"divisions":1,"diameter":9.6},{"id":20,"x":147,"y":188,"zones":["green","brown"],"colors":["green","brown"],"divisions":2,"diameter":9.6},{"id":21,"x":237,"y":235,"zones":["brown"],"colors":["brown"],"divisions":1,"diameter":9.6},{"id":22,"x":331,"y":269,"zones":["brown"],"colors":["brown"],"divisions":1,"diameter":9.6},{"id":23,"x":430,"y":281,"zones":["brown","gold"],"colors":["brown","gold"],"divisions":2,"diameter":9.6},{"id":24,"x":528,"y":305,"zones":["brown","gold","light_gray"],"colors":["brown","gold","light_gray"],"divisions":3,"diameter":9.6},{"id":25,"x":624,"y":336,"zones":["light_gray","gold","brown"],"colors":["light_gray","gold","brown"],"divisions":3,"diameter":9.6},{"id":26,"x":610,"y":240,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.6},{"id":27,"x":522,"y":203,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.6},{"id":28,"x":443,"y":145,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.6},{"id":29,"x":196,"y":102,"zones":["green","red"],"colors":["green","red"],"divisions":2,"diameter":9.6}],
+    edges: [[0,1],[1,2],[2,3],[3,4],[3,5],[4,5],[5,6],[4,6],[6,7],[7,8],[8,10],[9,10],[8,9],[9,11],[10,11],[11,12],[12,13],[13,14],[14,15],[13,15],[15,16],[16,17],[17,18],[18,19],[19,20],[20,21],[21,22],[22,23],[14,23],[23,24],[24,25],[25,26],[10,25],[26,27],[24,27],[27,28],[1,28],[20,29],[0,29]],
+    startNodes: [28, 20], ready: true
+  },
+  yukon: {
+    id: 'yukon', name: 'Yukon',
+    image: 'LAYOUT/MAPAS/YUKON.png', width: 900, height: 520,
+    nodes: [{"id":0,"x":134,"y":67,"zones":["red"],"colors":["red"],"divisions":1,"diameter":9.2},{"id":1,"x":61,"y":133,"zones":["red"],"colors":["red"],"divisions":1,"diameter":9.2},{"id":2,"x":54,"y":235,"zones":["red","light_gray"],"colors":["red","light_gray"],"divisions":2,"diameter":9.6},{"id":3,"x":63,"y":337,"zones":["red","light_gray"],"colors":["red","light_gray"],"divisions":2,"diameter":9.2},{"id":4,"x":119,"y":427,"zones":["light_gray","purple"],"colors":["light_gray","purple"],"divisions":2,"diameter":9.6},{"id":5,"x":218,"y":447,"zones":["purple"],"colors":["purple"],"divisions":1,"diameter":9.2},{"id":6,"x":320,"y":446,"zones":["purple"],"colors":["purple"],"divisions":1,"diameter":8.8},{"id":7,"x":422,"y":447,"zones":["purple"],"colors":["purple"],"divisions":1,"diameter":9.6},{"id":8,"x":242,"y":350,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.2},{"id":9,"x":208,"y":254,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.2},{"id":10,"x":313,"y":246,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.2},{"id":11,"x":343,"y":342,"zones":["light_gray"],"colors":["light_gray"],"divisions":1,"diameter":9.6},{"id":12,"x":385,"y":167,"zones":["orange","gold","light_gray"],"colors":["orange","gold","light_gray"],"divisions":3,"diameter":9.2},{"id":13,"x":427,"y":268,"zones":["orange","gold","light_gray"],"colors":["orange","gold","light_gray"],"divisions":3,"diameter":9.2},{"id":14,"x":482,"y":354,"zones":["orange","gold","light_gray"],"colors":["orange","gold","light_gray"],"divisions":3,"diameter":9.2},{"id":15,"x":279,"y":145,"zones":["orange"],"colors":["orange"],"divisions":1,"diameter":9.2},{"id":16,"x":234,"y":51,"zones":["red","orange"],"colors":["red","orange"],"divisions":2,"diameter":9.2},{"id":17,"x":337,"y":60,"zones":["orange"],"colors":["orange"],"divisions":1,"diameter":9.6},{"id":18,"x":444,"y":70,"zones":["orange","gold"],"colors":["orange","gold"],"divisions":2,"diameter":9.6},{"id":19,"x":543,"y":62,"zones":["orange","gold"],"colors":["orange","gold"],"divisions":2,"diameter":9.6},{"id":20,"x":491,"y":175,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":8.8},{"id":21,"x":543,"y":269,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.2},{"id":22,"x":617,"y":346,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.2},{"id":23,"x":558,"y":442,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":8.8},{"id":24,"x":682,"y":430,"zones":["gold"],"colors":["gold"],"divisions":1,"diameter":9.2},{"id":25,"x":708,"y":66,"zones":["dark_green"],"colors":["dark_green"],"divisions":1,"diameter":9.6},{"id":26,"x":807,"y":113,"zones":["dark_green"],"colors":["dark_green"],"divisions":1,"diameter":9.2},{"id":27,"x":837,"y":215,"zones":["dark_green"],"colors":["dark_green"],"divisions":1,"diameter":9.2},{"id":28,"x":658,"y":154,"zones":["brown"],"colors":["brown"],"divisions":1,"diameter":10.4},{"id":29,"x":727,"y":241,"zones":["brown"],"colors":["brown"],"divisions":1,"diameter":9.6},{"id":30,"x":799,"y":323,"zones":["brown","dark_green"],"colors":["brown","dark_green"],"divisions":2,"diameter":10.0}],
+    edges: [[0,1],[0,16],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,14],[7,23],[8,9],[8,11],[9,10],[10,12],[10,13],[11,14],[12,15],[12,20],[13,20],[14,21],[14,22],[15,16],[15,17],[16,17],[17,18],[18,19],[18,20],[19,25],[19,28],[20,21],[21,22],[22,23],[22,24],[23,24],[24,30],[25,26],[26,27],[27,30],[28,29],[29,30]],
+    startNodes: [22, 16], ready: true
+  },
+  // Beta 3.0 — Becos e Brumas: prontos para calibração manual no calibrador (com suporte a Passagens Secretas).
+  soho: {
+    id: 'soho', name: 'Soho',
+    image: 'LAYOUT/MAPAS/SOHO.png', width: 900, height: 520,
+    calibrationVersion: 3,
+    nodes: [
+      { id: 0,  x: 65,  y: 51,  zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 9.2 },
+      { id: 1,  x: 168, y: 53,  zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 9.2 },
+      { id: 2,  x: 271, y: 56,  zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 9.2 },
+      { id: 3,  x: 379, y: 51,  zones: ['blue', 'dark_blue'], colors: ['blue', 'dark_blue'], divisions: 2, diameter: 9.2 },
+      { id: 4,  x: 498, y: 46,  zones: ['dark_blue'], colors: ['dark_blue'], divisions: 1, diameter: 9.2 },
+      { id: 5,  x: 608, y: 41,  zones: ['dark_blue'], colors: ['dark_blue'], divisions: 1, diameter: 9.2 },
+      { id: 6,  x: 727, y: 46,  zones: ['dark_blue', 'pink'], colors: ['dark_blue', 'pink'], divisions: 2, diameter: 9.2 },
+      { id: 7,  x: 841, y: 52,  zones: ['dark_blue', 'pink'], colors: ['dark_blue', 'pink'], divisions: 2, diameter: 9.2 },
+      { id: 8,  x: 55,  y: 197, zones: ['light_gray'], colors: ['light_gray'], divisions: 1, diameter: 9.2 },
+      { id: 9,  x: 196, y: 181, zones: ['blue', 'light_gray'], colors: ['blue', 'light_gray'], divisions: 2, diameter: 9.2 },
+      { id: 10, x: 331, y: 182, zones: ['blue', 'light_gray'], colors: ['blue', 'light_gray'], divisions: 2, diameter: 9.2 },
+      { id: 11, x: 441, y: 202, zones: ['light_gray'], colors: ['light_gray'], divisions: 1, diameter: 9.2 },
+      { id: 12, x: 557, y: 181, zones: ['dark_blue', 'light_gray'], colors: ['dark_blue', 'light_gray'], divisions: 2, diameter: 9.2 },
+      { id: 13, x: 668, y: 216, zones: ['dark_blue', 'light_gray', 'pink'], colors: ['dark_blue', 'light_gray', 'pink'], divisions: 3, diameter: 9.2 },
+      { id: 14, x: 801, y: 190, zones: ['pink'], colors: ['pink'], divisions: 1, diameter: 9.2 },
+      { id: 15, x: 183, y: 293, zones: ['green'], colors: ['green'], divisions: 1, diameter: 9.2 },
+      { id: 16, x: 299, y: 276, zones: ['green'], colors: ['green'], divisions: 1, diameter: 9.2 },
+      { id: 17, x: 550, y: 258, zones: ['dark_blue', 'gold'], colors: ['dark_blue', 'gold'], divisions: 2, diameter: 9.2 },
+      { id: 18, x: 730, y: 287, zones: ['pink', 'gold'], colors: ['pink', 'gold'], divisions: 2, diameter: 9.2 },
+      { id: 19, x: 840, y: 270, zones: ['pink'], colors: ['pink'], divisions: 1, diameter: 9.2 },
+      { id: 20, x: 63,  y: 366, zones: ['red'], colors: ['red'], divisions: 1, diameter: 9.2 },
+      { id: 21, x: 417, y: 383, zones: ['red'], colors: ['red'], divisions: 1, diameter: 9.2 },
+      { id: 22, x: 632, y: 383, zones: ['gold'], colors: ['gold'], divisions: 1, diameter: 9.2 },
+      { id: 23, x: 838, y: 365, zones: ['pink'], colors: ['pink'], divisions: 1, diameter: 9.2 },
+      { id: 24, x: 161, y: 443, zones: ['green', 'red'], colors: ['green', 'red'], divisions: 2, diameter: 9.2 },
+      { id: 25, x: 313, y: 437, zones: ['green', 'red'], colors: ['green', 'red'], divisions: 2, diameter: 9.2 },
+      { id: 26, x: 497, y: 457, zones: ['gold', 'red'], colors: ['gold', 'red'], divisions: 2, diameter: 9.2 },
+      { id: 27, x: 684, y: 454, zones: ['gold', 'red'], colors: ['gold', 'red'], divisions: 2, diameter: 9.2 },
+      { id: 28, x: 805, y: 452, zones: ['gold'], colors: ['gold'], divisions: 1, diameter: 9.2 }
+    ],
+    edges: [
+      [0,1],[0,8],[1,2],[2,3],[3,4],[3,10],[4,5],[5,6],[5,12],[6,7],[7,14],
+      [8,9],[8,20],[9,10],[10,11],[11,12],[11,21],[12,13],[13,14],[13,22],[14,19],
+      [15,16],[15,20],[16,17],[17,18],[18,23],[19,23],
+      [20,24],[21,25],[21,26],[22,27],[23,28],[24,25],[25,26],[26,27],[27,28]
+    ],
+    startNodes: [2, 14], ready: true
+  },
+  mansao_baskerville: {
+    id: 'mansao_baskerville', name: 'Mansão Baskerville',
+    image: 'LAYOUT/MAPAS/MANSÃO_BASKERVILLE.png', width: 900, height: 520,
+    calibrationVersion: 2,
+    secretPassages: [11, 16, 21, 25],
+    nodes: [
+      { id: 0,  x: 704, y: 305, zones: ['purple'], colors: ['purple'], divisions: 1, diameter: 8.4 },
+      { id: 1,  x: 749, y: 225, zones: ['purple'], colors: ['purple'], divisions: 1, diameter: 8.4 },
+      { id: 2,  x: 823, y: 285, zones: ['purple'], colors: ['purple'], divisions: 1, diameter: 8.4 },
+      { id: 3,  x: 817, y: 386, zones: ['purple', 'dark_gray'], colors: ['purple', 'dark_gray'], divisions: 2, diameter: 8.4 },
+      { id: 4,  x: 751, y: 453, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4 },
+      { id: 5,  x: 666, y: 402, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4 },
+      { id: 6,  x: 551, y: 400, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4 },
+      { id: 7,  x: 473, y: 452, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4 },
+      { id: 8,  x: 429, y: 379, zones: ['green', 'dark_gray'], colors: ['green', 'dark_gray'], divisions: 2, diameter: 8.4 },
+      { id: 9,  x: 361, y: 447, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4 },
+      { id: 10, x: 272, y: 433, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4 },
+      { id: 11, x: 178, y: 452, zones: ['dark_gray'], colors: ['dark_gray'], divisions: 1, diameter: 8.4, secretPassage: true },
+      { id: 12, x: 77,  y: 278, zones: ['dark_blue'], colors: ['dark_blue'], divisions: 1, diameter: 8.4 },
+      { id: 13, x: 174, y: 261, zones: ['dark_blue'], colors: ['dark_blue'], divisions: 1, diameter: 8.4 },
+      { id: 14, x: 156, y: 164, zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 8.4 },
+      { id: 15, x: 59,  y: 162, zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 8.4 },
+      { id: 16, x: 70,  y: 71,  zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 8.4, secretPassage: true },
+      { id: 17, x: 180, y: 41,  zones: ['blue'], colors: ['blue'], divisions: 1, diameter: 8.4 },
+      { id: 18, x: 333, y: 62,  zones: ['brown'], colors: ['brown'], divisions: 1, diameter: 8.4 },
+      { id: 19, x: 449, y: 130, zones: ['brown'], colors: ['brown'], divisions: 1, diameter: 8.4 },
+      { id: 20, x: 513, y: 60,  zones: ['brown'], colors: ['brown'], divisions: 1, diameter: 8.4 },
+      { id: 21, x: 491, y: 237, zones: ['green'], colors: ['green'], divisions: 1, diameter: 8.4, secretPassage: true },
+      { id: 22, x: 393, y: 288, zones: ['green'], colors: ['green'], divisions: 1, diameter: 8.4 },
+      { id: 23, x: 703, y: 70,  zones: ['gold'], colors: ['gold'], divisions: 1, diameter: 8.4 },
+      { id: 24, x: 761, y: 130, zones: ['gold'], colors: ['gold'], divisions: 1, diameter: 8.4 },
+      { id: 25, x: 825, y: 72,  zones: ['gold'], colors: ['gold'], divisions: 1, diameter: 8.4, secretPassage: true },
+      { id: 26, x: 125, y: 380, zones: ['dark_blue', 'dark_gray'], colors: ['dark_blue', 'dark_gray'], divisions: 2, diameter: 8.4 },
+      { id: 27, x: 275, y: 339, zones: ['green', 'dark_blue'], colors: ['green', 'dark_blue'], divisions: 2, diameter: 8.4 },
+      { id: 28, x: 246, y: 130, zones: ['brown', 'blue'], colors: ['brown', 'blue'], divisions: 2, diameter: 8.4 },
+      { id: 29, x: 610, y: 282, zones: ['green', 'purple'], colors: ['green', 'purple'], divisions: 2, diameter: 8.4 },
+      { id: 30, x: 607, y: 128, zones: ['gold', 'green', 'brown'], colors: ['gold', 'green', 'brown'], divisions: 3, diameter: 8.4 },
+      { id: 31, x: 277, y: 227, zones: ['blue', 'dark_blue'], colors: ['blue', 'dark_blue'], divisions: 2, diameter: 8.4 }
+    ],
+    edges: [
+      [0,1],[0,2],[0,29],[1,2],[1,29],[2,3],[3,4],[3,5],[4,5],[5,6],[5,29],[6,7],[6,8],[6,29],
+      [7,8],[7,9],[8,9],[8,22],[9,10],[10,11],[11,26],[12,13],[12,15],[12,26],[13,31],[14,15],
+      [14,28],[14,31],[15,16],[16,17],[17,28],[18,19],[18,20],[18,28],[19,20],[19,30],[20,30],
+      [21,22],[21,29],[22,27],[23,24],[23,25],[23,30],[24,25],[24,30],[26,27],[28,31],[29,30]
+    ],
+    startNodes: [0, 28], ready: true
+  }
+};
+// BRMATCHED Beta 3.0: caixa Becos e Brumas (Drácula e Sherlock Holmes com artes reais PNG + Homem Invisível e Jekyll/Hyde).
+HEROES_DATA.push(...[{"id":"sherlock","name":"Sherlock Holmes","iconImg":"LAYOUT/ICONES DOS HEROIS/sherlock holmes.png","iconFallback":"🕵️","hp":16,"move":2,"range":1,"colorClass":"color-sherlock","cardBack":"LAYOUT/VERSO DO BARALHO/sherlock_verso.png","abilityCard":"HABILIDADES/sherlock_holmes_habilidade.png","passive":"Os efeitos das cartas de HOLMES e DR. WATSON não podem ser cancelados por um oponente. (Os efeitos das cartas QUALQUER podem ser cancelados.)","cards":[{"name":"Service Revolver","titlePt":"Revólver de Serviço","type":"ATAQUE","val":5,"boost":3,"count":2,"who":"SIDEKICK","desc":"Revólver de serviço.","img":"BARALHOS/sherlock holmes/service revolver.png","brm3role":"S","brm3key":"sherlock"},{"name":"The Game is Afoot","titlePt":"O Jogo Está em Andamento","type":"ATAQUE","val":5,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Mova Holmes até 3 espaços.","img":"BARALHOS/sherlock holmes/the game is afoot.png","brm3role":"H","brm3key":"sherlock","pushSelf":3},{"name":"Elementary","titlePt":"Elementar","type":"DEFESA","val":3,"boost":3,"count":2,"who":"HERO","desc":"Jogue esta carta virada para cima. Preveja o valor de ataque impresso na carta do oponente. Durante o combate: Se você previu o valor correto, cancele todos os efeitos da carta do seu oponente e ignore o valor de ataque dela.","img":"BARALHOS/sherlock holmes/elementary.png","brm3role":"H","brm3key":"sherlock"},{"name":"Counterpunch","titlePt":"Contragolpe","type":"VERSATIL","val":3,"boost":1,"count":3,"who":"HERO","desc":"Após o combate: Se Holmes estiver adjacente ao lutador oponente, cause 2 pontos de dano a esse lutador.","img":"BARALHOS/sherlock holmes/counterpunch.png","brm3role":"H","brm3key":"sherlock"},{"name":"Deduce Strategy","titlePt":"Estratégia Dedutiva","type":"VERSATIL","val":3,"boost":1,"count":3,"who":"HERO","desc":"Durante o combate: Você pode alterar o valor impresso da carta do oponente para o valor de REFORÇO dela. (Se uma carta não tiver um valor de REFORÇO, ela é considerada como 0.)","img":"BARALHOS/sherlock holmes/deduce strategy.png","brm3role":"H","brm3key":"sherlock"},{"name":"Education Never Ends","titlePt":"O Aprendizado Nunca Termina","type":"VERSATIL","val":3,"boost":1,"count":2,"who":"ANY","desc":"Após o combate: Se você venceu o combate, seu oponente compra 1 carta. Se você perdeu o combate, você compra 2 cartas.","img":"BARALHOS/sherlock holmes/education never ends.png","brm3role":"ANY","brm3key":"sherlock","isEducationNeverEnds":true},{"name":"Fixed Point in a Changing Age","titlePt":"Ponto Fixo em uma Época de Mudanças","type":"VERSATIL","val":3,"boost":1,"count":2,"who":"SIDEKICK","desc":"Após o combate: Se o Dr. Watson estiver adjacente a Holmes, ambos recuperam 1 ponto de vida.","img":"BARALHOS/sherlock holmes/fixed point in a changing age.png","brm3role":"S","brm3key":"sherlock"},{"name":"Study Methods","titlePt":"Métodos de Estudo","type":"VERSATIL","val":3,"boost":2,"count":2,"who":"ANY","desc":"Após o combate: Se você venceu o combate, olhe a mão do seu oponente.","img":"BARALHOS/sherlock holmes/study methods.png","brm3role":"ANY","brm3key":"sherlock"},{"name":"Feint","titlePt":"Finta","type":"VERSATIL","val":2,"boost":1,"count":3,"who":"ANY","desc":"Instantâneo: Cancele todos os efeitos da carta do seu oponente.","img":"BARALHOS/sherlock holmes/feint.png","brm3role":"ANY","brm3key":"sherlock","isFeint":true},{"name":"Administer Aid","titlePt":"Auxílio Essencial","type":"ESQUEMA","val":0,"boost":2,"count":2,"who":"SIDEKICK","desc":"Coloque o Dr. Watson em um espaço adjacente a Holmes. Holmes recupera 1 ponto de vida. Compre 1 carta.","img":"BARALHOS/sherlock holmes/administer aid.png","brm3role":"S","brm3key":"sherlock"},{"name":"Confirm Suspicion","titlePt":"Confirmar Suspeita","type":"ESQUEMA","val":0,"boost":1,"count":3,"who":"HERO","desc":"Escolha um oponente e nomeie um valor. Seu oponente deve escolher e descartar uma carta que corresponda ao valor de ataque ou defesa nomeado. O herói dele sofre dano igual ao valor de REFORÇO da carta descartada. Se ele não tiver uma carta com o valor nomeado, ele deve revelar a própria mão.","img":"BARALHOS/sherlock holmes/confirm suspicion.png","brm3role":"H","brm3key":"sherlock"},{"name":"Eliminate the Impossible","titlePt":"Eliminar o Impossível","type":"ESQUEMA","val":0,"boost":2,"count":2,"who":"HERO","desc":"Escolha um oponente. Olhe a mão dele e escolha 1 carta para ele descartar.","img":"BARALHOS/sherlock holmes/eliminate the impossible.png","brm3role":"H","brm3key":"sherlock"},{"name":"Master of Disguise","titlePt":"Mestre do Disfarce","type":"ESQUEMA","val":0,"boost":2,"count":2,"who":"HERO","desc":"Escolha um oponente. Holmes troca de lugar com o herói dele. Cause 1 ponto de dano a esse herói.","img":"BARALHOS/sherlock holmes/master of disguise.png","brm3role":"H","brm3key":"sherlock"}],"sidekick":{"name":"Dr. Watson","count":1,"hp":8,"range":2,"iconImg":"LAYOUT/ICONES DOS HEROIS/watson.png","iconFallback":"🩺"}},{"id":"dracula","name":"Drácula","iconImg":"LAYOUT/ICONES DOS HEROIS/dracula.png","iconFallback":"🧛","hp":13,"move":2,"range":1,"colorClass":"color-dracula","cardBack":"LAYOUT/VERSO DO BARALHO/verso_dracula.png","abilityCard":"HABILIDADES/dracula_habilidade.png","passive":"No início do seu turno, você pode causar 1 ponto de dano a um lutador adjacente ao Drácula. Se causar esse dano, compre 1 carta.","cards":[{"name":"Beastform","titlePt":"Forma Bestial","type":"ATAQUE","val":6,"boost":4,"count":2,"who":"HERO","desc":"Durante o combate: Você pode descartar qualquer número de cartas da sua mão. O valor desta carta aumenta em +1 para cada carta descartada.","img":"BARALHOS/dracula/beastform.png","brm3role":"H","brm3key":"dracula"},{"name":"Thirst for Sustenance","titlePt":"Sede por Sustento","type":"ATAQUE","val":3,"boost":3,"count":3,"who":"SIDEKICK","desc":"Após o combate: Se você venceu o combate, coloque Drácula em qualquer espaço adjacente ao lutador oponente.","img":"BARALHOS/dracula/Thirst for Sustenance.png","brm3role":"S","brm3key":"dracula"},{"name":"Ambush","titlePt":"Emboscada","type":"ATAQUE","val":2,"boost":3,"count":2,"who":"ANY","desc":"Durante o combate: Seu oponente descarta 1 carta aleatória. Adicione o valor de BOOST dela ao valor de ataque desta carta.","img":"BARALHOS/dracula/ambush.png","brm3role":"ANY","brm3key":"dracula","isRobinAmbush":true},{"name":"Feeding Frenzy","titlePt":"Fúria da Alimentação","type":"ATAQUE","val":2,"boost":3,"count":2,"who":"HERO","desc":"Durante o combate: O valor desta carta aumenta em +1 para cada Irmã na mesma zona que o lutador oponente.","img":"BARALHOS/dracula/Feeding Frenzy.png","brm3role":"H","brm3key":"dracula"},{"name":"Do My Bidding","titlePt":"A Meu Comando","type":"DEFESA","val":3,"boost":3,"count":2,"who":"HERO","desc":"Instantâneo: Devolva a carta de ataque do seu oponente para a mão dele. Olhe a mão dele e escolha uma carta de ataque ou versátil para ele jogar. (Pode ser a mesma carta.)","img":"BARALHOS/dracula/do my bidding.png","brm3role":"H","brm3key":"dracula"},{"name":"Look Into My Eyes","titlePt":"Olhe nos Meus Olhos","type":"DEFESA","val":1,"boost":2,"count":2,"who":"HERO","desc":"Durante o combate: Adicione o valor de REFORÇO da carta de ataque do seu oponente ao valor de defesa desta carta.","img":"BARALHOS/dracula/Look Into My Eyes.png","brm3role":"H","brm3key":"dracula"},{"name":"Exploit","titlePt":"Explorar","type":"VERSATIL","val":4,"boost":1,"count":2,"who":"ANY","desc":"Após o combate: Compre 1 carta.","img":"BARALHOS/dracula/exploit.png","brm3role":"ANY","brm3key":"dracula","draw":1},{"name":"Dash","titlePt":"Investida","type":"VERSATIL","val":3,"boost":1,"count":3,"who":"ANY","desc":"Após o combate: Mova seu lutador até 3 espaços.","img":"BARALHOS/dracula/dash.png","brm3role":"ANY","brm3key":"dracula","pushSelf":3},{"name":"Feint","titlePt":"Finta","type":"VERSATIL","val":2,"boost":2,"count":3,"who":"ANY","desc":"Instantâneo: Cancele todos os efeitos da carta do seu oponente.","img":"BARALHOS/dracula/feint.png","brm3role":"ANY","brm3key":"dracula","isFeint":true},{"name":"Baptism of Blood","titlePt":"Batismo de Sangue","type":"ESQUEMA","val":0,"boost":2,"count":2,"who":"HERO","desc":"Recupere 2 pontos de vida. Retorne uma Irmã derrotada (se houver) para qualquer espaço na zona de Drácula.","img":"BARALHOS/dracula/Baptism of Blood.png","brm3role":"H","brm3key":"dracula","heal":2},{"name":"Mistform","titlePt":"Névoa Fantasmagórica","type":"ESQUEMA","val":0,"boost":2,"count":2,"who":"HERO","desc":"Coloque Drácula em qualquer espaço. Ganhe 1 ação.","img":"BARALHOS/dracula/mistform.png","brm3role":"H","brm3key":"dracula"},{"name":"Prey Upon","titlePt":"Presa Fácil","type":"ESQUEMA","val":0,"boost":4,"count":2,"who":"HERO","desc":"Causa 1 ponto de dano a todos os lutadores oponentes adjacentes a Drácula. Drácula recupera 1 ponto de vida para cada ponto de dano causado.","img":"BARALHOS/dracula/prey upon.png","brm3role":"H","brm3key":"dracula"},{"name":"Ravening Seduction","titlePt":"Sedução Impiedosa","type":"ESQUEMA","val":0,"boost":2,"count":3,"who":"SIDEKICK","desc":"Mova qualquer lutador até 2 espaços. Após o movimento, cause 1 ponto de dano ao lutador movido para cada Irmã adjacente a ele.","img":"BARALHOS/dracula/Ravening Seduction.png","brm3role":"S","brm3key":"dracula"}],"sidekick":{"name":"Irmãs","count":3,"hp":1,"range":1,"iconImg":"LAYOUT/ICONES DOS HEROIS/irma1.png","iconImgs":["LAYOUT/ICONES DOS HEROIS/irma1.png","LAYOUT/ICONES DOS HEROIS/irma2.png","LAYOUT/ICONES DOS HEROIS/irma3.png"],"iconFallback":"🦇"}},{"id":"invisible","name":"Homem Invisível","iconImg":"LAYOUT/ICONES DOS HEROIS/homem invisivel.png","iconFallback":"🫥","hp":15,"move":2,"range":1,"colorClass":"color-invisible","cardBack":"LAYOUT/VERSO DO BARALHO/homeminvisivel_verso.png","abilityCard":"HABILIDADES/homem_invisivel_habilidade.png","passive":"No início da partida, após posicionar o Homem Invisível, coloque 3 fichas de névoa em espaços diferentes de sua zona. Quando o Homem Invisível estiver em um espaço com uma ficha de névoa, adicione +1 ao valor de suas cartas de defesa. O Homem Invisível pode se mover entre dois espaços com fichas de névoa como se fossem adjacentes.","cards":[{"name":"Surprise Attack","titlePt":"Ataque Surpresa","type":"ATAQUE","val":5,"boost":1,"count":2,"who":"HERO","desc":"Instantâneo: Cancele todos os efeitos da carta do seu oponente. Após o combate: Se o Homem Invisível estiver em um espaço com uma ficha de névoa, mova essa ficha de névoa para outro espaço.","img":"BARALHOS/homem invisivel/surprise attack.png","brm3role":"H","brm3key":"invisible"},{"name":"Emerge From Mist","titlePt":"Surgir da Névoa","type":"ATAQUE","val":3,"boost":2,"count":2,"who":"HERO","desc":"Durante o combate: Se o Homem Invisível começou este turno em um espaço com uma ficha de névoa, o valor desta carta passa a ser 5.","img":"BARALHOS/homem invisivel/emerge from mist.png","brm3role":"H","brm3key":"invisible"},{"name":"Slip Away","titlePt":"Fuga na Névoa","type":"ATAQUE","val":3,"boost":2,"count":3,"who":"HERO","desc":"Após o combate: Mova 1 ficha de névoa para um espaço sem um combatente e, em seguida, coloque o Homem Invisível nesse espaço.","img":"BARALHOS/homem invisivel/slip away.png","brm3role":"H","brm3key":"invisible"},{"name":"Into Thin Air","titlePt":"No Ar Rarefeito","type":"DEFESA","val":4,"boost":1,"count":2,"who":"HERO","desc":"Após o combate: Mova o Homem Invisível até 1 espaço. Seu oponente então move uma ficha de névoa até 3 espaços.","img":"BARALHOS/homem invisivel/into thin air.png","brm3role":"H","brm3key":"invisible","pushSelf":1},{"name":"Coded Notes","titlePt":"Anotações Codificadas","type":"DEFESA","val":3,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Compre 3 cartas, depois escolha 2 cartas da sua mão e coloque-as no topo do seu baralho em qualquer ordem.","img":"BARALHOS/homem invisivel/coded notes.png","brm3role":"H","brm3key":"invisible","draw":3},{"name":"Lurking","titlePt":"Espreitando","type":"DEFESA","val":2,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Compre 1 carta e escolha 1 efeito: mova o Homem Invisível para um espaço com uma ficha de névoa OU mova 1 ficha de névoa até 3 espaços.","img":"BARALHOS/homem invisivel/lurking.png","brm3role":"H","brm3key":"invisible","draw":1},{"name":"Confound","titlePt":"Confundir","type":"VERSATIL","val":3,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Seu oponente pode optar por descartar 1 carta. Caso contrário, você pode mover cada ficha de névoa para qualquer outro espaço.","img":"BARALHOS/homem invisivel/confound.png","brm3role":"H","brm3key":"invisible"},{"name":"Dreaming of Revenge","titlePt":"Sonho de Vingança","type":"VERSATIL","val":3,"boost":1,"count":2,"who":"HERO","desc":"Após o combate: Se o Homem Invisível estiver em um espaço com uma ficha de névoa, todos os combatentes oponentes em espaços com fichas de névoa sofrem 1 ponto de dano.","img":"BARALHOS/homem invisivel/Dreaming of Revenge.png","brm3role":"H","brm3key":"invisible"},{"name":"Covert Preparation","titlePt":"Preparação Secreta","type":"VERSATIL","val":2,"boost":1,"count":3,"who":"HERO","desc":"Após o combate: Compre 1 carta. Mova 1 ficha de névoa até 2 espaços e, em seguida, seu oponente move uma ficha de névoa diferente até 2 espaços.","img":"BARALHOS/homem invisivel/Covert Preparation.png","brm3role":"H","brm3key":"invisible","draw":1},{"name":"Impossible to See","titlePt":"Impossível de Ver","type":"VERSATIL","val":2,"boost":2,"count":2,"who":"HERO","desc":"Instantâneo: O valor do ataque ou da defesa do seu oponente é 0 e não pode ser alterado por efeitos de cartas. (Outros efeitos de cartas ainda ocorrem.)","img":"BARALHOS/homem invisivel/impossible to see.png","brm3role":"H","brm3key":"invisible"},{"name":"Reign of Terror","titlePt":"Reinado do Terror","type":"ESQUEMA","val":0,"boost":1,"count":2,"who":"HERO","desc":"Se o Homem Invisível estiver em um espaço com uma ficha de névoa, cause 2 pontos de dano a qualquer lutador oponente.","img":"BARALHOS/homem invisivel/reign of terror.png","brm3role":"H","brm3key":"invisible"},{"name":"Rolling Fog","titlePt":"Névoa Móvel","type":"ESQUEMA","val":0,"boost":1,"count":2,"who":"HERO","desc":"Mova 1 ficha de névoa para outro espaço. Ganhe 1 ação.","img":"BARALHOS/homem invisivel/rolling fog.png","brm3role":"H","brm3key":"invisible"},{"name":"Step Lightly","titlePt":"Passo Silencioso","type":"ESQUEMA","val":0,"boost":1,"count":2,"who":"HERO","desc":"Cause 1 ponto de dano a um lutador adjacente. Se o Homem Invisível estiver em um espaço com uma ficha de névoa, cause 3 pontos de dano em vez disso. Seu oponente então move uma ficha de névoa até 2 espaços.","img":"BARALHOS/homem invisivel/step lightly.png","brm3role":"H","brm3key":"invisible"},{"name":"Vanish","titlePt":"Desaparecer","type":"ESQUEMA","val":0,"boost":3,"count":2,"who":"HERO","desc":"Recupere 1 ponto de vida. Remova o Homem Invisível do tabuleiro. No início do seu próximo turno, coloque o Homem Invisível em qualquer espaço. (Se você jogou esta carta como sua primeira ação, encerre seu turno.)","img":"BARALHOS/homem invisivel/vanish.png","brm3role":"H","brm3key":"invisible"}]},{"id":"jekyll","name":"Dr. Jekyll / Sr. Hyde","iconImg":"LAYOUT/ICONES DOS HEROIS/jekyll.png","iconFallback":"🧪","hp":16,"move":2,"range":1,"colorClass":"color-jekyll","cardBack":"LAYOUT/VERSO DO BARALHO/jekyllhyde_verso.png","abilityCard":"HABILIDADES/jekyll e hyde_habilidade.png","passive":"Comece a partida como Dr. Jekyll. No início do seu turno, você pode se transformar em Dr. Jekyll ou Sr. Hyde. Enquanto estiver como Sr. Hyde, após realizar uma ação de MANOBRA, sofra 1 ponto de dano.","cards":[{"name":"Forever Hyde","titlePt":"Hyde Para Sempre","type":"ATAQUE","val":5,"boost":2,"count":2,"who":"HERO","desc":"Durante o combate: Você pode descartar qualquer quantidade de cartas do Dr. Jekyll. Adicione +2 ao valor desta carta para cada carta descartada.","img":"BARALHOS/jekyll e hyde/forever hyde.png","brm3role":"HYDE","brm3key":"jekyll"},{"name":"Recoiling Blow","titlePt":"Golpe de Retorno","type":"ATAQUE","val":5,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Coloque o Sr. Hyde em qualquer espaço de sua zona. Transforme-se em Dr. Jekyll.","img":"BARALHOS/jekyll e hyde/recoiling blow.png","brm3role":"HYDE","brm3key":"jekyll"},{"name":"With Haste!","titlePt":"Com Pressa!","type":"DEFESA","val":4,"boost":3,"count":2,"who":"HERO","desc":"Após o combate: Mova Dr. Jekyll até 4 espaços.","img":"BARALHOS/jekyll e hyde/with haste!.png","brm3role":"JEKYLL","brm3key":"jekyll","pushSelf":4},{"name":"Scientific Method","titlePt":"Método Científico","type":"DEFESA","val":2,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Compre um número de cartas igual ao dano que você recebeu neste combate.","img":"BARALHOS/jekyll e hyde/scientific method.png","brm3role":"JEKYLL","brm3key":"jekyll"},{"name":"Madness Relents","titlePt":"A Loucura Reprime","type":"VERSATIL","val":4,"boost":2,"count":2,"who":"HERO","desc":"Após o combate: Transforme-se em Dr. Jekyll.","img":"BARALHOS/jekyll e hyde/madness relents.png","brm3role":"HYDE","brm3key":"jekyll"},{"name":"Skirmish","titlePt":"Escaramuça","type":"VERSATIL","val":4,"boost":1,"count":3,"who":"ANY","desc":"Após o combate: Se você venceu o combate, escolha um dos lutadores envolvidos no combate e mova-o até 2 espaços.","img":"BARALHOS/jekyll e hyde/skirmish.png","brm3role":"ANY","brm3key":"jekyll","isSkirmish":true},{"name":"Distracted Triage","titlePt":"Triagem Distraída","type":"VERSATIL","val":3,"boost":3,"count":2,"who":"HERO","desc":"Após o combate: Se você venceu o combate, recupere 2 pontos de vida.","img":"BARALHOS/jekyll e hyde/distracted triage.png","brm3role":"JEKYLL","brm3key":"jekyll"},{"name":"Duality of Man","titlePt":"A Dualidade do Homem","type":"VERSATIL","val":3,"boost":1,"count":2,"who":"ANY","desc":"Durante o combate: Se você for Dr. Jekyll e estiver usando esta carta para se defender, o valor desta carta é 6. Se você for Sr. Hyde e estiver usando esta carta para atacar, o valor desta carta é 6.","img":"BARALHOS/jekyll e hyde/duality of man.png","brm3role":"ANY","brm3key":"jekyll"},{"name":"Feint","titlePt":"Finta","type":"VERSATIL","val":2,"boost":2,"count":3,"who":"ANY","desc":"Instantâneo: Cancele todos os efeitos da carta do seu oponente.","img":"BARALHOS/jekyll e hyde/feint.png","brm3role":"ANY","brm3key":"jekyll","isFeint":true},{"name":"Succumb to Compulsion","titlePt":"Ceda à Compulsão","type":"VERSATIL","val":2,"boost":2,"count":3,"who":"HERO","desc":"Após o combate: Mova até 2 espaços. Transforme-se em Sr. Hyde.","img":"BARALHOS/jekyll e hyde/succumb to compulsion.png","brm3role":"JEKYLL","brm3key":"jekyll"},{"name":"Calming Research","titlePt":"Pesquisa Calmante","type":"ESQUEMA","val":0,"boost":3,"count":2,"who":"HERO","desc":"Recupere 2 pontos de vida. Compre até 3 cartas. Mantenha 1 delas e coloque quaisquer outras no fundo do seu baralho, em qualquer ordem.","img":"BARALHOS/jekyll e hyde/calming research.png","brm3role":"JEKYLL","brm3key":"jekyll","heal":2},{"name":"Pure Evil","titlePt":"Maldade Pura","type":"ESQUEMA","val":0,"boost":3,"count":3,"who":"HERO","desc":"Coloque o Sr. Hyde em qualquer espaço de sua zona. O Sr. Hyde causa 2 pontos de dano a todos os lutadores adjacentes.","img":"BARALHOS/jekyll e hyde/pure evil.png","brm3role":"HYDE","brm3key":"jekyll"},{"name":"Strange Case","titlePt":"Caso Estranho","type":"ESQUEMA","val":0,"boost":2,"count":2,"who":"HERO","desc":"Revele a carta do topo do seu baralho. Cause dano igual ao valor de REFORÇO dessa carta a um lutador adjacente. Coloque a carta na sua mão.","img":"BARALHOS/jekyll e hyde/strange case.png","brm3role":"HYDE","brm3key":"jekyll"}]}]);

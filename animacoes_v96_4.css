@@ -1,0 +1,39 @@
+/* BRMATCHED V96.4 — artes vetoriais CSS para golpes distintos; sem ativos novos. */
+.brm-strike-fx {
+  --strike-color:#d6b866; --strike-rgb:214,184,102;
+  position:fixed; z-index:3100; pointer-events:none; isolation:isolate;
+  width:112px;height:112px; border-radius:50%;
+  display:grid;place-items:center;
+  transform:translate(-50%,-50%) scale(.25); opacity:0;
+  filter:drop-shadow(0 0 12px var(--strike-color));
+  animation:brmStrikeBurst .82s ease-out both;
+}
+.brm-strike-fx::before,.brm-strike-fx::after {content:'';position:absolute;inset:9%;border:3px solid var(--strike-color);border-radius:50%;opacity:.85;box-shadow:0 0 14px var(--strike-color),inset 0 0 10px var(--strike-color);}
+.brm-strike-fx::after{inset:19%;border-style:dotted;opacity:.65;transform:rotate(35deg)}
+.brm-strike-glyph{font:bold 66px system-ui,sans-serif;color:var(--strike-color);text-shadow:0 2px 6px #000,0 0 15px var(--strike-color);line-height:1}
+.brm-strike-arthur{--strike-color:#ffdb69}
+.brm-strike-medusa{--strike-color:#94f27c}
+.brm-strike-alice{--strike-color:#e5a0ff}
+.brm-strike-sinbad{--strike-color:#78e9f5}
+.brm-strike-ready{animation-duration:.62s}
+.brm-strike-ready::before{border-style:dashed}
+.brm-strike-defended{--strike-color:#8fcef8}
+.brm-strike-defended::before{border-style:double;border-width:7px}
+.brm-strike-impact.brm-strike-arthur::before {border-radius:12%;transform:rotate(45deg) scale(.75)}
+.brm-strike-impact.brm-strike-medusa::after {border-style:solid;transform:scale(.55);box-shadow:0 0 22px #9ff58f}
+.brm-strike-impact.brm-strike-alice::before {border-style:dashed;border-radius:38%;}
+.brm-strike-big {width:136px;height:136px}
+.brm-strike-impact.brm-strike-sinbad::after {border-style:double;border-width:5px;transform:rotate(-18deg) scaleX(1.2)}
+@keyframes brmStrikeBurst {
+  0% {opacity:0;transform:translate(-50%,-50%) scale(.28) rotate(-22deg)}
+  20% {opacity:.95;transform:translate(-50%,-50%) scale(.87) rotate(-5deg)}
+  58% {opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(7deg)}
+  100% {opacity:0;transform:translate(-50%,-50%) scale(1.57) rotate(19deg)}
+}
+/* Habilidades: variam segundo o efeito realmente confirmado pelo motor. */
+.brm-hero-fx[data-ability="size"]::before{border-style:dashed;}
+.brm-hero-fx[data-ability="grail"]::before{border-style:double;border-width:5px;}
+.brm-hero-fx[data-ability="gaze"]::before{border-style:solid;}
+.brm-hero-fx[data-ability="voyage"]::before{border-radius:40%;}
+@media (prefers-reduced-motion:reduce){.brm-strike-fx{display:none!important;animation:none!important}}
+body.graphics-no-motion .brm-strike-fx,body.graphics-low .brm-strike-fx{display:none!important;animation:none!important}

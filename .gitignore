@@ -1,0 +1,11 @@
+# Dependências e builds locais
+node_modules/
+dist/
+dist-beta-2.0/
+dist-beta-3.0/
+dist-expansao/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+RESULTADOS_BOTS_BETA3.json

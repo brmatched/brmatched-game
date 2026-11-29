@@ -1,0 +1,25 @@
+const fs=require('fs'),assert=require('assert'),path=require('path'),vm=require('vm');
+const dir=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+const js=fs.readFileSync(path.join(dir,'tutorial.js'),'utf8');
+const fx=fs.readFileSync(path.join(dir,'efeitos.js'),'utf8');
+assert(html.includes('id="btn-start-tutorial"') && html.includes('onclick="BRMatchedTutorial.open()"'));
+assert(html.includes('id="brm-tutorial-jump"'));
+assert(fx.includes("window.BRMatchedTutorial.open('combat')"));
+const elements=new Map();
+function node(id){if(!elements.has(id))elements.set(id,{textContent:'',value:'',disabled:false,hidden:true,style:{},focus(){},appendChild(o){(this.children??=[]).push(o);},addEventListener(){}});return elements.get(id);}
+const document={readyState:'complete',activeElement:{focus(){}},getElementById:node,createElement(){return {textContent:'',value:''}},addEventListener(){}};
+const window={};vm.runInNewContext(js,{document,window,console});
+assert.equal(window.BRMatchedTutorial.count,18);
+assert.equal(node('brm-tutorial-jump').children.length,18);
+window.BRMatchedTutorial.open('immediate');assert.equal(node('brm-tutorial').hidden,false);
+assert(node('brm-tutorial-title').textContent.includes('INSTANTÂNEO'));
+assert(node('brm-tutorial-description').textContent.includes('defensor'));
+window.BRMatchedTutorial.next();assert(node('brm-tutorial-title').textContent.includes('DURANTE'));
+assert(node('brm-tutorial-description').textContent.includes('defensor'));
+window.BRMatchedTutorial.next();assert(node('brm-tutorial-title').textContent.includes('APÓS'));
+window.BRMatchedTutorial.next();assert(node('brm-tutorial-example').textContent.includes('INSTANTÂNEO'));
+window.BRMatchedTutorial.open('combat');assert(node('brm-tutorial-title').textContent.includes('COMEÇA'));
+window.BRMatchedTutorial.open('abilities');assert(node('brm-tutorial-description').textContent.includes('Coelho Raivoso'));
+window.BRMatchedTutorial.close();assert.equal(node('brm-tutorial').hidden,true);
+console.log('V49: 13 verificações de integração e navegação aprovadas.');

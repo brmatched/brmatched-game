@@ -1,0 +1,43 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const src=fs.readFileSync(path.join(root,'ia_aprendizado_v98_2_3.js'),'utf8');
+let checks=0;
+const data={};
+function make(){const ctx={console,localStorage:{getItem:k=>data[k]||null,setItem:(k,v)=>{data[k]=v}},window:null};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);return ctx.BRMatchedLearning;}
+const api=make();
+const hero=()=>({id:'bigfoot',hp:16,maxHp:16,pos:1,sidekicks:[{hp:6,pos:2}],hand:[{name:'Shield',type:'DEFESA',val:4},{name:'Attack',type:'ATAQUE',val:6}],discard:[]});
+const enemy=()=>({id:'alice',hp:13,maxHp:13,pos:10,sidekicks:[{hp:6,pos:11}],hand:[]});
+// Exercita as quatro dimensões com estados idênticos exceto pela variável alvo.
+const b=api.snapshot(hero(),enemy(),{positionRisk:1});
+assert.equal(b.sidekickAlive,1);assert.equal(b.sidekickHp,6);checks+=2;
+function scoreMod(change){const a={...b};change(a);return api.score(b,a);}
+const neutral=scoreMod(()=>{});assert.equal(neutral,0);checks++;
+assert(scoreMod(x=>{x.sidekickHp=4})<neutral,'perder vida do ajudante deve ser ruim');checks++;
+assert(scoreMod(x=>{x.sidekickAlive=0;x.sidekickHp=0})<scoreMod(x=>{x.sidekickHp=4}),'perder ajudante deve ser pior');checks++;
+assert(scoreMod(x=>{x.enemySidekickAlive=0})>0,'derrotar ajudante adversário deve ser recompensado');checks++;
+assert(scoreMod(x=>{x.strongDiscard=1})<neutral,'gastar carta forte tem custo');checks++;
+assert(scoreMod(x=>{x.strongDiscard=1;x.enemyHero=9;x.enemy=9})>0,'gasto forte compensado por dano real');checks++;
+assert(scoreMod(x=>{x.defenseCards=0})<neutral,'perder última defesa tem custo');checks++;
+assert(scoreMod(x=>{x.positionRisk=4})<neutral,'entrar em posição perigosa tem custo');checks++;
+assert(scoreMod(x=>{x.positionRisk=0})>neutral,'sair de risco é positivo');checks++;
+assert.equal(api.bonus('bigfoot','attack','Chifres','easy'),0);checks++;
+assert(api.newGame());checks++;
+const ai=hero(),foe=enemy();
+assert(api.start('bigfoot','maneuver','retreat',ai,foe,{positionRisk:3}));checks++;
+assert(api.settle(ai,foe,{positionRisk:0}));checks++;
+assert(api.stats().bigfoot.decisions>=1);checks++;
+assert(api.finish(ai,foe,'this-is-not-a-valid-result')===false,'não aprender por resultado inválido');checks++;
+const previous=api.stats().bigfoot.decisions;
+assert(api.finish(ai,foe,'bot')===true);checks++;
+assert(api.stats().bigfoot.decisions>previous,'vitória real distribui crédito limitado');checks++;
+const after=api.stats().bigfoot.decisions;
+assert(api.finish(ai,foe,'bot')===true);checks++;
+assert.equal(api.stats().bigfoot.decisions,after+1,'sem repetição de prêmio das decisões finalizadas');checks++;
+api.newGame();assert(api.stats().bigfoot.decisions>0,'recomeçar partida não apaga experiência');checks++;
+const restored=make();assert(restored.stats().bigfoot.decisions>0,'experiência persiste');checks++;
+assert(restored.stats().arthur.decisions===0,'perfis não se misturam');checks++;
+assert(restored.reset());checks++;
+assert.equal(restored.stats().bigfoot.decisions,0);checks++;
+console.log(`OK: ${checks} testes avançados de recompensas, contexto, placar real e persistência.`);

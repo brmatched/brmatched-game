@@ -1,0 +1,8 @@
+/* BRMATCHED V96.12 - painel de nomeação de músicas locais */
+.audio-file-mapping{margin-top:14px;border:1px solid rgba(245,204,97,.35);border-radius:12px;padding:12px;background:rgba(12,20,34,.35)}
+.audio-file-mapping summary{cursor:pointer;font-weight:700;color:#ffe29c}
+.audio-file-mapping label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;color:#f1f5f9;font-size:13px}
+.audio-file-mapping input{flex:1;min-width:130px;max-width:250px;background:#111827;color:#fff;border:1px solid #475569;padding:7px;border-radius:7px}
+.audio-file-mapping p{font-size:12px;line-height:1.45;color:#cbd5e1}
+.audio-file-mapping button{margin:5px 5px 5px 0;padding:6px 10px;font-size:13px}
+@media (max-width:520px){.audio-file-mapping label{flex-direction:column;align-items:stretch}.audio-file-mapping input{max-width:none}}

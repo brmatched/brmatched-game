@@ -1,0 +1,16 @@
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const root=path.join(__dirname,'..');const read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const saved=read('partidas.js'),tutorial=read('tutorial.js'),engine=read('engine.js'),html=read('index.html');
+assert(saved.includes('function scheduleAutoSave()'));
+assert(saved.includes('!safeToSave()'));
+assert(saved.includes('save(true)'));
+assert(saved.includes('lastSavedState'));
+assert(saved.includes('AUTOSAVE_KEY'));
+assert(html.includes('id="cfg-auto-save"'));
+assert(html.includes('id="brm-practice-choices"'));
+assert((tutorial.match(/at:\d+, q:/g)||[]).length>=8);
+assert(tutorial.includes('renderPractice()'));
+assert(tutorial.includes("event.key==='Tab'"));
+assert(engine.includes('cardEl.tabIndex = cardLocked ? -1 : 0;'));
+assert(engine.includes("cardEl.onkeydown = e =>"));
+console.log('V63: 12 verificações de recursos aprovadas.');

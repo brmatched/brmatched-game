@@ -1,0 +1,13 @@
+"use strict";
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const main=read('index.html'), online=read('online.html'), engine=read('engine.js'), tutorial=read('tutorial.js');
+for(const page of [main,online])for(const name of ['animacoes_v96_10.css','animacoes_v96_10.js'])assert.ok(page.includes(name),name);
+for(const hook of ['sidekickKO','sidekickReturn','critical','cardSpecial','localState','victory'])assert.ok(engine.includes('BRMatchedPolishFX?.'+hook),hook);
+assert.ok(tutorial.includes('BRMatchedPolishFX?.tutorialStep'));
+assert.ok(read('online_v96_3.js').includes('BRMatchedPolishFX?.onlineState'));
+const css=read('animacoes_v96_10.css'),js=read('animacoes_v96_10.js');
+for(const c of ['brm9610-critical','brm9610-low-hp','brm9610-sidekick-ko','brm9610-sidekick-return','brm9610-card-special','brm9610-actions','brm9610-victory','brm9610-tutorial-demo'])assert.ok(css.includes(c));
+for(const fn of ['critical','sidekickKO','sidekickReturn','lowHP','cardSpecial','victory','actions','tutorialStep','onlineState','localState'])assert.ok(js.includes(fn));
+assert.ok(js.includes('prefers-reduced-motion'));
+console.log('V96.10: oito grupos de animação integrados — OK');

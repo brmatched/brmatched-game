@@ -1,0 +1,26 @@
+/* BRMATCHED V96.9 — efeitos avançados decorativos e sem informação privada */
+.brm969-chip { position:fixed;z-index:3920;top:86px;left:50%;transform:translateX(-50%);padding:8px 18px;border:1px solid rgba(255,227,145,.42);border-radius:13px;background:rgba(12,21,37,.91);color:#ffe4a1;font:800 14px system-ui,sans-serif;pointer-events:none;white-space:normal;text-align:center;max-width:82vw;animation:brm969Chip 1.35s ease-out both;box-shadow:0 6px 28px #0006 }
+.brm969-chip.brm969-counter{color:#99f6e4;border-color:#5eead488}
+.brm969-chip.brm969-wait{color:#bde7ff;border-color:#7dd3fc88;animation:brm969Wait 1.5s ease-in-out infinite;position:relative;transform:none;left:auto;top:auto;max-width:none;margin-top:8px;display:inline-block}
+@keyframes brm969Chip{0%{opacity:0;transform:translateX(-50%) translateY(12px) scale(.9)}20%,75%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-8px) scale(1.04)}}
+@keyframes brm969Wait{0%,100%{opacity:.7;box-shadow:0 0 0 0 #7dd3fc22}50%{opacity:1;box-shadow:0 0 0 6px #7dd3fc11}}
+.brm969-summon,.brm969-evade,.brm969-counter-ring { position:fixed;z-index:3920;pointer-events:none;width:78px;height:78px;border-radius:50%;transform:translate(-50%,-50%);animation:brm969Summon .86s ease-out both;box-shadow:0 0 12px #a7f3d0aa,inset 0 0 14px #a7f3d088;border:3px dashed #a7f3d0 }
+.brm969-counter-ring{border:4px double #99f6e4;box-shadow:0 0 22px #2dd4bf99;animation-duration:.7s}
+.brm969-evade{border:3px dotted #93c5fd;box-shadow:0 0 18px #93c5fd99}
+@keyframes brm969Summon{0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-180deg)}30%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(95deg)}}
+.brm969-phase{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:3920;pointer-events:none;font:800 clamp(16px,2vw,26px) system-ui;color:#fce7b0;text-shadow:0 0 14px #000,0 0 22px #eab30855;animation:brm969Phase .93s ease-out both}
+@keyframes brm969Phase{0%{opacity:0;letter-spacing:.2em;transform:translateX(-50%) scale(.8)}40%{opacity:1;letter-spacing:.09em}100%{opacity:0;letter-spacing:.03em;transform:translateX(-50%) scale(1.13)}}
+.brm969-reveal{animation:brm969Reveal .65s cubic-bezier(.2,.8,.3,1) both}
+@keyframes brm969Reveal{0%{filter:brightness(1.7) drop-shadow(0 0 24px #fbbf24);transform:scale(.78) rotateY(65deg)}55%{filter:brightness(1.25);transform:scale(1.06) rotateY(-8deg)}100%{filter:none;transform:none}}
+.brm969-transfer { position:fixed;z-index:3920;pointer-events:none;width:26px;height:36px;border:2px solid #f6d78b;border-radius:5px;box-shadow:0 0 8px #f5d27488;background:linear-gradient(140deg,#253957,#111827);opacity:0 }
+.brm969-invalid{animation:brm969Invalid .33s linear 1}
+@keyframes brm969Invalid{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.brm969-restore{animation:brm969Restore 1.2s ease-out both}
+@keyframes brm969Restore{0%{filter:grayscale(.8);opacity:.6}60%{filter:brightness(1.35)}100%{filter:none;opacity:1}}
+.brm969-log-entry{animation:brm969Log .24s ease-out both}
+@keyframes brm969Log{0%{opacity:0;transform:translateX(-8px)}100%{opacity:1;transform:none}}
+.brm969-success{animation:brm969Success .9s ease-out 1}
+@keyframes brm969Success{0%,100%{filter:none}45%{filter:brightness(1.45) drop-shadow(0 0 10px #facc15)}}
+.brm969-wait-wrap{display:flex;justify-content:center;align-items:center;pointer-events:none;max-height:64px;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.brm969-chip,.brm969-summon,.brm969-evade,.brm969-counter-ring,.brm969-phase,.brm969-transfer{display:none!important}.brm969-reveal,.brm969-invalid,.brm969-restore,.brm969-log-entry,.brm969-success{animation:none!important}}
+body.graphics-no-motion .brm969-chip,body.graphics-low .brm969-chip,body.graphics-no-motion .brm969-summon,body.graphics-low .brm969-summon,body.graphics-no-motion .brm969-transfer,body.graphics-low .brm969-transfer,body.graphics-no-motion .brm969-phase,body.graphics-low .brm969-phase{display:none!important}

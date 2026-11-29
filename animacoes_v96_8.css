@@ -1,0 +1,47 @@
+
+/* BRMATCHED V96.8 — animações táticas e cinematográficas */
+:root{--brm968-gold:#f7cf67;--brm968-red:#fb7185;--brm968-blue:#67c6ff;--brm968-cyan:#79e4ff;--brm968-green:#6ee7b7}
+#board-nodes-container,.map-panel,#board{transform-origin:center center}
+.brm-v968-focus{animation:brm968Focus .62s ease-out 1}
+@keyframes brm968Focus{0%,100%{box-shadow:0 0 0 0 rgba(247,207,103,0)}30%{box-shadow:0 0 0 3px rgba(247,207,103,.55),0 0 28px rgba(247,207,103,.32)}}
+.brm-v968-impact{animation:brm968Shake .34s linear 1}
+@keyframes brm968Shake{0%,100%{translate:0 0}20%{translate:-4px 0}40%{translate:4px 0}60%{translate:-3px 0}80%{translate:3px 0}}
+#board-nodes-container .board-cell.selected-actor{position:absolute!important}
+#board-nodes-container .board-cell .selected-actor{position:relative}
+#board-nodes-container .board-cell.selected-actor::after,
+#board-nodes-container .board-cell.selectable-attacker::after,
+#board-nodes-container .board-cell.valid-target::after,
+#board-nodes-container .board-cell.valid-move::after,
+#board .online-board-cell.brm-v968-selected circle,
+#board .online-board-cell.brm-v968-attackable circle,
+#board .online-board-cell.brm-v968-moveable circle{content:'';position:absolute;inset:-5px;border-radius:50%;pointer-events:none}
+#board-nodes-container .board-cell.selected-actor::after{border:2px solid var(--brm968-gold);box-shadow:0 0 0 4px rgba(247,207,103,.18),0 0 18px rgba(247,207,103,.42);animation:brm968Pulse 1.15s ease-in-out infinite}
+#board-nodes-container .board-cell.selectable-attacker::after{border:2px dashed rgba(125,211,252,.88);box-shadow:0 0 0 4px rgba(96,165,250,.12);animation:brm968Pulse 1.25s ease-in-out infinite}
+#board-nodes-container .board-cell.valid-target::after{border:2px solid rgba(251,113,133,.92);box-shadow:0 0 0 4px rgba(244,63,94,.14),0 0 15px rgba(251,113,133,.38);animation:brm968Pulse 1s ease-in-out infinite}
+#board-nodes-container .board-cell.valid-move::after{border:2px dashed rgba(110,231,183,.95);box-shadow:0 0 0 4px rgba(16,185,129,.11),0 0 12px rgba(110,231,183,.28);animation:brm968Pulse 1.2s ease-in-out infinite}
+@keyframes brm968Pulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.08)}}
+#cards-hand-rack > .deck-card.brm-v968-legendary,.brm-v968-legendary{box-shadow:0 0 0 2px rgba(247,207,103,.55),0 0 18px rgba(247,207,103,.32);animation:brm968Legendary 2.2s ease-in-out infinite}
+@keyframes brm968Legendary{0%,100%{box-shadow:0 0 0 2px rgba(247,207,103,.48),0 0 14px rgba(247,207,103,.26);filter:saturate(1)}50%{box-shadow:0 0 0 2px rgba(254,240,138,.85),0 0 22px rgba(247,207,103,.52);filter:saturate(1.1) brightness(1.06)}}
+.brm-v968-lowdeck{animation:brm968LowDeck 1.05s ease-in-out infinite;box-shadow:0 0 0 2px rgba(251,113,133,.5),0 0 16px rgba(251,113,133,.35)!important}
+@keyframes brm968LowDeck{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.brm-v968-killshot{position:fixed;z-index:3950;left:50%;top:23%;transform:translateX(-50%);padding:10px 18px;border-radius:14px;border:1px solid rgba(247,207,103,.4);background:rgba(15,23,42,.92);color:#ffe7a6;font:800 18px/1.2 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;animation:brm968Toast 1.45s ease-out both;box-shadow:0 12px 26px rgba(0,0,0,.3)}
+.brm-v968-rematch{position:fixed;inset:0;z-index:3990;pointer-events:none;background:radial-gradient(circle at center, rgba(247,207,103,.08), rgba(15,23,42,.68));display:flex;align-items:center;justify-content:center;color:#fff1c5;font:800 clamp(28px,5vw,56px)/1 system-ui,sans-serif;letter-spacing:.08em;animation:brm968Fade 620ms ease-out both}
+.brm-v968-rematch span{filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))}
+@keyframes brm968Fade{0%{opacity:0}15%,70%{opacity:1}100%{opacity:0}}
+.brm-v968-path{position:fixed;inset:0;z-index:3200;pointer-events:none}
+.brm-v968-path path{fill:none;stroke:rgba(110,231,183,.95);stroke-width:4;stroke-linecap:round;stroke-dasharray:10 9;filter:drop-shadow(0 0 6px rgba(110,231,183,.45));animation:brm968Dash 1s linear infinite, brm968PathFade .8s ease-out both}
+@keyframes brm968Dash{to{stroke-dashoffset:-38}}
+@keyframes brm968PathFade{0%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}
+.brm-v968-ambient{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.brm-v968-ambient .p{position:absolute;width:6px;height:6px;border-radius:999px;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.95), rgba(121,228,255,.05));opacity:.18;animation:brm968Drift linear infinite}
+@keyframes brm968Drift{0%{transform:translateY(105%) scale(.8);opacity:0}15%,70%{opacity:.22}100%{transform:translateY(-120%) scale(1.2);opacity:0}}
+.brm-v968-map-aura{animation:brm968Aura 2.8s ease-in-out infinite}
+@keyframes brm968Aura{0%,100%{box-shadow:inset 0 0 30px rgba(121,228,255,.03)}50%{box-shadow:inset 0 0 42px rgba(121,228,255,.08)}}
+.brm-v968-target-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3900;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,.92);color:#f8fafc;font:700 13px/1.2 system-ui,sans-serif;pointer-events:none;animation:brm968Toast 1.2s ease-out both;border:1px solid rgba(255,255,255,.12)}
+@keyframes brm968Toast{0%{opacity:0;transform:translateX(-50%) translateY(10px)}18%,76%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}
+#board .online-board-cell.brm-v968-attackable circle{stroke:rgba(251,113,133,.92)!important;stroke-width:4!important;filter:drop-shadow(0 0 6px rgba(251,113,133,.42));animation:brm968Pulse 1s ease-in-out infinite}
+#board .online-board-cell.brm-v968-selected circle{stroke:rgba(247,207,103,.95)!important;stroke-width:4!important;filter:drop-shadow(0 0 6px rgba(247,207,103,.4));animation:brm968Pulse 1.15s ease-in-out infinite}
+#board .online-board-cell.brm-v968-moveable circle{stroke:rgba(110,231,183,.95)!important;stroke-width:4!important;filter:drop-shadow(0 0 6px rgba(110,231,183,.4));animation:brm968Pulse 1.25s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.brm-v968-focus,.brm-v968-impact,.brm-v968-legendary,.brm-v968-lowdeck{animation:none!important}.brm-v968-path,.brm-v968-ambient,.brm-v968-killshot,.brm-v968-rematch,.brm-v968-target-toast{display:none!important;animation:none!important}}
+body.graphics-no-motion .brm-v968-focus,body.graphics-no-motion .brm-v968-impact,body.graphics-no-motion .brm-v968-legendary,body.graphics-no-motion .brm-v968-lowdeck,body.graphics-low .brm-v968-focus,body.graphics-low .brm-v968-impact,body.graphics-low .brm-v968-legendary,body.graphics-low .brm-v968-lowdeck{animation:none!important}
+body.graphics-no-motion .brm-v968-path,body.graphics-no-motion .brm-v968-ambient,body.graphics-no-motion .brm-v968-killshot,body.graphics-no-motion .brm-v968-rematch,body.graphics-no-motion .brm-v968-target-toast,body.graphics-low .brm-v968-path,body.graphics-low .brm-v968-ambient,body.graphics-low .brm-v968-killshot,body.graphics-low .brm-v968-rematch,body.graphics-low .brm-v968-target-toast{display:none!important;animation:none!important}

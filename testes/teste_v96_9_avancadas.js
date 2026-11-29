@@ -1,0 +1,15 @@
+"use strict";
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+for(const html of ['index.html','online.html'])for(const file of ['animacoes_v96_9.js','animacoes_v96_9.css'])assert(read(html).includes(file),html+' missing '+file);
+const js=read('animacoes_v96_9.js'), css=read('animacoes_v96_9.css'),eng=read('engine.js');
+for(const name of ['phase','cardReveal','recoverCards','summon','evade','counterAttack','invalidAction','logEntry','goalComplete','onlineState','connectionChanged','waiting'])assert(js.includes(name+'('),'missing '+name);
+for(const name of ['brm969-chip','brm969-reveal','brm969-transfer','brm969-summon','brm969-counter-ring','brm969-evade','brm969-phase','brm969-invalid','brm969-wait','brm969-restore','brm969-log-entry','brm969-success'])assert(css.includes(name),'missing CSS '+name);
+assert(eng.includes('BRMatchedAdvancedFX?.recoverCards'),'recovery hook');
+assert(eng.includes('BRMatchedAdvancedFX?.summon'),'summon hook');
+assert(eng.includes('BRMatchedAdvancedFX?.cardReveal'),'reveal hook');
+assert(eng.includes('BRMatchedAdvancedFX?.counterAttack'),'counter hook');
+assert(eng.includes('BRMatchedAdvancedFX?.invalidAction'),'invalid hook');
+assert(js.includes('seat')&&js.includes('state.revision'),'online revisions');
+console.log('V96.9: 12 efeitos com estrutura e conexões verificadas');

@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..'),data=fs.readFileSync(path.join(root,'dados.js'),'utf8');
+const box={};vm.runInNewContext(data+'\nthis.config={HEROES_DATA,ARENAS_DATA}',box);
+const required=[];for(const hero of box.config.HEROES_DATA)for(const c of hero.cards)if(c.img)required.push({group:hero.id,asset:c.img});
+for(const [id,m] of Object.entries(box.config.ARENAS_DATA))required.push({group:'map:'+id,asset:m.image});
+const extra=['HABILIDADES/medusa_habilidade.png','HABILIDADES/arthur_habilidade.png','HABILIDADES/alice_habilidade.png','HABILIDADES/sinbad_habilidade.png','LAYOUT/ICONES DOS HEROIS/medusa.png','LAYOUT/ICONES DOS HEROIS/arthur.png','LAYOUT/ICONES DOS HEROIS/alice.png','LAYOUT/ICONES DOS HEROIS/sinbad.png','LAYOUT/ICONES DOS HEROIS/harpias.png','LAYOUT/ICONES DOS HEROIS/merlin.png','LAYOUT/ICONES DOS HEROIS/jaguadarte.png','LAYOUT/ICONES DOS HEROIS/marujo.png'];
+for(const asset of extra)required.push({group:'online:portrait/token',asset});
+const assets=[...new Map(required.map(x=>[x.asset,x])).values()];
+const missing=assets.filter(x=>!fs.existsSync(path.join(root,x.asset)));
+const out={total:assets.length,present:assets.length-missing.length,missing:missing.length,missingAssets:missing};
+fs.writeFileSync(path.join(root,'RELATORIO_RECURSOS_V88.json'),JSON.stringify(out,null,2));
+console.log('Arquivos de cartas, mapas, retratos e marcadores: '+out.total+' únicos; presentes '+out.present+'; ausentes '+out.missing);
+if(missing.length)console.log('Pastas ausentes: '+[...new Set(missing.map(x=>x.asset.split('/')[0]))].join(', '));

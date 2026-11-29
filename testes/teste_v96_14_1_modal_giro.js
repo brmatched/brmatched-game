@@ -1,0 +1,14 @@
+"use strict";
+const fs=require('node:fs');const path=require('node:path');const root=path.resolve(__dirname,'..');
+const engine=fs.readFileSync(path.join(root,'engine.js'),'utf8');const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
+const advanced=fs.readFileSync(path.join(root,'animacoes_v96_9.js'),'utf8');
+const assert=require('node:assert/strict');
+assert.match(engine,/brmFlipCombatCardsTogether\(atk, def, !!defCardUsed\)/);
+assert.match(engine,/brmFlipCombatCardsTogether\(atkBox, defBox, !!state.defCardUsed\)/);
+assert.match(engine,/requestAnimationFrame\(\(\) =>/);
+assert.match(advanced,/for\(const id of \['rev-atk-box','rev-def-box'\]\)/);
+assert.doesNotMatch(advanced,/\['rev-atk-box','rev-def-box'\]\.some/);
+assert.match(css,/transition: transform 680ms/);
+assert.doesNotMatch(engine,/<span class="v59-target-role">/);
+assert.match(css,/\.v59-target-portrait img/);
+console.log('V96.14.1: modal comics e revelação sincronizada OK');

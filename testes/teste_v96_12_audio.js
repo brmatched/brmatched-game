@@ -1,0 +1,16 @@
+"use strict";
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const r=path.join(__dirname,'..');
+const files=['audio_catalogo_v96_12.js','audio_v96_12.js','audio_v96_12.css'];
+files.forEach(f=>assert(fs.existsSync(path.join(r,f)),f));
+const index=fs.readFileSync(path.join(r,'index.html'),'utf8');
+const online=fs.readFileSync(path.join(r,'online.html'),'utf8');
+const engine=fs.readFileSync(path.join(r,'engine.js'),'utf8');
+files.slice(0,2).forEach(f=>{assert(index.includes(f));assert(online.includes(f));});
+assert(index.includes('cfg-track-sarpedon'));
+assert(engine.includes('BRMatchedAudio.sync()'));
+assert(engine.includes('BRMatchedAudio.playEffect'));
+const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(r,'audio_catalogo_v96_12.js'),'utf8'),context);
+assert(Object.keys(context.window.BRMatchedAudioCatalog.sfx).length>=21, 'O catálogo novo deve preservar os efeitos da V96.12');
+for(const key of ['menu','marmoreal','sarpedon','ambience'])assert(context.window.BRMatchedAudioCatalog.tracks[key]);
+console.log('V96.12 áudio: catálogo, volumes, faixas e integração OK');

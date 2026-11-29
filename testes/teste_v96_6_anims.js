@@ -1,0 +1,24 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const js=['engine.js','efeitos.js','online_v96_3.js'];
+for(const file of js){new vm.Script(read(file),{filename:file});}
+const engine=read('engine.js'),online=read('online_v96_3.js'),effects=read('efeitos.js'),css=read('animacoes_v96_5.css');
+assert.match(engine,/const recovered = Math.max\(0, Math.min\(state.owner.maxHp, state.owner.hp \+ aCard.heal\) - state.owner.hp\)/);
+assert.match(engine,/const recovered = Math.max\(0, Math.min\(state.tempTarget.obj.maxHp/);
+assert.match(engine,/const healed = Math.max\(0, Math.min\(owner.maxHp/);
+assert.match(engine,/lastDefeatByExhaustion/);
+assert.match(engine,/BRMatchedFX\?\.simultaneousKO\?\.\(\[fighter1.pos, fighter2.pos\]/);
+assert.match(css,/\.board-cell\.brm-choice-valid/);
+assert.match(engine,/div\.classList\.add\('brm-choice-valid'\)/);
+assert.match(online,/showChoicePlaces\(now.choice/);
+assert.match(online,/choice.kind === 'MOVE_EFFECT'/);
+assert.match(online,/unit.hp>prev.hp/);
+assert.match(online,/now.phase==='FINISHED'/);
+assert.match(effects,/amount <= 0/);
+const sample={maxHp:14,hp:13};const recovered=Math.max(0,Math.min(sample.maxHp,sample.hp+3)-sample.hp);
+assert.equal(recovered,1);
+assert.equal(Math.max(0,Math.min(14,14+3)-14),0);
+console.log('V96.6: testes de integração e valores reais de cura aprovados.');

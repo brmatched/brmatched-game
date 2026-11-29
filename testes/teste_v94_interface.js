@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const css=fs.readFileSync(path.join(root,'interface_v94.css'),'utf8');
+const js=fs.readFileSync(path.join(root,'interface_v94.js'),'utf8');
+for(const id of ['visual-draw-pile-p1','visual-discard-slot-p1','visual-draw-pile-p2','visual-discard-slot-p2','cards-hand-rack','btn-maneuver','btn-endturn'])assert.ok(html.includes('id="'+id+'"'),id);
+assert.ok(html.indexOf('interface_v94.css')>html.indexOf('interface_v62.css'));
+assert.ok(html.indexOf('interface_v94.js')>html.indexOf('online_proto.js'));
+assert.match(css,/grid-template-areas:"left hand right actions"/);
+assert.match(css,/grid-area:left/);assert.match(css,/grid-area:right/);
+assert.match(js,/aria-label/);assert.match(js,/keydown/);assert.match(html,/fallback-menu-title/);
+assert.match(html,/dataset\.fallback='1'/);
+console.log('V94: 4 áreas, descarte por teclado, cascata CSS e fallback do logotipo: OK');

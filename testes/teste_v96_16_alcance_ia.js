@@ -1,0 +1,12 @@
+"use strict";
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const s=fs.readFileSync(path.resolve(__dirname,'../engine.js'),'utf8');
+const f=s.match(/function aiScoreManeuverDestination\(mover, destNode, enemies, ai\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(f,'pontuação de destino ausente');
+const ctx={getCombatantRange:()=>2,calcDistance:(a,b)=>Math.abs(a-b),shareZone:(a,b)=>a===b,Math};
+vm.runInNewContext(f+';this.score=aiScoreManeuverDestination;',ctx);
+const ai={hp:4,maxHp:10,deck:[1,2,3],hand:[{type:'ATAQUE',who:'ANY'}]};
+const mover={isHero:true,obj:{pos:2}};const enemies=[{obj:{hp:10,pos:3}},{obj:{hp:6,pos:10}}];
+assert.equal(typeof ctx.score(mover,5,enemies,ai),'number');
+assert.match(f,/const distance = calcDistance\(destNode, t\.obj\.pos\)/);
+console.log('V96.16: avaliação individual de alcance e IA OK');

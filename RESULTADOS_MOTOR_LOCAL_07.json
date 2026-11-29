@@ -1,0 +1,457 @@
+{
+  "engine": "engine.js executeCombatCalculation + finalizeCombatPhaseTwo (without GUI)",
+  "warning": "Combat scenarios, not complete matches; does not certify conditional branches or all effects",
+  "heroes": [
+    "medusa",
+    "arthur",
+    "alice",
+    "sinbad",
+    "bigfoot",
+    "robinhood",
+    "sherlock",
+    "dracula",
+    "invisible",
+    "jekyll"
+  ],
+  "maps": [
+    "marmoreal",
+    "sarpedon",
+    "floresta_sherwood",
+    "yukon",
+    "soho",
+    "mansao_baskerville"
+  ],
+  "total": 11688,
+  "pass": 11688,
+  "failed": 0,
+  "pairs": 384,
+  "uniqueNewModelsUsed": 38,
+  "totalNewModels": 53,
+  "coverage": [
+    {
+      "hero": "sherlock",
+      "card": "Service Revolver",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "The Game is Afoot",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Elementary",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Counterpunch",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Deduce Strategy",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Education Never Ends",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Fixed Point in a Changing Age",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Study Methods",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Feint",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Administer Aid",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Confirm Suspicion",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Eliminate the Impossible",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "sherlock",
+      "card": "Master of Disguise",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Beastform",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Thirst for Sustenance",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Ambush",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Feeding Frenzy",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Do My Bidding",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Look Into My Eyes",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Exploit",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Dash",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Feint",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Baptism of Blood",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Mistform",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Prey Upon",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "dracula",
+      "card": "Ravening Seduction",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Surprise Attack",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Emerge From Mist",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Slip Away",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Into Thin Air",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Coded Notes",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Lurking",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Confound",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Dreaming of Revenge",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Covert Preparation",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Impossible to See",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Reign of Terror",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Rolling Fog",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Step Lightly",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "invisible",
+      "card": "Vanish",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Forever Hyde",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Recoiling Blow",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "With Haste!",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Scientific Method",
+      "attempted": 120,
+      "passed": 120,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Madness Relents",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Skirmish",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Distracted Triage",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Duality of Man",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Feint",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Succumb to Compulsion",
+      "attempted": 240,
+      "passed": 240,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Calming Research",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Pure Evil",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    },
+    {
+      "hero": "jekyll",
+      "card": "Strange Case",
+      "attempted": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": []
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,102 @@
+{
+  "name": "brmatched-beta-offline",
+  "version": "3.0.0",
+  "private": true,
+  "description": "BRMATCHED Beta 3.0 — Becos e Brumas (10 Heróis, 6 Arenas, PT-BR)",
+  "scripts": {
+    "desktop": "electron .",
+    "verificar:beta": "node scripts/verificar_beta_offline_v98.js",
+    "test:offline": "node scripts/testar_beta_offline_v98.js",
+    "gerar-instalador": "npm run verificar:beta && npm run test:offline && electron-builder --win nsis --x64",
+    "gerar-portatil": "npm run verificar:beta && npm run test:offline && electron-builder --win portable --x64",
+    "test:learning": "node scripts/testar_aprendizado_todos_v98_2_3.js && node scripts/testar_integracao_ia_5_herois_v98_2_3.js",
+    "test:bots": "node scripts/testar_aprendizado_todos_v98_2_3.js && node scripts/testar_integracao_ia_5_herois_v98_2_3.js && node scripts/testar_ia_pegrande_vs_4_v98_2_1.js && node scripts/simular_bots_aprendizado_v98_2_4.js",
+    "test:compare": "node scripts/comparar_ia_aprendizado_v98_2_5.js",
+    "test:learning:advanced": "node scripts/testar_aprendizado_avancado_v98_2_6.js",
+    "test:engine:ai": "node scripts/testar_corrigido_manobra_v98_2_7.js && node scripts/testar_aprendizado_avancado_v98_2_6.js && node scripts/testar_integracao_ia_5_herois_v98_2_3.js",
+    "test:bigfoot:official": "node scripts/testar_cartas_pegrande_original_v98_2_8.js",
+    "test:combat:tie": "node scripts/testar_escaramuca_empate_v98_2_8_3.js",
+    "test:robin": "node scripts/testar_robin_hood_v98_3_0.js && node scripts/testar_robin_vs_todos_v98_3_1.js && node scripts/testar_auditoria_robin_v98_3_5.js",
+    "test:bots:robin": "node scripts/simular_robin_bots_v98_3_2.js",
+    "test:robin:qa": "node scripts/testar_homologacao_robin_v98_3_6.js",
+    "test:beta3": "node testes/teste_beta3_decks.js && node testes/teste_beta3_regras_integradas.js && node scripts/testar_beta3_bots.js",
+    "test:beta3:rules": "node testes/teste_beta3_decks.js && node testes/teste_beta3_regras_integradas.js && node testes/teste_beta3_correcoes_03.js && node testes/teste_beta3_descartes_03.js && node testes/teste_beta3_dracula_bidding_03.js && node testes/teste_beta3_elementary_04.js && node testes/teste_beta3_validacao_06.js",
+    "test:beta3:legacy": "node testes/teste_v77_partidas_completas.js && node scripts/testar_escaramuca_empate_v98_2_8_3.js && node scripts/testar_corrigido_manobra_v98_2_7.js",
+    "test:beta3:local": "node testes/teste_beta3_motor_local_07.js",
+    "gerar-instalador:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win nsis --x64",
+    "gerar-portatil:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win portable --x64"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "electron/main.cjs",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.brmatched.beta3",
+    "productName": "BRMATCHED Beta 3.0",
+    "asar": true,
+    "directories": {
+      "output": "dist-beta-3.0"
+    },
+    "files": [
+      "!online.html",
+      "*.html",
+      "*.js",
+      "*.css",
+      "MAPAS_BETA/**/*",
+      "LAYOUT/**/*",
+      "BARALHOS/**/*",
+      "HABILIDADES/**/*",
+      "SONS/**/*",
+      "MARCADORES/**/*",
+      "AUDIO/**/*",
+      "IMAGENS/**/*",
+      "CARTAS/**/*",
+      "electron/**/*",
+      "package.json",
+      "!online*",
+      "!multiplayer-server/**/*",
+      "!iniciar-servidor-online.bat",
+      "!main.js",
+      "!server/**/*",
+      "!testes/**/*",
+      "!scripts/**/*",
+      "!*.md",
+      "!*.log",
+      "!*.py",
+      "!dist/**/*",
+      "!dist-expansao/**/*",
+      "!dist-beta-2.0/**/*",
+      "!dist-beta-3.0/**/*",
+      "!node_modules/.cache/**/*",
+      "!RESULTADOS_BOTS_BETA3.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "BRMATCHED-Beta-3.0-Portatil-Windows-${arch}.${ext}"
+    },
+    "npmRebuild": false,
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BRMATCHED",
+      "artifactName": "BRMATCHED-Beta-3.0-Setup-Windows-${arch}.${ext}"
+    }
+  }
+}

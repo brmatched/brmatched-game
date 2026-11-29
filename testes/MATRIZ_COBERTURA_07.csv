@@ -1,0 +1,54 @@
+﻿Heroi;Carta;Copias;Usada_simulador_05;Teste_dirigido_disponivel;Descricao_teste_dirigido;Homologacao_completa;Observacao;Cenarios_motor_local_07;Sem_excecao_07;Falhas_07;Status_07
+sherlock;Service Revolver;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+sherlock;The Game is Afoot;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+sherlock;Elementary;2;True;True;Efeito dirigido: acerto, erro, cálculo e cancelamento;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+sherlock;Counterpunch;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+sherlock;Deduce Strategy;3;True;True;Escolha aceitar/recusar e cálculo do BOOST;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+sherlock;Education Never Ends;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+sherlock;Fixed Point in a Changing Age;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+sherlock;Study Methods;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+sherlock;Feint;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+sherlock;Administer Aid;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+sherlock;Confirm Suspicion;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+sherlock;Eliminate the Impossible;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+sherlock;Master of Disguise;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+dracula;Beastform;2;True;True;Descarte variável de 0 ou mais cartas;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+dracula;Thirst for Sustenance;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+dracula;Ambush;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+dracula;Feeding Frenzy;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+dracula;Do My Bidding;2;True;True;Substituição controlada de ataque e devolução da original;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+dracula;Look Into My Eyes;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+dracula;Exploit;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+dracula;Dash;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+dracula;Feint;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+dracula;Baptism of Blood;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+dracula;Mistform;2;False;True;Esquema: posicionamento e ação extra;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+dracula;Prey Upon;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+dracula;Ravening Seduction;3;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+invisible;Surprise Attack;2;False;True;Névoa específica e cancelamento (teste dirigido);PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+invisible;Emerge From Mist;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+invisible;Slip Away;3;False;True;Deslocamento de névoa e de herói em teste dirigido;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+invisible;Into Thin Air;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+invisible;Coded Notes;2;True;True;Compra 3 e devolução de 2 cartas da mão, sem dupla compra;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+invisible;Lurking;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+invisible;Confound;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+invisible;Dreaming of Revenge;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+invisible;Covert Preparation;3;True;True;Duas escolhas de névoa, controladores distintos;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+invisible;Impossible to See;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+invisible;Reign of Terror;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+invisible;Rolling Fog;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+invisible;Step Lightly;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+invisible;Vanish;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+jekyll;Forever Hyde;2;False;True;Descarte variável de cartas de Jekyll;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+jekyll;Recoiling Blow;2;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+jekyll;With Haste!;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+jekyll;Scientific Method;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";80;80;0;EXERCITADO_SEM_EXCECAO
+jekyll;Madness Relents;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+jekyll;Skirmish;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+jekyll;Distracted Triage;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+jekyll;Duality of Man;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+jekyll;Feint;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+jekyll;Succumb to Compulsion;3;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";160;160;0;EXERCITADO_SEM_EXCECAO
+jekyll;Calming Research;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+jekyll;Pure Evil;3;False;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE
+jekyll;Strange Case;2;True;False;;PENDENTE;"Teste dirigido não substitui combate completo; não validar todas as condições.";0;0;0;SEM_COBERTURA_DE_COMBATE

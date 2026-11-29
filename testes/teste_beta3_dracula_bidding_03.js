@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('engine.js','utf8');
+const begin=source.indexOf('function checkAttackBoostPhase('),end=source.indexOf('function onHumanDefenseSelected(',begin);
+assert(begin>0&&end>begin);
+const ctx={activePlayer:1,brm3CardFormAllowed:()=>true,revealBeforeDuringBoost:()=>{throw Error('unexpected reveal')},executeCombatCalculation:(a,b)=>{ctx.actual=a;ctx.defense=b},v59Choose:(opts,player,title,done)=>{assert.equal(player,2);assert(opts.length===2);done(opts[1])}};
+vm.createContext(ctx);vm.runInContext(source.slice(begin,end),ctx);
+const original={name:'Excalibur',val:9,type:'ATAQUE',who:'HERO'},replaced={name:'Regroup',val:1,type:'VERSATIL',who:'ANY'},def={name:'Do My Bidding',type:'DEFESA',val:3};
+const attacker={id:'arthur',hand:[replaced],discard:[original]},defender={id:'dracula'};
+ctx.fighter1=attacker;ctx.fighter2=defender;ctx.tempAttacker={isHero:true};ctx.pendingAttackCard=original;
+ctx.checkAttackBoostPhase(original,def);
+assert.equal(ctx.actual,replaced);assert.equal(ctx.pendingAttackCard,replaced);assert(attacker.hand.includes(original));assert(!attacker.hand.includes(replaced));assert(attacker.discard.includes(replaced));assert(!attacker.discard.includes(original));
+console.log('OK Do My Bidding: atacante recupera a carta original, defensor substitui com carta elegível, resolução usa ataque substituto.');

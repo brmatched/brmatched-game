@@ -1,0 +1,15 @@
+"use strict";
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');
+const root=path.resolve(__dirname,'..');const read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const v8=read('animacoes_v96_8.js'), fx=read('animacoes_v96_11.js'), eng=read('engine.js');
+assert(!v8.includes('mo.observe(target,{subtree:true'), 'Observador global V96.8 não removido');
+assert(!v8.includes('setInterval(()=>{ try{ markLegendary'), 'Loop periódico V96.8 não removido');
+assert(v8.includes('ambientContainer?.isConnected'), 'Deduplicação de partículas ausente');
+assert(v8.includes('getLegalMovementRoutes(unit,BOARD_NODES.length'), 'Caminho real não integrado');
+assert(!v8.includes("showKillshot('GOLPE DECISIVO'); } }); mo.observe"), 'Golpe decisivo genérico');
+assert(eng.includes("BRMatchedOptimizeFX?.ending('combat'"));assert(eng.includes("BRMatchedOptimizeFX?.ending('exhaustion'"));
+for(const n of ['ready','screen','choiceDone','saved','ending','online'])assert(fx.includes(n));
+for(const name of ['index.html','online.html'])assert(read(name).includes('animacoes_v96_11.js'));
+const online=read('online_v96_3.js');assert(online.includes('if(state.revision<=previous.revision)return;'), 'Revisão online duplicada deve ser ignorada');
+console.log('teste_v96_11_visual: OK');

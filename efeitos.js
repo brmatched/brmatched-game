@@ -1,0 +1,675 @@
+/* BRMATCHED V22 — efeitos de apresentação e ajuda. Nenhuma regra é alterada. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+let previousMatch = null;
+let discardCounts = null;
+let priorFocus = null;
+let lastTurnKey = '';
+let lastChoiceKey = '';
+let lastChoiceAt = 0;
+function effectPulseElement(el, className, duration = 980) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+  window.setTimeout(() => el.classList.remove(className), duration);
+}
+function toast(text, cls = 'brm-toast-turn', duration = 1500) {
+  if (!allowed() || !text) return;
+  const bubble = document.createElement('div');
+  bubble.className = `brm-feedback-toast ${cls}`;
+  bubble.textContent = String(text).replace(/\s+/g,' ').trim();
+  document.body.appendChild(bubble);
+  window.setTimeout(() => bubble.remove(), duration + 140);
+}
+function showValueTag(nodeId, before, after) {
+  if (!allowed() || !Number.isInteger(nodeId) || before === after) return;
+  const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+  const bounds = rect(cell);
+  if (!bounds) return;
+  const tag = document.createElement('span');
+  tag.className = `brm-feedback-value ${(after||0) >= (before||0) ? 'up' : 'down'}`;
+  tag.textContent = `${before}→${after}`;
+  tag.style.left = `${bounds.left + bounds.width / 2}px`;
+  tag.style.top = `${bounds.top + bounds.height / 2}px`;
+  document.body.appendChild(tag);
+  window.setTimeout(() => tag.remove(), 1050);
+}
+
+  function allowed() {
+    return !!$('arena-screen')?.classList.contains('active') &&
+      !document.body.classList.contains('graphics-no-motion') &&
+      !document.body.classList.contains('graphics-low') &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function rect(el) {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width && r.height ? r : null;
+  }
+  function fly(fromId, toId, backPath, kind) {
+    if (!allowed()) return;
+    const from = rect($(fromId));
+    const to = rect($(toId));
+    if (!from || !to || document.hidden || typeof Element.prototype.animate !== 'function') return;
+    const token = document.createElement('div');
+    token.className = 'brm-flying-card ' + kind;
+    // Apenas o verso conhecido do baralho — nunca revelar cartas da IA.
+    if (typeof backPath === 'string' && backPath) token.style.backgroundImage = `url(${JSON.stringify(backPath)})`;
+    document.body.appendChild(token);
+    const sx = from.left + from.width / 2 - 28;
+    const sy = from.top + from.height / 2 - 39;
+    const ex = to.left + to.width / 2 - 28;
+    const ey = to.top + to.height / 2 - 39;
+    token.style.left = sx + 'px';
+    token.style.top = sy + 'px';
+    const anim = token.animate([
+      { transform: 'translate(0,0) scale(.86) rotate(-8deg)', opacity: .8 },
+      { transform: `translate(${(ex-sx)*.52}px,${(ey-sy)*.52-42}px) scale(1.05) rotate(4deg)`, opacity: 1, offset:.55 },
+      { transform: `translate(${ex-sx}px,${ey-sy}px) scale(.7) rotate(0deg)`, opacity: 0 }
+    ], { duration: 440, easing:'ease-in-out' });
+    anim.addEventListener('finish', () => token.remove(), {once:true});
+    anim.addEventListener('cancel', () => token.remove(), {once:true});
+  }
+  // Pilhas de cada jogador são fixas desde V90 (não seguem o turno ativo).
+  // As animações da mão só ocorrem quando a mão está realmente visível
+  // para o jogador que é dono da carta; isso protege o modo local e a IA.
+  function playerSlot(fighter, p1, p2) {
+    if (fighter === p1) return 1;
+    if (fighter === p2) return 2;
+    return 0;
+  }
+  function handVisibleFor(fighter, p1, p2) {
+    const slot = playerSlot(fighter, p1, p2);
+    if (!slot) return false;
+    if (typeof currentGameMode !== 'undefined' && currentGameMode === 'solo') return slot === 1;
+    if (typeof currentGameMode !== 'undefined' && currentGameMode === 'multi') {
+      if (typeof localHandPendingPlayer !== 'undefined' && localHandPendingPlayer) return false;
+      return typeof localHandViewer === 'function' && localHandViewer() === slot;
+    }
+    // Nunca presumir que a mão está visível em modos não identificados.
+    return false;
+  }
+  function draw(fighter) {
+    if (!fighter || !allowed()) return;
+    const p1 = typeof fighter1 !== 'undefined' ? fighter1 : null;
+    const p2 = typeof fighter2 !== 'undefined' ? fighter2 : null;
+    const slot = playerSlot(fighter, p1, p2);
+    if (!slot || !handVisibleFor(fighter, p1, p2)) return;
+    fly(`visual-draw-pile-p${slot}`, 'cards-hand-rack', fighter.cardBack, 'brm-card-draw');
+  }
+  function syncDiscard(p1,p2,displayed) {
+    if (!p1 || !p2) return;
+    if (!previousMatch || previousMatch[0] !== p1 || previousMatch[1] !== p2) {
+      previousMatch = [p1,p2];
+      discardCounts = [p1.discard.length,p2.discard.length];
+      return;
+    }
+    const next = [p1.discard.length,p2.discard.length];
+    if (discardCounts) {
+      for (const [index, fighter] of [p1,p2].entries()) {
+        if (next[index] <= discardCounts[index]) continue;
+        // O descarte do oponente é atualizado na pilha real, mas não
+        // fingimos que sua carta veio do leque visível de outro jogador.
+        if (displayed !== fighter || !handVisibleFor(fighter,p1,p2)) continue;
+        fly('cards-hand-rack', `visual-discard-slot-p${index + 1}`,
+          fighter.cardBack, 'brm-card-discard');
+      }
+    }
+    discardCounts = next;
+  }
+  // Apenas um fantasma gráfico: as posições e as regras seguem no engine.js.
+  // Não move ou modifica os elementos reais do tabuleiro.
+  function moveUnit(unit, fromId, toId, kind = 'walk') {
+    if (!allowed() || document.hidden || !unit || fromId === toId ||
+        !Number.isInteger(fromId) || !Number.isInteger(toId) ||
+        typeof Element.prototype.animate !== 'function') return;
+    const origin = rect(document.querySelector(`#board-nodes-container .board-cell[data-id="${fromId}"]`));
+    const dest = rect(document.querySelector(`#board-nodes-container .board-cell[data-id="${toId}"]`));
+    if (!origin || !dest) return;
+    const size = Math.min(origin.width, origin.height, 72) * .80;
+    const ox = origin.left + origin.width / 2;
+    const oy = origin.top + origin.height / 2;
+    const tx = dest.left + dest.width / 2;
+    const ty = dest.top + dest.height / 2;
+    const isTeleport = kind === 'teleport';
+    const ghost = document.createElement('div');
+    ghost.className = `brm-move-ghost ${isTeleport ? 'brm-teleport-ghost' : ''}`;
+    ghost.style.width = `${size}px`;
+    ghost.style.height = `${size}px`;
+    ghost.style.left = `${ox - size / 2}px`;
+    ghost.style.top = `${oy - size / 2}px`;
+    if (unit.iconImg) ghost.style.backgroundImage = `url(${JSON.stringify(unit.iconImg)})`;
+    else ghost.textContent = unit.iconFallback || '●';
+    document.body.appendChild(ghost);
+    const dx = tx - ox, dy = ty - oy;
+    // A animação deve seguir o caminho real do tabuleiro, não cruzar um
+    // inimigo em linha reta quando o personagem está contornando-o.
+    let route = null;
+    if (!isTeleport && typeof getLegalMovementRoutes === 'function' &&
+        typeof getFighterAt === 'function' && typeof BOARD_NODES !== 'undefined') {
+      const originPiece = getFighterAt(fromId);
+      if (originPiece && originPiece.obj === unit) {
+        const routes = getLegalMovementRoutes(unit, BOARD_NODES.length, originPiece.player);
+        route = routes.get(toId) || null;
+      }
+    }
+    let walkFrames = [
+      { transform:'translate(0,0) scale(.97)', opacity:.72 },
+      { transform:`translate(${dx*.50}px,${dy*.50 - 12}px) scale(1.05)`, opacity:.80, offset:.5 },
+      { transform:`translate(${dx}px,${dy}px) scale(.97)`, opacity:0 }
+    ];
+    if (route && route.length > 2) {
+      const centers = route.map(id => {
+        const bounds = rect(document.querySelector(`#board-nodes-container .board-cell[data-id="${id}"]`));
+        return bounds ? [bounds.left+bounds.width/2-ox, bounds.top+bounds.height/2-oy] : null;
+      });
+      if (centers.every(Boolean)) walkFrames = centers.map(([x,y],i) => ({
+        transform:`translate(${x}px,${y}px) scale(.97)`,
+        opacity:i===centers.length-1?0:.85,
+        offset:i/(centers.length-1)
+      }));
+    }
+    const animation = ghost.animate(isTeleport ? [
+      { transform:'translate(0,0) scale(.95)', opacity:.65 },
+      { transform:'translate(0,0) scale(.4)', opacity:0, offset:.42 },
+      { transform:`translate(${dx}px,${dy}px) scale(.4)`, opacity:0, offset:.55 },
+      { transform:`translate(${dx}px,${dy}px) scale(1.1)`, opacity:.82 }
+    ] : walkFrames, { duration: isTeleport ? 480 : Math.min(850, 310 + (route?.length || 2)*80), easing:'ease-out' });
+    const cleanup = () => ghost.remove();
+    animation.addEventListener('finish',cleanup,{once:true});
+    animation.addEventListener('cancel',cleanup,{once:true});
+    // Salvaguarda para abas suspensas e animações interrompidas pelo navegador.
+    window.setTimeout(cleanup, 1400);
+    // O destaque de destino é decorativo e não captura cliques.
+    const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${toId}"]`);
+    if (cell) {
+      cell.classList.remove('brm-move-arrival');
+      void cell.offsetWidth;
+      cell.classList.add('brm-move-arrival');
+      window.setTimeout(()=>cell.classList.remove('brm-move-arrival'), 540);
+    }
+  }
+  // Efeitos presos à posição de cada casa, sem modificar peões ou coordenadas.
+  // Os valores de dano já foram calculados pelo engine.js.
+  const battleFxTimers = new WeakMap();
+  function pulse(nodeId, kind, tag = '') {
+    if (!allowed() || nodeId == null || nodeId < 0) return;
+    const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+    if (!cell) return;
+    const oldTimer = battleFxTimers.get(cell);
+    if (oldTimer) window.clearTimeout(oldTimer);
+    cell.classList.remove('brm-hit','brm-block','brm-power','brm-attack-ready');
+    void cell.offsetWidth;
+    const cl = kind === 'hit' ? 'brm-hit' :
+      kind === 'power' ? 'brm-power' :
+      kind === 'windup' ? 'brm-attack-ready' : 'brm-block';
+    cell.classList.add(cl);
+    const timeout = window.setTimeout(() => cell.classList.remove(cl), 780);
+    battleFxTimers.set(cell, timeout);
+    if (tag) showBattleTag(cell, tag, kind);
+  }
+  function showBattleTag(cell, tag, kind) {
+    const bounds = rect(cell);
+    if (!bounds) return;
+    const marker = document.createElement('span');
+    marker.className = `brm-combat-tag brm-combat-tag-${kind}`;
+    marker.textContent = tag;
+    marker.setAttribute('aria-hidden', 'true');
+    marker.style.left = `${bounds.left + bounds.width / 2}px`;
+    marker.style.top = `${bounds.top + bounds.height / 2}px`;
+    document.body.appendChild(marker);
+    const cleanup = () => marker.remove();
+    if (!marker.animate) { window.setTimeout(cleanup, 720); return; }
+    const animation = marker.animate([
+      { opacity: 0, transform: 'translate(-50%,-50%) scale(.65)' },
+      { opacity: 1, transform: 'translate(-50%,-90%) scale(1.2)', offset: .25 },
+      { opacity: 0, transform: 'translate(-50%,-160%) scale(1)' }
+    ], { duration: 700, easing: 'ease-out' });
+    animation.addEventListener('finish', cleanup, { once: true });
+    animation.addEventListener('cancel', cleanup, { once: true });
+  }
+  // V96.4 + Beta 3.0: golpes e defesas exclusivos de TODOS os 10 heróis e seus ajudantes.
+  // O resultado já foi decidido em engine.js; nenhum efeito altera HP, cartas ou posições.
+  const HERO_STRIKES = Object.freeze({
+    arthur:    { label:'⚔',  defLabel:'🛡', css:'arthur',    proj:'gold',    slash:false, name:'Golpe de Excalibur' },
+    alice:     { label:'✦',  defLabel:'◈',  css:'alice',     proj:'magic',   slash:false, name:'Golpe de Alice' },
+    medusa:    { label:'◉',  defLabel:'🐍', css:'medusa',    proj:'arrow',   slash:false, name:'Olhar da Medusa' },
+    sinbad:    { label:'≈',  defLabel:'⚓', css:'sinbad',    proj:'wave',    slash:false, name:'Golpe de Sinbad' },
+    robinhood: { label:'🏹', defLabel:'🍃', css:'robinhood', proj:'arrow',   slash:false, name:'Flecha de Robin Hood' },
+    bigfoot:   { label:'🐾', defLabel:'🪨', css:'bigfoot',   proj:'wild',    slash:true,  name:'Fúria do Pé Grande' },
+    sherlock:  { label:'🔎', defLabel:'◎',  css:'sherlock',  proj:'deduce',  slash:false, name:'Golpe Dedutivo de Holmes' },
+    dracula:   { label:'🦇', defLabel:'🩸', css:'dracula',   proj:'crimson', slash:true,  name:'Investida Carmesim de Drácula' },
+    invisible: { label:'🌫️', defLabel:'💨', css:'invisible', proj:'mist',    slash:false, name:'Ataque Espectral do Homem Invisível' },
+    jekyll:    { label:'⚗️', defLabel:'🧪', css:'jekyll',    proj:'flask',   slash:false, name:'Alquimia de Jekyll' },
+    hyde:      { label:'☣',  defLabel:'☣',  css:'hyde',      proj:'hyde',    slash:true,  name:'Fúria Brutal de Sr. Hyde' }
+  });
+  function resolveHeroTheme(owner, piece) {
+    const id = owner?.id || '';
+    if (id === 'jekyll' && owner?.form === 'HYDE') return 'hyde';
+    return HERO_STRIKES[id] ? id : '';
+  }
+  function resolveProjectileKind(state, atkTheme) {
+    const unitName = String(state?.tempAttacker?.obj?.name || '').toLowerCase();
+    if (unitName.includes('watson')) return 'bullet';
+    if (unitName.includes('merlin')) return 'magic';
+    return HERO_STRIKES[atkTheme]?.proj || 'gold';
+  }
+  function spawnClawSlash(pt, theme) {
+    const slash = document.createElement('div');
+    slash.className = `brm3-claw-slash brm3-claw-${theme}`;
+    slash.setAttribute('aria-hidden', 'true');
+    slash.style.left = `${pt.x}px`;
+    slash.style.top = `${pt.y}px`;
+    slash.innerHTML = '<span></span><span></span><span></span>';
+    document.body.appendChild(slash);
+    const done = () => slash.remove();
+    slash.addEventListener('animationend', done, { once: true });
+    window.setTimeout(done, 780);
+  }
+  function spawnDefenseShield(pt, defTheme) {
+    const spec = HERO_STRIKES[defTheme] || HERO_STRIKES.arthur;
+    const shield = document.createElement('div');
+    shield.className = `brm3-defense-shield brm3-def-${spec.css}`;
+    shield.setAttribute('aria-hidden', 'true');
+    shield.style.left = `${pt.x}px`;
+    shield.style.top = `${pt.y}px`;
+    const icon = document.createElement('span');
+    icon.className = 'brm3-def-glyph';
+    icon.textContent = spec.defLabel || '🛡';
+    shield.appendChild(icon);
+    document.body.appendChild(shield);
+    const done = () => shield.remove();
+    shield.addEventListener('animationend', done, { once: true });
+    window.setTimeout(done, 920);
+  }
+  function combatTrajectory(state, isHit) {
+    if (!allowed() || document.hidden || !state) return false;
+    const from = cellCenter(state.tempAttacker?.obj?.pos);
+    const to = cellCenter(state.tempTarget?.obj?.pos);
+    if (!from || !to) return false;
+    const atkTheme = resolveHeroTheme(state.owner, state.tempAttacker);
+    if (!atkTheme) return false;
+    const kind = resolveProjectileKind(state, atkTheme);
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+    const proj = document.createElement('div');
+    proj.className = `brm3-proj brm3-proj-${kind} brm-strike-${HERO_STRIKES[atkTheme].css}`;
+    proj.setAttribute('aria-hidden', 'true');
+    proj.style.left = `${from.x}px`;
+    proj.style.top = `${from.y}px`;
+    document.body.appendChild(proj);
+    const done = () => proj.remove();
+    if (proj.animate) {
+      const anim = proj.animate([
+        { transform: `translate(-50%,-50%) rotate(${angle}deg) scale(.65)`, opacity: 0.25 },
+        { transform: `translate(calc(-50% + ${dx * 0.55}px), calc(-50% + ${dy * 0.55}px)) rotate(${angle}deg) scale(1.15)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${angle}deg) scale(${isHit ? 1.35 : 0.7})`, opacity: 0 }
+      ], { duration: kind === 'bullet' ? 280 : 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      anim.addEventListener('finish', done, { once: true });
+      anim.addEventListener('cancel', done, { once: true });
+    }
+    window.setTimeout(done, 520);
+    if (isHit && HERO_STRIKES[atkTheme]?.slash) {
+      window.setTimeout(() => spawnClawSlash(to, atkTheme), 110);
+    }
+    if (!isHit && state.defCardUsed) {
+      const defTheme = resolveHeroTheme(state.enemyOwner, state.tempTarget);
+      if (defTheme) window.setTimeout(() => spawnDefenseShield(to, defTheme), 100);
+    }
+    return true;
+  }
+  function combatHeroCue(state, stage) {
+    if (!allowed() || document.hidden || !state) return false;
+    if (stage !== 'ready' && stage !== 'impact' && stage !== 'defended') return false;
+    const isDefStage = stage === 'defended';
+    const actorOwner = isDefStage ? state.enemyOwner : state.owner;
+    const actorPiece = isDefStage ? state.tempTarget : state.tempAttacker;
+    const theme = resolveHeroTheme(actorOwner, actorPiece);
+    const spec = HERO_STRIKES[theme];
+    if (!spec) return false;
+    const nodeId = stage === 'ready' ? state.tempAttacker?.obj?.pos : state.tempTarget?.obj?.pos;
+    if (!Number.isInteger(nodeId)) return false;
+    const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+    const bounds = rect(cell);
+    if (!bounds) return false;
+    const unitName = String(actorPiece?.obj?.name || '').toLowerCase();
+    const fx = document.createElement('div');
+    const extraForm = theme === 'hyde' ? ' brm-strike-hyde' : '';
+    fx.className = `brm-strike-fx brm-strike-${spec.css} brm-strike-${stage}${extraForm}`;
+    fx.setAttribute('aria-hidden', 'true');
+    fx.dataset.hero = actorOwner?.id || theme;
+    fx.dataset.stage = stage;
+    if (actorOwner?.id === 'alice' && actorOwner.size === 'BIG') fx.classList.add('brm-strike-big');
+    fx.style.left = `${bounds.left + bounds.width / 2}px`;
+    fx.style.top = `${bounds.top + bounds.height / 2}px`;
+    const glyph = document.createElement('span');
+    glyph.className = 'brm-strike-glyph';
+    glyph.textContent = isDefStage
+      ? (spec.defLabel || '🛡')
+      : (unitName.includes('watson') ? '💥' : spec.label);
+    fx.appendChild(glyph);
+    document.body.appendChild(fx);
+    const done = () => fx.remove();
+    fx.addEventListener('animationend', e => { if (e.target === fx) done(); }, { once:true });
+    window.setTimeout(done, 1000);
+    return true;
+  }
+  function combatStart(state) {
+    // Ataque declarado: destaca somente o atacante, não antecipa o resultado.
+    pulse(state?.tempAttacker?.obj?.pos, 'windup');
+    combatHeroCue(state, 'ready');
+  }
+  function combatResult(state) {
+    if (!state) return;
+    const nodeId = state.tempTarget?.obj?.pos;
+    if (state.netDamage > 0) {
+      pulse(nodeId, 'hit', '⚔');
+      combatTrajectory(state, true);
+      combatHeroCue(state, 'impact');
+    } else if (state.defCardUsed) {
+      pulse(nodeId, 'block', '🛡');
+      combatTrajectory(state, false);
+      combatHeroCue(state, 'defended');
+    }
+    // Ataque de valor zero sem carta defensiva: nenhum bloqueio visual.
+  }
+  function power(state) {
+    if (!state) return;
+    pulse(state.tempAttacker?.obj?.pos, 'power');
+  }
+  function openHelp() {
+    // V49: toda a ajuda passa pelo mesmo tutorial completo; mantém a partida intacta.
+    if (window.BRMatchedTutorial?.open) { window.BRMatchedTutorial.open('combat'); return; }
+    const dialog = $('combat-help-modal');
+    if (!dialog) return;
+    priorFocus = document.activeElement;
+    dialog.classList.add('active');
+    dialog.querySelector('.btn-close-modal')?.focus();
+  }
+  function closeHelp() {
+    $('combat-help-modal')?.classList.remove('active');
+    priorFocus?.focus?.();
+  }
+  document.addEventListener('keydown', evt => {
+    if (evt.key === 'Escape' && $('combat-help-modal')?.classList.contains('active')) {
+      evt.stopPropagation();
+      closeHelp();
+    }
+  }, true);
+  // Efeitos específicos dos heróis: puramente visuais, não alteram regras.
+  // Cada efeito é disparado apenas pela confirmação do evento no motor.
+  const HERO_FX = Object.freeze({
+    alice:     { cls: 'brm-hero-alice',     icon: '✦',  description: 'Mudança de tamanho da Alice' },
+    arthur:    { cls: 'brm-hero-arthur',    icon: '⚔',  description: 'Habilidade de Rei Arthur' },
+    medusa:    { cls: 'brm-hero-medusa',    icon: '◉',  description: 'Habilidade da Medusa' },
+    sinbad:    { cls: 'brm-hero-sinbad',    icon: '≈',  description: 'Viagem de Sinbad' },
+    robinhood: { cls: 'brm-hero-robinhood', icon: '🏹', description: 'Habilidade de Robin Hood' },
+    bigfoot:   { cls: 'brm-hero-bigfoot',   icon: '🐾', description: 'Habilidade do Pé Grande' },
+    sherlock:  { cls: 'brm-hero-sherlock',  icon: '🔎', description: 'Dedução de Sherlock Holmes' },
+    dracula:   { cls: 'brm-hero-dracula',   icon: '🦇', description: 'Poder Sombrio de Drácula' },
+    invisible: { cls: 'brm-hero-invisible', icon: '🌫️', description: 'Névoa do Homem Invisível' },
+    jekyll:    { cls: 'brm-hero-jekyll',    icon: '⚗️', description: 'Alquimia de Jekyll & Hyde' }
+  });
+  function heroAbility(hero, nodeId, abilityKind = '') {
+    if (!allowed() || !Number.isInteger(nodeId)) return false;
+    const style = HERO_FX[hero];
+    if (!style) return false;
+    const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+    if (!cell) return false;
+    const r = rect(cell);
+    if (!r) return false;
+    const marker = document.createElement('div');
+    marker.className = 'brm-hero-fx ' + style.cls;
+    marker.setAttribute('aria-hidden', 'true');
+    // Mantém o tipo conhecido da habilidade para um efeito visual específico.
+    marker.dataset.ability = abilityKind;
+    marker.style.left = (r.left + r.width / 2) + 'px';
+    marker.style.top = (r.top + r.height / 2) + 'px';
+    const symbol = document.createElement('span');
+    symbol.className = 'brm-hero-fx-symbol';
+    symbol.textContent = style.icon;
+    marker.appendChild(symbol);
+    document.body.appendChild(marker);
+    const cleanup = () => marker.remove();
+    marker.addEventListener('animationend', cleanup, { once: true });
+    window.setTimeout(cleanup, 1050);
+    return true;
+  }
+
+  function turnChange(playerNum, modeLabel = 'TURNO') {
+    if (!allowed() || !playerNum) return false;
+    const key = `${modeLabel}:${playerNum}`;
+    if (lastTurnKey === key) return false;
+    lastTurnKey = key;
+    effectPulseElement(document.getElementById(`hero-side-p${playerNum}`), 'brm-turn-flash', 950);
+    toast(modeLabel === 'PREPARAÇÃO' ? `Preparação · Jogador ${playerNum}` : `Vez do Jogador ${playerNum}`, 'brm-toast-turn');
+    return true;
+  }
+  function choicePrompt(text = 'Escolha obrigatória', nodeIds = []) {
+    if (!allowed()) return false;
+    const promptKey = String(text).replace(/\s+/g,' ').trim();
+    const now = Date.now();
+    if (promptKey !== lastChoiceKey || now - lastChoiceAt > 2800) { toast(promptKey.slice(0,120), 'brm-toast-choice', 1650); lastChoiceKey = promptKey; lastChoiceAt = now; }
+    (Array.isArray(nodeIds) ? nodeIds : []).forEach(id => {
+      const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${id}"]`);
+      if (cell) effectPulseElement(cell, 'brm-choice-outline', 1200);
+    });
+    return true;
+  }
+  function cancel(nodeId, text = 'Efeito cancelado') {
+    if (Number.isInteger(nodeId)) {
+      pulse(nodeId, 'block', '✖');
+      const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+      if (cell) effectPulseElement(cell, 'brm-cancel-flash', 960);
+    }
+    toast(text, 'brm-toast-cancel', 1600);
+    return true;
+  }
+  function heal(nodeId, amount = 0) {
+    if (!Number.isInteger(nodeId) || !Number.isFinite(amount) || amount <= 0) return false;
+    pulse(nodeId, 'power', `+${amount}`);
+    const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+    if (cell) effectPulseElement(cell, 'brm-heal-flash', 980);
+    toast(amount ? `Cura +${amount}` : 'Cura aplicada', 'brm-toast-heal', 1350);
+    return true;
+  }
+  function forcedDiscard(fighter, p1, p2) {
+    if (!fighter || !allowed()) return false;
+    const slot = playerSlot(fighter, p1, p2);
+    if (!slot || !handVisibleFor(fighter, p1, p2)) return false;
+    // sincroniza contagem para não repetir o voo quando atualizar a HUD
+    if (previousMatch?.[0] === p1 && previousMatch?.[1] === p2 && discardCounts) discardCounts[slot-1] = fighter.discard.length;
+    fly('cards-hand-rack', `visual-discard-slot-p${slot}`, fighter.cardBack, 'brm-card-discard');
+    toast(`Descarte obrigatório: ${fighter.name}`, 'brm-toast-choice', 1200);
+    return true;
+  }
+  function exhaust(slot, nodeIds = []) {
+    if (!allowed()) return false;
+    const deck = document.getElementById(`visual-draw-pile-p${slot}`) || document.getElementById(`online-deck-p${slot}`);
+    effectPulseElement(deck, 'brm-exhaust-flash', 1050);
+    (Array.isArray(nodeIds) ? nodeIds : []).forEach(id => {
+      const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${id}"]`);
+      if (cell) effectPulseElement(cell, 'brm-exhaust-flash', 1050);
+    });
+    toast('Exaustão do baralho', 'brm-toast-exhaust', 1700);
+    return true;
+  }
+  function combatValue(nodeId, before, after) {
+    showValueTag(nodeId, before, after);
+    return true;
+  }
+  function reinforce(nodeId, amount = 0) {
+    pulse(nodeId, 'power', amount ? `+${amount}` : '+');
+    return true;
+  }
+  function simultaneousKO(nodeIds = []) {
+    if (!allowed()) return false;
+    (Array.isArray(nodeIds) ? nodeIds : []).forEach(id => {
+      const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${id}"]`);
+      if (cell) effectPulseElement(cell, 'brm-ko-flash', 1200);
+      pulse(id, 'hit', '☠');
+    });
+    toast('Eliminação simultânea', 'brm-toast-ko', 1650);
+    return true;
+  }
+  function cellCenter(nodeId) {
+    if (!Number.isInteger(nodeId) || nodeId < 0) return null;
+    const cell = document.querySelector(`#board-nodes-container .board-cell[data-id="${nodeId}"]`);
+    const b = rect(cell);
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, cell } : null;
+  }
+  // Beta 3.0 — Efeitos exclusivos dos novos heróis e mapas (puramente visuais).
+  function bloodDrain(fromNodeId, toNodeId) {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId), to = cellCenter(toNodeId);
+    if (!from || !to) return false;
+    const dx = to.x - from.x, dy = to.y - from.y;
+    for (let i = 0; i < 4; i++) {
+      const orb = document.createElement('div');
+      orb.className = 'brm3-fx-blood-orb';
+      orb.setAttribute('aria-hidden', 'true');
+      orb.style.left = `${from.x}px`;
+      orb.style.top = `${from.y}px`;
+      document.body.appendChild(orb);
+      const spread = (i - 1.5) * 14;
+      const done = () => orb.remove();
+      if (orb.animate) {
+        const anim = orb.animate([
+          { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${dx * 0.45 + spread}px), calc(-50% + ${dy * 0.45 - 16}px)) scale(1.15)`, opacity: 0.95, offset: 0.45 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.65)`, opacity: 0 }
+        ], { duration: 540 + i * 70, delay: i * 45, easing: 'ease-in-out' });
+        anim.addEventListener('finish', done, { once: true });
+        anim.addEventListener('cancel', done, { once: true });
+      }
+      window.setTimeout(done, 950);
+    }
+    effectPulseElement(to.cell, 'brm3-cell-blood', 850);
+    return true;
+  }
+  function fogDrift(fromNodeId, toNodeId) {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId), to = cellCenter(toNodeId);
+    if (!from || !to) return false;
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const cloud = document.createElement('div');
+    cloud.className = 'brm3-fx-fog-drift';
+    cloud.setAttribute('aria-hidden', 'true');
+    cloud.style.left = `${from.x}px`;
+    cloud.style.top = `${from.y}px`;
+    document.body.appendChild(cloud);
+    const done = () => cloud.remove();
+    if (cloud.animate) {
+      const anim = cloud.animate([
+        { transform: 'translate(-50%,-50%) scale(.85)', opacity: 0.78 },
+        { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 10}px)) scale(1.22)`, opacity: 0.62, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.05)`, opacity: 0 }
+      ], { duration: 640, easing: 'ease-out' });
+      anim.addEventListener('finish', done, { once: true });
+      anim.addEventListener('cancel', done, { once: true });
+    }
+    window.setTimeout(done, 800);
+    effectPulseElement(to.cell, 'brm3-cell-fog-arrive', 900);
+    return true;
+  }
+  function vanishFX(nodeId, appearing = false) {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (!c) return false;
+    const ring = document.createElement('div');
+    ring.className = `brm3-fx-vanish ${appearing ? 'appearing' : 'vanishing'}`;
+    ring.setAttribute('aria-hidden', 'true');
+    ring.style.left = `${c.x}px`;
+    ring.style.top = `${c.y}px`;
+    document.body.appendChild(ring);
+    const done = () => ring.remove();
+    ring.addEventListener('animationend', done, { once: true });
+    window.setTimeout(done, 950);
+    toast(appearing ? '🌫️ Homem Invisível reapareceu!' : '🌫️ Homem Invisível desapareceu na bruma!', 'brm-toast-choice', 1450);
+    return true;
+  }
+  function transformFX(nodeId, form = 'JEKYLL') {
+    if (!allowed() || document.hidden) return false;
+    const isHyde = form === 'HYDE';
+    const c = cellCenter(nodeId);
+    if (c) {
+      const burst = document.createElement('div');
+      burst.className = `brm3-fx-transform ${isHyde ? 'to-hyde' : 'to-jekyll'}`;
+      burst.setAttribute('aria-hidden', 'true');
+      burst.style.left = `${c.x}px`;
+      burst.style.top = `${c.y}px`;
+      burst.innerHTML = `<span>${isHyde ? '☣' : '⚗'}</span>`;
+      document.body.appendChild(burst);
+      const done = () => burst.remove();
+      burst.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1050);
+      effectPulseElement(c.cell, isHyde ? 'brm3-cell-hyde' : 'brm3-cell-jekyll', 960);
+    }
+    toast(isHyde ? '🧪 Transformação: SR. HYDE!' : '⚗️ Transformação: DR. JEKYLL', isHyde ? 'brm-toast-cancel' : 'brm-toast-heal', 1500);
+    return true;
+  }
+  function deduceFX(nodeId, label = 'ELEMENTAR!', kind = 'gold') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (c) {
+      const lens = document.createElement('div');
+      lens.className = `brm3-fx-deduce brm3-fx-deduce-${kind}`;
+      lens.setAttribute('aria-hidden', 'true');
+      lens.style.left = `${c.x}px`;
+      lens.style.top = `${c.y}px`;
+      lens.innerHTML = `<span class="brm3-deduce-icon">🔎</span><span class="brm3-deduce-tag">${String(label)}</span>`;
+      document.body.appendChild(lens);
+      const done = () => lens.remove();
+      lens.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1200);
+    }
+    toast(`🔎 ${label}`, 'brm-toast-turn', 1500);
+    return true;
+  }
+  function secretPassage(fromNodeId, toNodeId) {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId), to = cellCenter(toNodeId);
+    if (!from || !to) return false;
+    [from, to].forEach(pt => {
+      const portal = document.createElement('div');
+      portal.className = 'brm3-fx-portal';
+      portal.setAttribute('aria-hidden', 'true');
+      portal.style.left = `${pt.x}px`;
+      portal.style.top = `${pt.y}px`;
+      document.body.appendChild(portal);
+      const done = () => portal.remove();
+      portal.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 950);
+    });
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'brm3-fx-portal-beam');
+    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+    line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+    svg.appendChild(line);
+    document.body.appendChild(svg);
+    window.setTimeout(() => svg.remove(), 820);
+    toast('🚪 Passagem Secreta atravessada!', 'brm-toast-turn', 1200);
+    return true;
+  }
+  function areaBurst(nodeId, kind = 'toxic') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (!c) return false;
+    const wave = document.createElement('div');
+    wave.className = `brm3-fx-area brm3-fx-area-${kind}`;
+    wave.setAttribute('aria-hidden', 'true');
+    wave.style.left = `${c.x}px`;
+    wave.style.top = `${c.y}px`;
+    document.body.appendChild(wave);
+    const done = () => wave.remove();
+    wave.addEventListener('animationend', done, { once: true });
+    window.setTimeout(done, 980);
+    return true;
+  }
+  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst };
+})();

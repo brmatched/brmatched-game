@@ -1,0 +1,28 @@
+/* BRMATCHED V96.7 — animações opcionais, CSS sem imagens adicionais */
+.brm-v967-overlay{position:fixed;z-index:3900;left:50%;top:43%;transform:translate(-50%,-50%);pointer-events:none;
+  text-align:center;max-width:90vw;padding:12px 28px;border:1px solid rgba(255,215,115,.35);border-radius:20px;
+  background:radial-gradient(ellipse at center,rgba(40,51,80,.94),rgba(9,14,25,.84));color:#ffdf87;
+  font:bold clamp(34px,7vw,88px)/1.15 system-ui,sans-serif;letter-spacing:.055em;text-shadow:0 0 18px #000,0 0 24px rgba(251,191,36,.65);
+  box-shadow:0 0 38px rgba(229,173,57,.19);animation:brmV967Count .86s both ease-out;}
+.brm-v967-ending-victory{background:radial-gradient(ellipse,rgba(83,67,18,.85),rgba(10,16,28,.88));color:#ffe496}
+.brm-v967-ending-defeat{color:#e2e8f0}.brm-v967-ending-draw{color:#afddff}
+@keyframes brmV967Count{0%{opacity:0;transform:translate(-50%,-50%) scale(.56)}24%,71%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.18)}}
+.brm-v967-hero-reveal{animation:brmV967Reveal .80s ease-out 1 both}
+@keyframes brmV967Reveal{0%{filter:brightness(1.8) contrast(1.2);transform:scale(.92);opacity:.5}42%{filter:brightness(1.35);transform:scale(1.035);opacity:1}100%{filter:none;transform:scale(1);opacity:1}}
+.brm-v967-map-swap{animation:brmV967Map .76s ease-out 1}
+.brm-v967-map-label{animation:brmV967Label .76s ease-out 1}
+@keyframes brmV967Map{0%{opacity:.30;filter:brightness(1.7)}65%{opacity:1;filter:brightness(1.25)}100%{opacity:1;filter:none}}
+@keyframes brmV967Label{0%{opacity:.25;transform:translateY(-7px)}60%{opacity:1;transform:translateY(1px)}100%{transform:none}}
+.brm-v967-hero-arrival{animation:brmV967Arrival .93s ease-out 1}
+@keyframes brmV967Arrival{0%{filter:brightness(2.1) drop-shadow(0 0 18px #f5d47b);opacity:.5}55%{filter:brightness(1.5) drop-shadow(0 0 12px #f5d47b);opacity:1}100%{filter:none;opacity:1}}
+.brm-v967-result-victory{animation:brmV967Win 1.8s ease-in-out 1}
+.brm-v967-result-defeat,.brm-v967-result-draw{animation:brmV967Map 1.35s ease-in-out 1}
+@keyframes brmV967Win{0%,100%{filter:none}36%{filter:brightness(1.2) drop-shadow(0 0 30px rgba(251,191,36,.48))}}
+.brm-v967-connection-alert{animation:brmV967Alert 1.35s ease-in-out 1}
+.brm-v967-connection-restored{animation:brmV967Restored .70s ease-out 1}
+@keyframes brmV967Alert{0%,100%{box-shadow:none}45%{box-shadow:0 0 0 4px rgba(239,68,68,.18),0 0 16px rgba(239,68,68,.5)}}
+@keyframes brmV967Restored{0%,100%{box-shadow:none}45%{box-shadow:0 0 0 4px rgba(74,222,128,.19),0 0 15px rgba(74,222,128,.5)}}
+@media (prefers-reduced-motion:reduce){.brm-v967-overlay{display:none!important}.brm-v967-hero-reveal,.brm-v967-map-swap,.brm-v967-map-label,.brm-v967-hero-arrival,.brm-v967-result-victory,.brm-v967-result-defeat,.brm-v967-result-draw,.brm-v967-connection-alert,.brm-v967-connection-restored{animation:none!important}}
+body.graphics-no-motion .brm-v967-overlay,body.graphics-low .brm-v967-overlay{display:none!important}
+body.graphics-no-motion .brm-v967-hero-reveal,body.graphics-no-motion .brm-v967-map-swap,body.graphics-no-motion .brm-v967-map-label,body.graphics-no-motion .brm-v967-hero-arrival,body.graphics-no-motion .brm-v967-result-victory,body.graphics-no-motion .brm-v967-connection-alert,
+body.graphics-low .brm-v967-hero-reveal,body.graphics-low .brm-v967-map-swap,body.graphics-low .brm-v967-map-label,body.graphics-low .brm-v967-hero-arrival,body.graphics-low .brm-v967-result-victory,body.graphics-low .brm-v967-connection-alert{animation:none!important}

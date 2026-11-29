@@ -1,0 +1,13 @@
+"use strict";
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const code=fs.readFileSync(path.join(__dirname,'../engine.js'),'utf8');
+const part=code.slice(code.indexOf('function brmAiAttackResourcePenalty('),code.indexOf('function runAiTurn()'));
+assert(part.includes('function brmAiChooseArthurBoost'));
+const ctx={};vm.createContext(ctx);vm.runInContext(part,ctx);
+const owner={hand:[{type:'VERSATIL',val:4}],hp:3,maxHp:10};
+assert(ctx.brmAiAttackResourcePenalty(owner.hand[0],owner,{obj:{hp:5},isHero:true},4,'hard')>0,'protege ultima defesa');
+assert.strictEqual(ctx.brmAiAttackResourcePenalty(owner.hand[0],owner,{obj:{hp:3},isHero:true},4,'hard'),0,'prioriza vitoria');
+const hand=[{type:'ATAQUE',val:5},{type:'DEFESA',boost:3},{type:'ATAQUE',boost:2}];
+assert.strictEqual(ctx.brmAiChooseArthurBoost(hand,0,{obj:{hp:4},isHero:true},5,'hard'),-1,'nao reforca golpe letal');
+assert.strictEqual(ctx.brmAiChooseArthurBoost([{type:'ATAQUE',val:2},{type:'DEFESA',boost:4}],0,{obj:{hp:6},isHero:true},2,'hard'),-1,'preserva unica defesa');
+console.log('V97.4: recursos, defesa e reforço de Arthur OK');

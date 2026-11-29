@@ -1,0 +1,415 @@
+/* BRMATCHED Beta 3.0 (Becos e Brumas) — Efeitos visuais dos novos heróis e mapas.
+   Puramente decorativos; respeitam graphics-low, graphics-no-motion e prefers-reduced-motion. */
+
+/* === GOLPES EXCLUSIVOS DOS HERÓIS === */
+.brm-strike-sherlock  { --strike-color: #f6c453; }
+.brm-strike-dracula   { --strike-color: #ef233c; }
+.brm-strike-invisible { --strike-color: #9be7ff; }
+.brm-strike-jekyll    { --strike-color: #38d9a9; }
+.brm-strike-hyde      { --strike-color: #84ff3b; }
+.brm-strike-robinhood { --strike-color: #52d681; }
+.brm-strike-bigfoot   { --strike-color: #c89f65; }
+
+.brm-strike-impact.brm-strike-sherlock::before {
+  border-style: double; border-width: 5px;
+  box-shadow: 0 0 24px #f6c453, inset 0 0 14px rgba(246,196,83,.75);
+}
+.brm-strike-impact.brm-strike-dracula::before {
+  border-radius: 34% 66% 62% 38% / 44% 38% 62% 56%;
+  box-shadow: 0 0 28px #ef233c, inset 0 0 18px rgba(153,27,27,.85);
+}
+.brm-strike-impact.brm-strike-invisible::before {
+  border-style: dashed; opacity: .75;
+  box-shadow: 0 0 26px rgba(155,231,255,.85), inset 0 0 16px rgba(224,242,254,.55);
+}
+.brm-strike-impact.brm-strike-hyde {
+  width: 132px; height: 132px;
+  filter: drop-shadow(0 0 18px #84ff3b) drop-shadow(0 0 10px #a855f7);
+}
+.brm-strike-impact.brm-strike-hyde::before {
+  border-width: 5px; border-color: #84ff3b;
+  box-shadow: 0 0 26px #84ff3b, inset 0 0 18px rgba(168,85,247,.7);
+}
+.brm-strike-impact.brm-strike-robinhood::before {
+  border-style: dashed; border-width: 4px;
+  box-shadow: 0 0 24px #52d681, inset 0 0 14px rgba(34,197,94,.65);
+}
+.brm-strike-impact.brm-strike-robinhood::after {
+  border-style: solid; transform: scale(.52);
+  box-shadow: 0 0 18px #86efac;
+}
+.brm-strike-impact.brm-strike-bigfoot {
+  width: 134px; height: 134px;
+  filter: drop-shadow(0 0 18px #c89f65) drop-shadow(0 0 10px #b45309);
+}
+.brm-strike-impact.brm-strike-bigfoot::before {
+  border-width: 6px; border-style: solid;
+  box-shadow: 0 0 28px #d97706, inset 0 0 16px rgba(120,53,15,.8);
+}
+
+/* === TRAJETÓRIAS / PROJÉTEIS DE ATAQUE (TODOS OS 10 HERÓIS + AJUDANTES) === */
+.brm3-proj {
+  position: fixed; z-index: 3290; pointer-events: none;
+  width: 54px; height: 10px; border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, var(--strike-color, #facc15) 60%, #ffffff 100%);
+  box-shadow: 0 0 16px var(--strike-color, #facc15);
+}
+.brm3-proj-arrow {
+  width: 64px; height: 6px;
+  background: linear-gradient(90deg, transparent 0%, var(--strike-color, #52d681) 55%, #ecfdf5 100%);
+}
+.brm3-proj-arrow::after {
+  content: ''; position: absolute; right: -4px; top: 50%; transform: translateY(-50%);
+  border-left: 14px solid #ecfdf5; border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+  filter: drop-shadow(0 0 6px var(--strike-color, #52d681));
+}
+.brm3-proj-bullet {
+  width: 44px; height: 7px;
+  background: linear-gradient(90deg, transparent 0%, #f59e0b 45%, #fef08a 82%, #ffffff 100%);
+  box-shadow: 0 0 18px #facc15, 0 0 28px rgba(251,191,36,.85);
+}
+.brm3-proj-deduce {
+  width: 58px; height: 5px;
+  background: linear-gradient(90deg, transparent 0%, #f6c453 45%, #fef9c3 100%);
+  box-shadow: 0 0 16px #f6c453;
+}
+.brm3-proj-crimson {
+  width: 60px; height: 12px;
+  background: linear-gradient(90deg, transparent 0%, #991b1b 30%, #ef233c 75%, #fecdd3 100%);
+  box-shadow: 0 0 20px #ef233c;
+}
+.brm3-proj-mist {
+  width: 68px; height: 16px; filter: blur(1px);
+  background: linear-gradient(90deg, transparent 0%, rgba(125,211,252,.55) 45%, rgba(224,242,254,.95) 100%);
+  box-shadow: 0 0 20px rgba(125,211,252,.85);
+}
+.brm3-proj-flask {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ccfbf1, #14b8a6 58%, #0f766e);
+  box-shadow: 0 0 18px #2dd4bf, 0 0 26px rgba(45,212,191,.65);
+}
+.brm3-proj-hyde {
+  width: 52px; height: 18px;
+  background: linear-gradient(90deg, transparent 0%, #9333ea 35%, #84ff3b 82%, #ecfccb 100%);
+  box-shadow: 0 0 22px #84ff3b, 0 0 18px #a855f7;
+}
+.brm3-proj-wild {
+  width: 56px; height: 16px;
+  background: linear-gradient(90deg, transparent 0%, #92400e 35%, #f59e0b 80%, #fef3c7 100%);
+  box-shadow: 0 0 18px #d97706;
+}
+.brm3-proj-magic {
+  width: 50px; height: 12px;
+  background: linear-gradient(90deg, transparent 0%, #a855f7 45%, #f0abfc 85%, #ffffff 100%);
+  box-shadow: 0 0 20px #c084fc;
+}
+.brm3-proj-wave {
+  width: 60px; height: 14px;
+  background: linear-gradient(90deg, transparent 0%, #0284c7 45%, #67e8f9 85%, #ecfeff 100%);
+  box-shadow: 0 0 18px #38bdf8;
+}
+
+/* === MARCAS DE GARRA / RASGO NO IMPACTO (DRÁCULA, SR. HYDE, PÉ GRANDE) === */
+.brm3-claw-slash {
+  position: fixed; z-index: 3330; pointer-events: none;
+  width: 108px; height: 108px;
+  display: flex; align-items: center; justify-content: center; gap: 11px;
+  animation: brm3ClawCut 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.brm3-claw-slash span {
+  display: block; width: 6px; height: 86px; border-radius: 999px;
+  background: linear-gradient(180deg, transparent 0%, #ffffff 45%, transparent 100%);
+  box-shadow: 0 0 14px var(--claw-color, #ef233c);
+}
+.brm3-claw-slash span:nth-child(2) { height: 102px; }
+.brm3-claw-dracula { --claw-color: #ef233c; }
+.brm3-claw-dracula span { background: linear-gradient(180deg, transparent 0%, #ef233c 35%, #fecdd3 55%, #991b1b 78%, transparent 100%); }
+.brm3-claw-hyde { --claw-color: #84ff3b; }
+.brm3-claw-hyde span { background: linear-gradient(180deg, transparent 0%, #a855f7 25%, #84ff3b 55%, #ecfccb 72%, transparent 100%); }
+.brm3-claw-bigfoot { --claw-color: #f59e0b; }
+.brm3-claw-bigfoot span { background: linear-gradient(180deg, transparent 0%, #b45309 30%, #fbbf24 55%, #fef3c7 72%, transparent 100%); }
+@keyframes brm3ClawCut {
+  0%   { opacity: 0; transform: translate(-50%,-50%) rotate(-32deg) scaleY(0.15) scaleX(0.8); }
+  25%  { opacity: 1; transform: translate(-50%,-50%) rotate(-32deg) scaleY(1.12) scaleX(1.05); }
+  70%  { opacity: 0.9; transform: translate(-50%,-50%) rotate(-32deg) scaleY(1.0) scaleX(1.0); }
+  100% { opacity: 0; transform: translate(-50%,-50%) rotate(-32deg) scaleY(1.22) scaleX(1.18); }
+}
+
+/* === ESCUDOS VISUAIS DE DEFESA TEMÁTICOS POR HERÓI (TODOS OS 10) === */
+.brm3-defense-shield {
+  --def-color: #38bdf8;
+  position: fixed; z-index: 3320; pointer-events: none;
+  width: 118px; height: 118px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 4px solid var(--def-color);
+  background: radial-gradient(circle, rgba(255,255,255,.16) 0%, transparent 66%);
+  box-shadow: 0 0 26px var(--def-color), inset 0 0 18px var(--def-color);
+  animation: brm3DefenseBlock 0.78s ease-out both;
+}
+.brm3-defense-shield::before {
+  content: ''; position: absolute; inset: 9px; border-radius: 50%;
+  border: 2px dashed var(--def-color); opacity: 0.85;
+}
+.brm3-def-glyph {
+  font-size: 38px; line-height: 1;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,.85)) drop-shadow(0 0 10px var(--def-color));
+}
+.brm3-def-arthur    { --def-color: #facc15; }
+.brm3-def-medusa    { --def-color: #84cc16; }
+.brm3-def-alice     { --def-color: #e879f9; }
+.brm3-def-sinbad    { --def-color: #38bdf8; }
+.brm3-def-robinhood { --def-color: #4ade80; }
+.brm3-def-bigfoot   { --def-color: #d97706; }
+.brm3-def-sherlock  { --def-color: #f6c453; }
+.brm3-def-dracula   { --def-color: #ef233c; }
+.brm3-def-invisible { --def-color: #9be7ff; }
+.brm3-def-jekyll    { --def-color: #2dd4bf; }
+.brm3-def-hyde      { --def-color: #a855f7; }
+@keyframes brm3DefenseBlock {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(0.45) rotate(-14deg); }
+  26%  { opacity: 1; transform: translate(-50%,-50%) scale(1.08) rotate(0deg); }
+  72%  { opacity: 0.92; transform: translate(-50%,-50%) scale(1.0) rotate(6deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.36) rotate(14deg); }
+}
+
+/* === HABILIDADES DOS NOVOS HERÓIS (.brm-hero-fx) === */
+.brm-hero-sherlock  { --hero-fx-color: #f6c453; color: #f6c453; }
+.brm-hero-dracula   { --hero-fx-color: #ef233c; color: #ef233c; }
+.brm-hero-invisible { --hero-fx-color: #9be7ff; color: #9be7ff; }
+.brm-hero-jekyll    { --hero-fx-color: #5eead4; color: #5eead4; }
+.brm-hero-robinhood { --hero-fx-color: #52d681; color: #52d681; }
+.brm-hero-bigfoot   { --hero-fx-color: #c89f65; color: #c89f65; }
+
+/* === DRÁCULA: DRENAGEM DE SANGUE (ORBES CARMESIM) === */
+.brm3-fx-blood-orb {
+  position: fixed; z-index: 3300; pointer-events: none;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff9aa2, #dc2626 55%, #7f1d1d);
+  box-shadow: 0 0 14px rgba(239,35,60,.95), 0 0 24px rgba(220,38,38,.55);
+}
+.brm3-cell-blood {
+  box-shadow: 0 0 0 4px rgba(239,35,60,.65), 0 0 24px rgba(220,38,38,.85) !important;
+}
+
+/* === HOMEM INVISÍVEL: RASTRO DE NÉVOA & DESAPARECER === */
+.brm3-fx-fog-drift {
+  position: fixed; z-index: 3250; pointer-events: none;
+  width: 78px; height: 78px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(226,241,255,.78) 0%, rgba(148,210,235,.42) 48%, rgba(148,210,235,0) 76%);
+  filter: blur(2px) drop-shadow(0 0 14px rgba(155,231,255,.65));
+}
+.brm3-cell-fog-arrive {
+  box-shadow: 0 0 0 4px rgba(155,231,255,.55), 0 0 24px rgba(186,230,253,.8) !important;
+}
+.brm3-fx-vanish {
+  position: fixed; z-index: 3320; pointer-events: none;
+  width: 96px; height: 96px; border-radius: 50%;
+  border: 3px solid rgba(186,230,253,.9);
+  background: radial-gradient(circle, rgba(224,242,254,.55), rgba(56,189,248,.14) 55%, transparent 75%);
+  box-shadow: 0 0 24px rgba(125,211,252,.75);
+}
+.brm3-fx-vanish.vanishing { animation: brm3VanishOut .85s ease-out both; }
+.brm3-fx-vanish.appearing { animation: brm3VanishIn .85s ease-out both; }
+@keyframes brm3VanishOut {
+  0%   { opacity: .95; transform: translate(-50%,-50%) scale(.55); filter: blur(0px); }
+  55%  { opacity: .65; transform: translate(-50%,-50%) scale(1.35); filter: blur(2px); }
+  100% { opacity: 0;   transform: translate(-50%,-50%) scale(1.9); filter: blur(6px); }
+}
+@keyframes brm3VanishIn {
+  0%   { opacity: 0;   transform: translate(-50%,-50%) scale(1.85); filter: blur(6px); }
+  45%  { opacity: .9;  transform: translate(-50%,-50%) scale(1.0); filter: blur(1px); }
+  100% { opacity: 0;   transform: translate(-50%,-50%) scale(.5); filter: blur(0px); }
+}
+
+/* === DR. JEKYLL & SR. HYDE: TRANSFORMAÇÃO ALQUÍMICA === */
+.brm3-fx-transform {
+  position: fixed; z-index: 3350; pointer-events: none;
+  width: 118px; height: 118px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 46px; font-weight: 900;
+  animation: brm3TransformBurst .95s ease-out both;
+}
+.brm3-fx-transform.to-hyde {
+  color: #b7ff63;
+  background: radial-gradient(circle, rgba(132,255,59,.45) 0%, rgba(147,51,234,.42) 55%, transparent 75%);
+  border: 3px solid #84ff3b;
+  box-shadow: 0 0 28px rgba(132,255,59,.85), inset 0 0 20px rgba(168,85,247,.8);
+  text-shadow: 0 0 14px #84ff3b, 0 2px 6px #000;
+}
+.brm3-fx-transform.to-jekyll {
+  color: #a7f3d0;
+  background: radial-gradient(circle, rgba(94,234,212,.4) 0%, rgba(56,189,248,.3) 55%, transparent 75%);
+  border: 3px solid #5eead4;
+  box-shadow: 0 0 24px rgba(94,234,212,.75), inset 0 0 16px rgba(56,189,248,.55);
+  text-shadow: 0 0 12px #5eead4, 0 2px 6px #000;
+}
+.brm3-cell-hyde   { box-shadow: 0 0 0 4px rgba(132,255,59,.75), 0 0 26px rgba(147,51,234,.75) !important; }
+.brm3-cell-jekyll { box-shadow: 0 0 0 4px rgba(94,234,212,.7), 0 0 22px rgba(56,189,248,.65) !important; }
+@keyframes brm3TransformBurst {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.35) rotate(-30deg); }
+  28%  { opacity: 1; transform: translate(-50%,-50%) scale(1.12) rotate(8deg); }
+  70%  { opacity: .92; transform: translate(-50%,-50%) scale(1.0) rotate(14deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.55) rotate(32deg); }
+}
+
+/* === SHERLOCK HOLMES: DEDUÇÃO / ELEMENTAR / DISFARCE === */
+.brm3-fx-deduce {
+  position: fixed; z-index: 3360; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  animation: brm3DeducePop 1.15s ease-out both;
+}
+.brm3-deduce-icon {
+  width: 68px; height: 68px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 34px;
+  background: radial-gradient(circle, rgba(254,240,138,.45), rgba(217,119,6,.18) 65%, transparent);
+  border: 3px solid #f6c453;
+  box-shadow: 0 0 22px rgba(246,196,83,.85), inset 0 0 12px rgba(254,240,138,.55);
+}
+.brm3-fx-deduce-cyan .brm3-deduce-icon {
+  border-color: #38bdf8;
+  background: radial-gradient(circle, rgba(186,230,253,.45), rgba(2,132,199,.18) 65%, transparent);
+  box-shadow: 0 0 22px rgba(56,189,248,.85);
+}
+.brm3-deduce-tag {
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(15,23,42,.94); border: 1px solid #f6c453;
+  color: #fef08a; font: 900 12px/1.2 system-ui,sans-serif; letter-spacing: .08em;
+  text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,.55);
+}
+.brm3-fx-deduce-cyan .brm3-deduce-tag { border-color: #38bdf8; color: #bae6fd; }
+@keyframes brm3DeducePop {
+  0%   { opacity: 0; transform: translate(-50%,-35%) scale(.55); }
+  22%  { opacity: 1; transform: translate(-50%,-62%) scale(1.08); }
+  75%  { opacity: 1; transform: translate(-50%,-72%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%,-95%) scale(.96); }
+}
+
+/* === ONDA EM ÁREA (MALDADE PURA / PRESA FÁCIL / SONHO DE VINGANÇA) === */
+.brm3-fx-area {
+  position: fixed; z-index: 3260; pointer-events: none;
+  width: 170px; height: 170px; border-radius: 50%;
+  animation: brm3AreaWave .92s ease-out both;
+}
+.brm3-fx-area-toxic {
+  border: 4px solid #84ff3b;
+  background: radial-gradient(circle, rgba(132,255,59,.28), rgba(147,51,234,.22) 60%, transparent 78%);
+  box-shadow: 0 0 28px rgba(132,255,59,.75);
+}
+.brm3-fx-area-crimson {
+  border: 4px solid #ef233c;
+  background: radial-gradient(circle, rgba(239,35,60,.3), rgba(127,29,29,.2) 60%, transparent 78%);
+  box-shadow: 0 0 28px rgba(239,35,60,.8);
+}
+.brm3-fx-area-spectral {
+  border: 4px solid #7dd3fc;
+  background: radial-gradient(circle, rgba(186,230,253,.32), rgba(56,189,248,.16) 60%, transparent 78%);
+  box-shadow: 0 0 26px rgba(125,211,252,.78);
+}
+@keyframes brm3AreaWave {
+  0%   { opacity: .92; transform: translate(-50%,-50%) scale(.28); }
+  65%  { opacity: .72; transform: translate(-50%,-50%) scale(1.18); }
+  100% { opacity: 0;   transform: translate(-50%,-50%) scale(1.55); }
+}
+
+/* === MANSÃO BASKERVILLE: PASSAGENS SECRETAS === */
+.brm3-fx-portal {
+  position: fixed; z-index: 3280; pointer-events: none;
+  width: 74px; height: 74px; border-radius: 50%;
+  border: 3px dashed #fbbf24;
+  background: radial-gradient(circle, rgba(251,191,36,.38), rgba(168,85,247,.32) 58%, transparent 76%);
+  box-shadow: 0 0 24px rgba(251,191,36,.85), inset 0 0 14px rgba(168,85,247,.7);
+  animation: brm3PortalSpin .9s ease-out both;
+}
+@keyframes brm3PortalSpin {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.4) rotate(0deg); }
+  30%  { opacity: 1; transform: translate(-50%,-50%) scale(1.1) rotate(90deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.45) rotate(220deg); }
+}
+.brm3-fx-portal-beam {
+  position: fixed; inset: 0; z-index: 3270; pointer-events: none;
+}
+.brm3-fx-portal-beam line {
+  stroke: #fbbf24; stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 12 8;
+  filter: drop-shadow(0 0 8px rgba(251,191,36,.9)) drop-shadow(0 0 14px rgba(168,85,247,.75));
+  animation: brm3PortalBeam .8s ease-out both;
+}
+@keyframes brm3PortalBeam {
+  0%   { opacity: 0; stroke-dashoffset: 40; }
+  25%  { opacity: .95; }
+  100% { opacity: 0; stroke-dashoffset: -40; }
+}
+
+/* === BANNERS DE VITÓRIA DOS NOVOS HERÓIS === */
+.brm9610-victory.sherlock  { border-color: #f6c453; color: #fef08a; }
+.brm9610-victory.dracula   { border-color: #ef233c; color: #fecdd3; }
+.brm9610-victory.invisible { border-color: #9be7ff; color: #e0f2fe; }
+.brm9610-victory.jekyll    { border-color: #84ff3b; color: #d9f99d; }
+.brm9610-victory.robinhood { border-color: #52d681; color: #bbf7d0; }
+.brm9610-victory.bigfoot   { border-color: #c89f65; color: #fde68a; }
+
+/* === CLIMA ATMOSFÉRICO DOS MAPAS DO BETA 3.0 === */
+/* Soho: bruma londrina sutil + partículas quentes de lampião a gás */
+.brm-v968-ambient.brm-ambient-soho .p {
+  width: 7px; height: 7px;
+  background: radial-gradient(circle at 30% 30%, rgba(255,241,196,.95), rgba(245,158,11,.12));
+  opacity: .26;
+}
+.brm-v968-ambient .brm3-fog-band {
+  position: absolute; width: 46%; height: 22%; border-radius: 50%;
+  filter: blur(22px); pointer-events: none;
+  animation: brm3FogSlide linear infinite;
+}
+.brm-ambient-soho .brm3-fog-band {
+  background: radial-gradient(ellipse at center, rgba(226,232,240,.14), rgba(251,191,36,.05) 55%, transparent 78%);
+}
+/* Mansão Baskerville: névoa prateada noturna + partículas lunares azuladas */
+.brm-v968-ambient.brm-ambient-baskerville .p {
+  width: 6px; height: 6px;
+  background: radial-gradient(circle at 30% 30%, rgba(224,242,254,.95), rgba(99,102,241,.14));
+  opacity: .24;
+}
+.brm-ambient-baskerville .brm3-fog-band {
+  background: radial-gradient(ellipse at center, rgba(148,197,255,.15), rgba(79,70,229,.06) 55%, transparent 78%);
+}
+@keyframes brm3FogSlide {
+  0%   { transform: translateX(-35%) scale(1); opacity: 0; }
+  20%  { opacity: .85; }
+  80%  { opacity: .75; }
+  100% { transform: translateX(135%) scale(1.12); opacity: 0; }
+}
+
+/* === RESPEITO ÀS CONFIGURAÇÕES DE DESEMPENHO / ACESSIBILIDADE === */
+@media (prefers-reduced-motion: reduce) {
+  .brm3-fx-blood-orb,.brm3-fx-fog-drift,.brm3-fx-vanish,.brm3-fx-transform,
+  .brm3-fx-deduce,.brm3-fx-area,.brm3-fx-portal,.brm3-fx-portal-beam,.brm3-fog-band,
+  .brm3-proj,.brm3-claw-slash,.brm3-defense-shield {
+    display: none !important; animation: none !important;
+  }
+}
+body.graphics-no-motion .brm3-fx-blood-orb,
+body.graphics-no-motion .brm3-fx-fog-drift,
+body.graphics-no-motion .brm3-fx-vanish,
+body.graphics-no-motion .brm3-fx-transform,
+body.graphics-no-motion .brm3-fx-deduce,
+body.graphics-no-motion .brm3-fx-area,
+body.graphics-no-motion .brm3-fx-portal,
+body.graphics-no-motion .brm3-fx-portal-beam,
+body.graphics-no-motion .brm3-fog-band,
+body.graphics-no-motion .brm3-proj,
+body.graphics-no-motion .brm3-claw-slash,
+body.graphics-no-motion .brm3-defense-shield,
+body.graphics-low .brm3-fx-blood-orb,
+body.graphics-low .brm3-fx-fog-drift,
+body.graphics-low .brm3-fx-vanish,
+body.graphics-low .brm3-fx-transform,
+body.graphics-low .brm3-fx-deduce,
+body.graphics-low .brm3-fx-area,
+body.graphics-low .brm3-fx-portal,
+body.graphics-low .brm3-fx-portal-beam,
+body.graphics-low .brm3-fog-band,
+body.graphics-low .brm3-proj,
+body.graphics-low .brm3-claw-slash,
+body.graphics-low .brm3-defense-shield {
+  display: none !important; animation: none !important;
+}

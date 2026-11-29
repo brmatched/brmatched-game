@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const server=require('../server/match');
+const {RULES,connectedSetupArea,makeMatch,command,adjacent,zone}=server;
+// Na captura, Sinbad ocupa a casa 0; o Marujo foi colocado na casa 17.
+// Compartilham rosa, mas nao existe um caminho continuo rosa entre elas.
+assert(zone(0,17),'Controle: as casas realmente compartilham rosa');
+assert(!adjacent(0,17),'Controle: as casas nao sao adjacentes');
+assert(!connectedSetupArea(0,17),'O mesmo tom em areas desconectadas nao e a mesma area');
+assert(connectedSetupArea(0,10),'Casa 10 pertence ao segmento rosa conectado por 0 -> 2 -> 10');
+assert(adjacent(0,1),'Adjacencia continua valida mesmo com cores distintas');
+const m=makeMatch({hero:'sinbad'},{hero:'arthur'});
+assert.throws(()=>command(m,1,'PLACE_SIDEKICK',{to:17}),/Casa de preparação inválida/);
+assert.equal(m.players[0].units.length,1,'Ilha de cor desconectada não pode receber o Marujo');
+command(m,1,'PLACE_SIDEKICK',{to:10});
+assert.equal(m.players[0].units[1].pos,10);
+const ctx={window:{addEventListener(){}},document:{addEventListener(){},getElementById(){return null}},console,Math,Date,setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null}}};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'dados.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'engine.js'),'utf8'),ctx);
+vm.runInContext('fighter1={pos:0,sidekicks:[],id:"sinbad"};fighter2={pos:27,sidekicks:[],id:"arthur"}',ctx);
+const valid=vm.runInContext('getValidSidekickSetupNodes(fighter1)',ctx);
+assert(!valid.includes(17),'Modo Local/Solo: ilha rosa desconectada NÃO deve acender verde');
+assert(valid.includes(10),'Modo Local/Solo: zona rosa conectada e permitida');
+assert(valid.includes(1),'Modo Local/Solo: casa 1 compartilha a zona do herói');
+console.log('OK: local e online rejeitam Marujo em ilha rosa desconectada.');
+console.log('OK: somente a região de zona conectada autoriza posicionamento.');

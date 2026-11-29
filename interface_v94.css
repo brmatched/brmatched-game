@@ -1,0 +1,87 @@
+/* BRMATCHED V94 — camada única de acabamento da HUD, carregada por último.
+   Mantém os quatro setores e não altera geometria dos tabuleiros. */
+#arena-screen .hud-bottom {
+  display:grid !important;
+  grid-template-columns:minmax(155px,205px) minmax(0,1fr) minmax(155px,205px) minmax(178px,230px) !important;
+  grid-template-areas:"left hand right actions" !important;
+  grid-template-rows:minmax(0,1fr) !important;
+  align-items:end !important;
+  gap:clamp(5px,.6vw,12px) !important;
+  box-sizing:border-box !important;
+  padding-inline:clamp(5px,.8vw,15px) !important;
+}
+#arena-screen .hud-bottom > .left-piles-wrapper { grid-area:left !important; }
+#arena-screen .hud-bottom > .deck-area { grid-area:hand !important; min-width:0 !important; }
+#arena-screen .hud-bottom > .right-piles-wrapper { grid-area:right !important; }
+#arena-screen .hud-bottom > .action-buttons-group { grid-area:actions !important; }
+#arena-screen .hud-bottom > .left-piles-wrapper,
+#arena-screen .hud-bottom > .right-piles-wrapper {
+  min-width:0 !important;max-width:100% !important;width:100% !important;
+  box-sizing:border-box !important;align-self:end !important;justify-self:stretch !important;
+  gap:3px !important;overflow:visible !important;
+}
+#arena-screen .hud-bottom .pile-owner-title {
+  font:700 clamp(9px,.65vw,11px)/1.1 system-ui,sans-serif !important;
+  max-width:100%;align-self:center;text-align:center;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;padding:2px 6px !important;
+}
+#arena-screen .hud-bottom > .left-piles-wrapper .piles-area,
+#arena-screen .hud-bottom > .right-piles-wrapper .piles-area {
+  display:flex !important;width:100% !important;justify-content:center !important;
+  gap:clamp(5px,.6vw,12px) !important;align-items:end !important;
+}
+#arena-screen .hud-bottom .pile-label {
+  font:700 clamp(10px,.7vw,13px)/1.05 system-ui,sans-serif !important;
+  white-space:nowrap;
+}
+#arena-screen .hud-bottom > .left-piles-wrapper .visual-deck-pile,
+#arena-screen .hud-bottom > .left-piles-wrapper .visual-discard-slot,
+#arena-screen .hud-bottom > .right-piles-wrapper .visual-deck-pile,
+#arena-screen .hud-bottom > .right-piles-wrapper .visual-discard-slot {
+  width:clamp(55px,4.3vw,78px) !important;
+  height:clamp(76px,6.3vw,108px) !important;
+  max-height:calc(var(--gfx-combat-hud-height,184px) - 45px) !important;
+  box-sizing:border-box !important;
+}
+#arena-screen .hud-bottom .visual-discard-slot[role="button"] {cursor:pointer;}
+#arena-screen .hud-bottom .visual-discard-slot:focus-visible,
+#arena-screen .hud-bottom .btn-action:focus-visible {
+  outline:3px solid #facc15 !important;outline-offset:2px;
+}
+#arena-screen .hud-bottom > .right-piles-wrapper .deck-controls {display:none !important;}
+#arena-screen .hud-bottom .pile-count {font-size:clamp(15px,1.3vw,23px) !important;}
+#arena-screen .hud-bottom > .action-buttons-group {min-width:0 !important;max-width:100% !important;}
+#arena-screen .hud-bottom > .deck-area .cards-rack {min-width:0 !important;max-width:100% !important;}
+/* Nas resoluções compactas, as quatro colunas permanecem distintas.
+   O leque pode se sobrepor somente a si mesmo, nunca ao descarte. */
+@media(max-width:1280px) {
+ #arena-screen .hud-bottom {
+  grid-template-columns:minmax(105px,160px) minmax(0,1fr) minmax(105px,160px) minmax(145px,195px) !important;
+  gap:5px !important;
+ }
+ #arena-screen .hud-bottom > .left-piles-wrapper .visual-deck-pile,
+ #arena-screen .hud-bottom > .left-piles-wrapper .visual-discard-slot,
+ #arena-screen .hud-bottom > .right-piles-wrapper .visual-deck-pile,
+ #arena-screen .hud-bottom > .right-piles-wrapper .visual-discard-slot {
+  width:clamp(43px,4.3vw,65px) !important;height:clamp(59px,6vw,89px) !important;
+ }
+}
+@media(max-width:850px) {
+ #arena-screen .hud-bottom {
+  grid-template-columns:minmax(96px,118px) minmax(0,1fr) minmax(96px,118px) minmax(125px,155px) !important;
+  grid-template-areas:"left hand right actions" !important;
+ }
+ #arena-screen .hud-bottom .pile-owner-title {font-size:8px !important;}
+ #arena-screen .hud-bottom .pile-label {font-size:9px !important;}
+}
+@media(prefers-reduced-motion:reduce) {
+ #arena-screen .hud-bottom .visual-discard-slot,
+ #arena-screen .hud-bottom .btn-action {transition:none !important;}
+}
+/* Menus: teclado e leitura sem interferir nas artes existentes. */
+#main-menu .btn-menu:focus-visible,
+#hero-select-screen button:focus-visible,
+#settings-screen button:focus-visible {
+ outline:3px solid #fde047 !important;outline-offset:3px;
+}
+#fallback-menu-title:not([style*="display: none"]){text-align:center;}
