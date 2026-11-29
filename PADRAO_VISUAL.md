@@ -36,3 +36,16 @@ Todas as telas, janelas e modais do **BRMATCHED** devem compartilhar esta identi
 8. **Efeitos de cartas** (`#alice-size-modal`, `#prophecy-modal`, `#looking-glass-modal`, `#opponent-hand-modal`, `#inspect-hand-modal`)
 9. **Tutorial e Regras** (`#brm-tutorial`, `#rules-modal`, `#combat-help-modal`)
 10. **Histórico da partida** (`#battle-log-container`)
+
+## 4. Tela de Seleção (VS Bot, 1v1 Local e Salas Online)
+
+- **Fundo fixo:** floresta nevada (`LAYOUT/fundo_seleção4.png`).
+- **Três painéis simétricos:** molduras douradas metálicas com fundo azul-marinho escuro escovado.
+- **Identificação por cor:** Jogador 1 (**vermelho**), Arena (**dourado**), Adversário (**azul**).
+- **Setas de navegação:** tamanho e bordas douradas padronizadas nos 3 painéis.
+- **Botões de prontidão:** verdes com acabamento metálico.
+- **Botões de sorteio:** azul-escuro com bordas douradas.
+- **Iniciar batalha:** botão verde metálico centralizado e destacado.
+- **Legendas dos atributos:** integradas dentro dos painéis dos heróis.
+- **Cartas de habilidade e miniaturas de mapas originais** preservadas integralmente.
+

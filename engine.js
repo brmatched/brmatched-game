@@ -1312,9 +1312,6 @@ function cycleNodeColor(nodeId, segmentIndex = 0) {
 // V98.4.1 — Fundos aleatórios da seleção: alterna automaticamente entre os cenários disponíveis.
 // A pasta LAYOUT do usuário pode conter os arquivos em PNG, JPG, JPEG ou WEBP.
 const brmSelectionBackgrounds = [
-  ['fundo_seleção', 'fundo_selecao'],
-  ['fundo_seleção2', 'fundo_selecao2'],
-  ['fundo_seleção3', 'fundo_selecao3'],
   ['fundo_seleção4', 'fundo_selecao4']
 ];
 let brmSelectionBackgroundIndex = -1;
