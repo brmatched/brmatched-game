@@ -1,6 +1,9 @@
 /* ==========================================================================
-   BRMATCHED — Estilos do Lobby e Barra Online (v3.0 Becos e Brumas)
+   BRMATCHED — Estilos do Lobby e Barra Online (v4.0 Salas Online 24h)
    ========================================================================== */
+#online-lobby-screen [hidden] {
+  display: none !important;
+}
 #online-lobby-screen {
   background: radial-gradient(circle at 20% 15%, rgba(250, 204, 21, 0.14), transparent 45%),
               radial-gradient(circle at 80% 85%, rgba(56, 189, 248, 0.14), transparent 45%),
@@ -198,6 +201,41 @@
   border-color: #facc15;
   background: rgba(250, 204, 21, 0.14);
   box-shadow: 0 0 16px rgba(250, 204, 21, 0.35);
+}
+.ol-hero-tile-random {
+  border-style: dashed;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.16), rgba(168, 85, 247, 0.16));
+}
+.ol-hero-tile-random.selected {
+  border-style: solid;
+  border-color: #38bdf8;
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.28), rgba(250, 204, 21, 0.18));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
+.ol-hero-tile-random .ol-hero-ico {
+  background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+  border-color: #7dd3fc;
+  font-size: 26px;
+}
+.ol-waiting-card {
+  text-align: center;
+  padding: 26px 20px;
+  border: 1.5px dashed rgba(250, 204, 21, 0.48);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.08), rgba(14, 165, 233, 0.08));
+  margin-bottom: 14px;
+}
+.ol-waiting-title {
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 26px;
+  letter-spacing: 1.5px;
+  color: #facc15;
+  margin-bottom: 6px;
+}
+.ol-waiting-sub {
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.5;
 }
 .ol-hero-ico {
   width: 54px;

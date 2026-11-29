@@ -815,9 +815,16 @@
           <div id="ol-slot-p2" class="ol-slot"></div>
         </div>
 
-        <div class="ol-card" style="margin-bottom:14px;">
+        <div id="ol-waiting-p2-card" class="ol-card ol-waiting-card">
+          <div class="ol-waiting-title">⏳ AGUARDANDO O JOGADOR 2 ENTRAR NA SALA</div>
+          <div class="ol-waiting-sub">
+            Compartilhe o código da sala com seu amigo. Assim que os dois jogadores estiverem conectados, a seleção de <strong>Heróis (ou 🎲 Aleatório)</strong> e da <strong>Arena</strong> será liberada!
+          </div>
+        </div>
+
+        <div id="ol-selection-card" class="ol-card" style="margin-bottom:14px;" hidden>
           <div class="ol-row" style="justify-content:space-between; margin-bottom:10px;">
-            <strong style="color:#facc15; font-size:15px;">🦸 ESCOLHA SEU HERÓI</strong>
+            <strong style="color:#facc15; font-size:15px;">🦸 ESCOLHA SEU HERÓI (OU 🎲 ALEATÓRIO)</strong>
             <div class="ol-row">
               <label for="ol-map-select" style="font-size:12px; color:#94a3b8; font-weight:800;">ARENA:</label>
               <select id="ol-map-select" onchange="BRMatchedOnline.selectMap(this.value)" style="padding:7px 10px; border-radius:8px; background:#020617; color:#f8fafc; border:1px solid rgba(148,163,184,0.4); font-weight:700;"></select>

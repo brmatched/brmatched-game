@@ -204,10 +204,15 @@
 
   function onRoomUpdate(room, kind) {
     if (!room) return;
+    const prevBoth = hasBothPlayers(state.room);
     const prevChatLen = state.room?.chat?.length || 0;
     state.room = room;
     state.seat = room.yourSeat || state.seat;
     state.revision = room.revision || state.revision;
+
+    if (!prevBoth && hasBothPlayers(room) && room.phase === 'LOBBY') {
+      setStatus('🎉 Os dois jogadores estão na sala! Escolham seus heróis (ou 🎲 Aleatório), a arena e cliquem em CONFIRMAR PRONTO.', 'ok');
+    }
 
     if (kind === 'chat' && state.inMatch && !state.chatOpen && room.chat.length > prevChatLen) {
       state.unreadChat += (room.chat.length - prevChatLen);
@@ -399,8 +404,18 @@
     }
   }
 
+  function hasBothPlayers(room = state.room) {
+    return !!(room?.players?.[0] && room?.players?.[1]);
+  }
+
+  function pickRandomItem(list, excludeId = null) {
+    const filtered = excludeId ? list.filter((x) => x !== excludeId) : list;
+    const pool = filtered.length ? filtered : list;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   async function selectHero(heroId) {
-    if (!state.roomCode || !state.token) return;
+    if (!state.roomCode || !state.token || !hasBothPlayers()) return;
     try {
       const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/lobby`, { heroId });
       if (res?.room) onRoomUpdate(res.room, 'room');
@@ -410,7 +425,7 @@
   }
 
   async function selectMap(mapId) {
-    if (!state.roomCode || !state.token || state.seat !== 1) return;
+    if (!state.roomCode || !state.token || state.seat !== 1 || !hasBothPlayers()) return;
     try {
       const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/lobby`, { mapId });
       if (res?.room) onRoomUpdate(res.room, 'room');
@@ -420,7 +435,7 @@
   }
 
   async function toggleReady() {
-    if (!state.roomCode || !state.token || !state.room) return;
+    if (!state.roomCode || !state.token || !state.room || !hasBothPlayers()) return;
     const me = state.room.players[state.seat - 1];
     const nextReady = !me?.ready;
     try {
@@ -439,10 +454,40 @@
     }
     setStatus('Preparando partida online...', 'info');
     try {
-      const initialState = window.onlineBuildInitialMatchState(state.room);
+      const allHeroIds = typeof HEROES_DATA !== 'undefined' ? HEROES_DATA.map((h) => h.id) : ['sherlock', 'dracula'];
+      const allMapIds = typeof ARENAS_DATA !== 'undefined'
+        ? Object.values(ARENAS_DATA).filter((m) => m && m.ready !== false).map((m) => m.id)
+        : ['soho'];
+
+      let p1Hero = state.room.players?.[0]?.heroId || 'sherlock';
+      let p2Hero = state.room.players?.[1]?.heroId || 'dracula';
+      let chosenMap = state.room.mapId || 'soho';
+
+      if (p1Hero === 'random' || !allHeroIds.includes(p1Hero)) {
+        p1Hero = pickRandomItem(allHeroIds, p2Hero !== 'random' ? p2Hero : null);
+      }
+      if (p2Hero === 'random' || !allHeroIds.includes(p2Hero)) {
+        p2Hero = pickRandomItem(allHeroIds, p1Hero);
+      }
+      if (chosenMap === 'random' || !allMapIds.includes(chosenMap)) {
+        chosenMap = pickRandomItem(allMapIds);
+      }
+
+      const resolvedRoom = {
+        ...state.room,
+        mapId: chosenMap,
+        players: [
+          { ...(state.room.players?.[0] || {}), heroId: p1Hero },
+          { ...(state.room.players?.[1] || {}), heroId: p2Hero },
+        ],
+      };
+
+      const initialState = window.onlineBuildInitialMatchState(resolvedRoom);
       const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/lobby`, {
         type: 'start',
         initialState,
+        resolvedMapId: chosenMap,
+        resolvedHeroes: { 1: p1Hero, 2: p2Hero },
       });
       if (res?.room) onRoomUpdate(res.room, 'start');
     } catch (err) {
@@ -497,6 +542,22 @@
     const heroBox = $('ol-hero-grid');
     if (heroBox && typeof HEROES_DATA !== 'undefined') {
       heroBox.innerHTML = '';
+      // Opção 🎲 Aleatório (Random)
+      const randBtn = document.createElement('button');
+      randBtn.type = 'button';
+      randBtn.className = 'ol-hero-tile ol-hero-tile-random';
+      randBtn.dataset.heroId = 'random';
+      randBtn.title = 'Sorteia um herói aleatório ao iniciar a partida!';
+      randBtn.onclick = () => selectHero('random');
+      const randIco = document.createElement('div');
+      randIco.className = 'ol-hero-ico';
+      randIco.textContent = '🎲';
+      const randNm = document.createElement('span');
+      randNm.className = 'ol-hero-name';
+      randNm.textContent = 'Aleatório';
+      randBtn.append(randIco, randNm);
+      heroBox.appendChild(randBtn);
+
       HEROES_DATA.forEach((h) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -516,6 +577,10 @@
     }
     const mapSelect = $('ol-map-select');
     if (mapSelect && typeof ARENAS_DATA !== 'undefined' && mapSelect.options.length === 0) {
+      const randOpt = document.createElement('option');
+      randOpt.value = 'random';
+      randOpt.textContent = '🎲 Arena Aleatória (Random)';
+      mapSelect.appendChild(randOpt);
       Object.values(ARENAS_DATA).forEach((m) => {
         if (!m || m.ready === false) return;
         const opt = document.createElement('option');
@@ -527,6 +592,7 @@
   }
 
   function heroNameById(id) {
+    if (id === 'random') return '🎲 Aleatório (Surpresa)';
     if (typeof HEROES_DATA === 'undefined') return id || '—';
     return HEROES_DATA.find((h) => h.id === id)?.name || id || '—';
   }
@@ -545,6 +611,13 @@
     if (seatEl) seatEl.textContent = state.seat === 1 ? 'Jogador 1 (Anfitrião)' : 'Jogador 2 (Convidado)';
 
     const [p1, p2] = state.room.players || [null, null];
+    const bothJoined = !!(p1 && p2);
+
+    const waitingCard = $('ol-waiting-p2-card');
+    const selectionCard = $('ol-selection-card');
+    if (waitingCard) waitingCard.hidden = bothJoined;
+    if (selectionCard) selectionCard.hidden = !bothJoined;
+
     const renderSlot = (slotEl, p, num) => {
       if (!slotEl) return;
       if (!p) {
@@ -552,12 +625,15 @@
         slotEl.classList.remove('is-ready');
         return;
       }
-      slotEl.classList.toggle('is-ready', !!p.ready);
+      slotEl.classList.toggle('is-ready', bothJoined && !!p.ready);
+      const heroLine = bothJoined
+        ? `<div class="ol-slot-hero">Herói: <strong>${heroNameById(p.heroId)}</strong></div>` +
+          `<div class="ol-slot-badge">${p.ready ? '✅ PRONTO' : '⏳ Escolhendo...'}</div>`
+        : `<div class="ol-slot-hero" style="color:#94a3b8;">Aguardando o 2º jogador para escolher heróis...</div>`;
       slotEl.innerHTML =
         `<div class="ol-slot-title">JOGADOR ${num} ${p.seat === state.seat ? '(VOCÊ)' : ''} · ${p.connected ? '🟢 Online' : '🟡 Offline'}</div>` +
         `<div class="ol-slot-name">${p.name}</div>` +
-        `<div class="ol-slot-hero">Herói: <strong>${heroNameById(p.heroId)}</strong></div>` +
-        `<div class="ol-slot-badge">${p.ready ? '✅ PRONTO' : '⏳ Escolhendo...'}</div>`;
+        heroLine;
     };
     renderSlot($('ol-slot-p1'), p1, 1);
     renderSlot($('ol-slot-p2'), p2, 2);
@@ -570,18 +646,19 @@
     const mapSel = $('ol-map-select');
     if (mapSel) {
       mapSel.value = state.room.mapId || 'soho';
-      mapSel.disabled = state.seat !== 1;
+      mapSel.disabled = state.seat !== 1 || !bothJoined;
     }
 
     const readyBtn = $('ol-btn-ready');
     if (readyBtn) {
+      readyBtn.disabled = !bothJoined;
       readyBtn.textContent = me?.ready ? '✕ Cancelar Pronto' : '✅ CONFIRMAR PRONTO';
       readyBtn.classList.toggle('is-ready', !!me?.ready);
     }
 
     const startBtn = $('ol-btn-start');
     if (startBtn) {
-      const canStart = state.seat === 1 && !!(p1?.ready && p2?.ready);
+      const canStart = state.seat === 1 && bothJoined && !!(p1?.ready && p2?.ready);
       startBtn.hidden = state.seat !== 1;
       startBtn.disabled = !canStart;
     }
