@@ -1,5 +1,5 @@
 "use strict";
-const {app,BrowserWindow,shell,session}=require('electron');
+const {app,BrowserWindow,shell,session,ipcMain}=require('electron');
 const path=require('node:path');
 const {fileURLToPath}=require('node:url');
 const fs=require('node:fs');
@@ -17,7 +17,8 @@ else {
   app.on('second-instance',()=>{const w=BrowserWindow.getAllWindows()[0];if(w){if(w.isMinimized())w.restore();w.maximize();w.focus();}});
   app.whenReady().then(()=>{
     session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-    const win=new BrowserWindow({width:1600,height:900,minWidth:980,minHeight:650,show:false,autoHideMenuBar:true,backgroundColor:'#090d16',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
+    ipcMain.on('brmatched:quit',()=>{app.quit();});
+    const win=new BrowserWindow({width:1600,height:900,minWidth:980,minHeight:650,show:false,autoHideMenuBar:true,backgroundColor:'#090d16',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
     // Abre maximizado em cada inicializacao, respeitando a barra de tarefas.
     // Aplica antes de exibir para evitar mostrar a janela pequena primeiro.
     win.once('ready-to-show',()=>{win.maximize();win.show();});

@@ -885,6 +885,20 @@
     }
   }
 
+  window.brmExitGameApp = function brmExitGameApp() {
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 280, 'triangle', 0.12);
+    if (!window.confirm('Deseja sair do BRMATCHED?')) return;
+    if (window.BRMatchedDesktop && typeof window.BRMatchedDesktop.quit === 'function') {
+      window.BRMatchedDesktop.quit();
+      return;
+    }
+    try { window.close(); } catch {}
+    const meta = document.getElementById('save-menu-meta');
+    if (meta) {
+      meta.textContent = 'No navegador, feche esta aba (Ctrl + W) para sair. No app Windows (.exe), o botão fecha o jogo automaticamente.';
+    }
+  };
+
   window.BRMatchedOnline = {
     openLobby,
     checkServerHealth,
