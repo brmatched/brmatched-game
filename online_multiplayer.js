@@ -434,6 +434,76 @@
     }
   }
 
+  function getHeroPoolWithRandom() {
+    const ids = typeof HEROES_DATA !== 'undefined' ? HEROES_DATA.map((h) => h.id) : [];
+    return [...ids, 'random'];
+  }
+
+  function getMapPoolWithRandom() {
+    const ids = typeof ARENAS_DATA !== 'undefined'
+      ? Object.values(ARENAS_DATA).filter((m) => m && m.ready !== false).map((m) => m.id)
+      : ['soho'];
+    return [...ids, 'random'];
+  }
+
+  function cycleHero(dir) {
+    if (!state.roomCode || !state.token || !hasBothPlayers()) return;
+    const pool = getHeroPoolWithRandom();
+    if (!pool.length) return;
+    const me = state.room?.players?.[state.seat - 1];
+    const currIdx = Math.max(0, pool.indexOf(me?.heroId));
+    const nextId = pool[(currIdx + (dir < 0 ? -1 : 1) + pool.length) % pool.length];
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 450, 'triangle', 0.08);
+    selectHero(nextId);
+  }
+
+  function cycleMap(dir) {
+    if (!state.roomCode || !state.token || state.seat !== 1 || !hasBothPlayers()) return;
+    const pool = getMapPoolWithRandom();
+    if (!pool.length) return;
+    const currIdx = Math.max(0, pool.indexOf(state.room?.mapId));
+    const nextId = pool[(currIdx + (dir < 0 ? -1 : 1) + pool.length) % pool.length];
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 500, 'sine', 0.09);
+    selectMap(nextId);
+  }
+
+  function toggleRandomHero() {
+    if (!state.roomCode || !state.token || !hasBothPlayers()) return;
+    const me = state.room?.players?.[state.seat - 1];
+    if (typeof playSoundEffect === 'function') playSoundEffect('confirm.mp3', 550, 'triangle', 0.12);
+    if (me?.heroId === 'random') {
+      const ids = typeof HEROES_DATA !== 'undefined' ? HEROES_DATA.map((h) => h.id) : ['sherlock'];
+      selectHero(pickRandomItem(ids));
+    } else {
+      selectHero('random');
+    }
+  }
+
+  function toggleRandomMap() {
+    if (!state.roomCode || !state.token || state.seat !== 1 || !hasBothPlayers()) return;
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 550, 'sine', 0.1);
+    if (state.room?.mapId === 'random') {
+      const ids = typeof ARENAS_DATA !== 'undefined'
+        ? Object.values(ARENAS_DATA).filter((m) => m && m.ready !== false).map((m) => m.id)
+        : ['soho'];
+      selectMap(pickRandomItem(ids));
+    } else {
+      selectMap('random');
+    }
+  }
+
+  function toggleReadyForSeat(seatNum) {
+    if (seatNum !== state.seat) return;
+    if (typeof playSoundEffect === 'function') playSoundEffect('confirm.mp3', 550, 'sine', 0.15);
+    toggleReady();
+  }
+
+  function inspectHero(seatNum) {
+    const p = state.room?.players?.[seatNum - 1];
+    if (!p || !p.heroId || p.heroId === 'random') return;
+    if (typeof openAbilityModal === 'function') openAbilityModal(p.heroId);
+  }
+
   async function toggleReady() {
     if (!state.roomCode || !state.token || !state.room || !hasBothPlayers()) return;
     const me = state.room.players[state.seat - 1];
@@ -538,57 +608,10 @@
   }
 
   // ==================== RENDERIZAÇÃO DO LOBBY ====================
-  function renderHeroAndMapPickers() {
-    const heroBox = $('ol-hero-grid');
-    if (heroBox && typeof HEROES_DATA !== 'undefined') {
-      heroBox.innerHTML = '';
-      // Opção 🎲 Aleatório (Random)
-      const randBtn = document.createElement('button');
-      randBtn.type = 'button';
-      randBtn.className = 'ol-hero-tile ol-hero-tile-random';
-      randBtn.dataset.heroId = 'random';
-      randBtn.title = 'Sorteia um herói aleatório ao iniciar a partida!';
-      randBtn.onclick = () => selectHero('random');
-      const randIco = document.createElement('div');
-      randIco.className = 'ol-hero-ico';
-      randIco.textContent = '🎲';
-      const randNm = document.createElement('span');
-      randNm.className = 'ol-hero-name';
-      randNm.textContent = 'Aleatório';
-      randBtn.append(randIco, randNm);
-      heroBox.appendChild(randBtn);
+  let lastPreviewMapId = null;
 
-      HEROES_DATA.forEach((h) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'ol-hero-tile';
-        btn.dataset.heroId = h.id;
-        btn.onclick = () => selectHero(h.id);
-        const ico = document.createElement('div');
-        ico.className = 'ol-hero-ico';
-        if (h.iconImg && typeof safeBgImg === 'function') ico.style.backgroundImage = safeBgImg(h.iconImg);
-        else ico.textContent = h.iconFallback || '⚔️';
-        const nm = document.createElement('span');
-        nm.className = 'ol-hero-name';
-        nm.textContent = h.name;
-        btn.append(ico, nm);
-        heroBox.appendChild(btn);
-      });
-    }
-    const mapSelect = $('ol-map-select');
-    if (mapSelect && typeof ARENAS_DATA !== 'undefined' && mapSelect.options.length === 0) {
-      const randOpt = document.createElement('option');
-      randOpt.value = 'random';
-      randOpt.textContent = '🎲 Arena Aleatória (Random)';
-      mapSelect.appendChild(randOpt);
-      Object.values(ARENAS_DATA).forEach((m) => {
-        if (!m || m.ready === false) return;
-        const opt = document.createElement('option');
-        opt.value = m.id;
-        opt.textContent = `${m.name} (${m.nodes?.length || 0} casas)`;
-        mapSelect.appendChild(opt);
-      });
-    }
+  function renderHeroAndMapPickers() {
+    // Mantido por compatibilidade; o palco estilo VS Bot renderiza diretamente em renderLobbyUI()
   }
 
   function heroNameById(id) {
@@ -597,13 +620,134 @@
     return HEROES_DATA.find((h) => h.id === id)?.name || id || '—';
   }
 
+  function renderOnlineHeroColumn(seatNum, p) {
+    const prefix = seatNum === 1 ? 'ol-p1' : 'ol-p2';
+    const isMe = seatNum === state.seat;
+    const banner = $(`${prefix}-banner`);
+    const plate = $(`${prefix}-top-plate`);
+    const cardArt = $(`${prefix}-card-display`);
+    const prevBtn = $(`${prefix}-prev`);
+    const nextBtn = $(`${prefix}-next`);
+    const confirmBtn = $(`ol-btn-confirm-p${seatNum}`);
+
+    if (banner) {
+      const connDot = p?.connected ? '🟢' : '🟡';
+      const youTag = isMe ? ' (VOCÊ)' : '';
+      banner.textContent = `${connDot} J${seatNum} · ${(p?.name || `JOGADOR ${seatNum}`).toUpperCase()}${youTag}`;
+    }
+    if (prevBtn) prevBtn.hidden = !isMe;
+    if (nextBtn) nextBtn.hidden = !isMe;
+
+    const isRandom = p?.heroId === 'random';
+    const hero = !isRandom && typeof HEROES_DATA !== 'undefined'
+      ? (HEROES_DATA.find((h) => h.id === p?.heroId) || HEROES_DATA[0])
+      : null;
+
+    if (plate) {
+      if (isRandom) {
+        plate.innerHTML = `<span class="plate-ico">🎲</span> <span class="plate-name">HERÓI ALEATÓRIO</span>`;
+      } else if (hero) {
+        plate.innerHTML = `<span class="plate-ico">${hero.iconFallback || '⚔️'}</span> <span class="plate-name">${hero.name.toUpperCase()}</span>`;
+      }
+    }
+
+    if (cardArt) {
+      if (isRandom) {
+        cardArt.style.backgroundImage = 'none';
+        cardArt.style.cursor = 'default';
+        cardArt.innerHTML =
+          `<div class="ol-random-art-card">` +
+            `<div class="ol-random-dice">🎲</div>` +
+            `<div class="ol-random-title">ALEATÓRIO</div>` +
+            `<div class="ol-random-sub">Um dos 12 heróis será sorteado automaticamente ao iniciar a batalha!</div>` +
+          `</div>`;
+      } else if (hero) {
+        cardArt.innerHTML = '';
+        cardArt.style.cursor = 'pointer';
+        cardArt.title = `Clique para ver a habilidade de ${hero.name}`;
+        cardArt.style.backgroundImage = typeof formatCardUrl === 'function'
+          ? formatCardUrl(hero.abilityCard)
+          : `url("${encodeURI(hero.abilityCard)}")`;
+      }
+    }
+
+    if (confirmBtn) {
+      confirmBtn.disabled = !isMe;
+      confirmBtn.classList.toggle('confirmed', !!p?.ready);
+      confirmBtn.classList.toggle('ol-waiting-opp', !isMe && !p?.ready);
+      if (isMe) {
+        confirmBtn.textContent = p?.ready ? `✓ JOGADOR ${seatNum} PRONTO!` : 'CONFIRMAR HERÓI';
+      } else {
+        confirmBtn.textContent = p?.ready ? `✓ JOGADOR ${seatNum} PRONTO!` : `⏳ JOGADOR ${seatNum} ESCOLHENDO...`;
+      }
+    }
+  }
+
+  function renderOnlineArenaPreview(mapId) {
+    const isHost = state.seat === 1;
+    const prevBtn = $('ol-map-prev');
+    const nextBtn = $('ol-map-next');
+    const badge = $('ol-selected-arena-badge');
+    const preview = $('ol-arena-preview');
+    if (prevBtn) prevBtn.hidden = !isHost;
+    if (nextBtn) nextBtn.hidden = !isHost;
+
+    const effectiveMap = mapId || 'soho';
+    if (effectiveMap === 'random') {
+      if (badge) badge.textContent = '🎲 ALEATÓRIA';
+      if (preview && lastPreviewMapId !== 'random') {
+        lastPreviewMapId = 'random';
+        preview.style.removeProperty('--brm-preview-map-image');
+        preview.style.backgroundImage = 'none';
+        preview.innerHTML =
+          `<div class="ol-random-art-card">` +
+            `<div class="ol-random-dice">🎲</div>` +
+            `<div class="ol-random-title">MAPA ALEATÓRIO</div>` +
+            `<div class="ol-random-sub">Uma das 7 arenas será sorteada ao iniciar a partida!</div>` +
+          `</div>`;
+      }
+      return;
+    }
+
+    const arena = typeof ARENAS_DATA !== 'undefined' ? (ARENAS_DATA[effectiveMap] || ARENAS_DATA.soho) : null;
+    if (badge) badge.textContent = arena ? arena.name.toUpperCase() : effectiveMap.toUpperCase();
+    if (!preview || !arena || lastPreviewMapId === effectiveMap) return;
+
+    lastPreviewMapId = effectiveMap;
+    preview.innerHTML = '';
+    preview.setAttribute('aria-label', `Prévia da arena ${arena.name}`);
+    const stem = String(arena.image || '').replace(/\.(png|jpe?g|webp)$/i, '');
+    const candidates = ['.png', '.jpg', '.jpeg', '.webp'].map((ext) => stem + ext);
+    let idx = 0;
+    const probeNext = () => {
+      if (lastPreviewMapId !== effectiveMap) return;
+      if (idx >= candidates.length) {
+        preview.style.removeProperty('--brm-preview-map-image');
+        return;
+      }
+      const path = candidates[idx++];
+      const img = new Image();
+      img.onload = () => {
+        if (lastPreviewMapId !== effectiveMap) return;
+        preview.style.setProperty('--brm-preview-map-image', `url("${encodeURI(path)}")`);
+      };
+      img.onerror = probeNext;
+      img.src = encodeURI(path);
+    };
+    preview.style.removeProperty('--brm-preview-map-image');
+    probeNext();
+  }
+
   function renderLobbyUI() {
     const entry = $('ol-entry-panel');
     const roomPanel = $('ol-room-panel');
     const inRoom = !!(state.roomCode && state.room);
     if (entry) entry.hidden = inRoom;
     if (roomPanel) roomPanel.hidden = !inRoom;
-    if (!inRoom) return;
+    if (!inRoom) {
+      lastPreviewMapId = null;
+      return;
+    }
 
     const codeEl = $('ol-display-code');
     if (codeEl) codeEl.textContent = state.room.code;
@@ -613,58 +757,98 @@
     const [p1, p2] = state.room.players || [null, null];
     const bothJoined = !!(p1 && p2);
 
+    const slotsRow = $('ol-slots-row');
     const waitingCard = $('ol-waiting-p2-card');
     const selectionCard = $('ol-selection-card');
+    if (slotsRow) slotsRow.hidden = bothJoined;
     if (waitingCard) waitingCard.hidden = bothJoined;
     if (selectionCard) selectionCard.hidden = !bothJoined;
 
-    const renderSlot = (slotEl, p, num) => {
-      if (!slotEl) return;
-      if (!p) {
-        slotEl.innerHTML = `<div class="ol-slot-title">JOGADOR ${num}</div><div class="ol-slot-wait">⏳ Aguardando amigo entrar com o código <strong>${state.room.code}</strong>...</div>`;
+    if (!bothJoined) {
+      const renderSlot = (slotEl, p, num) => {
+        if (!slotEl) return;
+        if (!p) {
+          slotEl.innerHTML = `<div class="ol-slot-title">JOGADOR ${num}</div><div class="ol-slot-wait">⏳ Aguardando amigo entrar com o código <strong>${state.room.code}</strong>...</div>`;
+          slotEl.classList.remove('is-ready');
+          return;
+        }
         slotEl.classList.remove('is-ready');
-        return;
-      }
-      slotEl.classList.toggle('is-ready', bothJoined && !!p.ready);
-      const heroLine = bothJoined
-        ? `<div class="ol-slot-hero">Herói: <strong>${heroNameById(p.heroId)}</strong></div>` +
-          `<div class="ol-slot-badge">${p.ready ? '✅ PRONTO' : '⏳ Escolhendo...'}</div>`
-        : `<div class="ol-slot-hero" style="color:#94a3b8;">Aguardando o 2º jogador para escolher heróis...</div>`;
-      slotEl.innerHTML =
-        `<div class="ol-slot-title">JOGADOR ${num} ${p.seat === state.seat ? '(VOCÊ)' : ''} · ${p.connected ? '🟢 Online' : '🟡 Offline'}</div>` +
-        `<div class="ol-slot-name">${p.name}</div>` +
-        heroLine;
-    };
-    renderSlot($('ol-slot-p1'), p1, 1);
-    renderSlot($('ol-slot-p2'), p2, 2);
-
-    const me = state.seat === 1 ? p1 : p2;
-    document.querySelectorAll('#ol-hero-grid .ol-hero-tile').forEach((btn) => {
-      btn.classList.toggle('selected', btn.dataset.heroId === me?.heroId);
-    });
-
-    const mapSel = $('ol-map-select');
-    if (mapSel) {
-      mapSel.value = state.room.mapId || 'soho';
-      mapSel.disabled = state.seat !== 1 || !bothJoined;
+        slotEl.innerHTML =
+          `<div class="ol-slot-title">JOGADOR ${num} ${p.seat === state.seat ? '(VOCÊ)' : ''} · ${p.connected ? '🟢 Online' : '🟡 Offline'}</div>` +
+          `<div class="ol-slot-name">${p.name}</div>` +
+          `<div class="ol-slot-hero" style="color:#94a3b8;">Aguardando o 2º jogador para escolher heróis...</div>`;
+      };
+      renderSlot($('ol-slot-p1'), p1, 1);
+      renderSlot($('ol-slot-p2'), p2, 2);
+      renderChatMessages();
+      return;
     }
 
-    const readyBtn = $('ol-btn-ready');
-    if (readyBtn) {
-      readyBtn.disabled = !bothJoined;
-      readyBtn.textContent = me?.ready ? '✕ Cancelar Pronto' : '✅ CONFIRMAR PRONTO';
-      readyBtn.classList.toggle('is-ready', !!me?.ready);
+    // Ambos os jogadores na sala: renderiza o palco VS estilo seleção contra o Bot!
+    const modeBadge = $('ol-mode-badge');
+    if (modeBadge) modeBadge.textContent = `🌐 SALA ${state.room.code} · ONLINE`;
+
+    renderOnlineHeroColumn(1, p1);
+    renderOnlineHeroColumn(2, p2);
+    renderOnlineArenaPreview(state.room.mapId);
+
+    const me = state.seat === 1 ? p1 : p2;
+    const randHeroBtn = $('ol-btn-random-hero');
+    if (randHeroBtn) {
+      const heroIsRandom = me?.heroId === 'random';
+      randHeroBtn.classList.toggle('is-random-active', heroIsRandom);
+      randHeroBtn.textContent = heroIsRandom ? '🎲 HERÓI: ALEATÓRIO ✓' : '🎲 HERÓI ALEATÓRIO';
+    }
+    const randMapBtn = $('ol-btn-random-map');
+    if (randMapBtn) {
+      const mapIsRandom = state.room.mapId === 'random';
+      randMapBtn.hidden = state.seat !== 1;
+      randMapBtn.classList.toggle('is-random-active', mapIsRandom);
+      randMapBtn.textContent = mapIsRandom ? '🎲 MAPA: ALEATÓRIO ✓' : '🎲 MAPA ALEATÓRIO';
+    }
+
+    const randStatus = $('ol-random-status');
+    if (randStatus) {
+      const notes = [];
+      if (me?.heroId === 'random') notes.push('Seu herói será sorteado ao iniciar');
+      if (state.room.mapId === 'random') notes.push('Arena será sorteada ao iniciar');
+      randStatus.textContent = notes.length ? `🎲 ${notes.join(' · ')}.` : 'Use ◀ ▶ (ou A/D) para escolher seu herói.';
     }
 
     const startBtn = $('ol-btn-start');
+    const bothReady = !!(p1?.ready && p2?.ready);
     if (startBtn) {
-      const canStart = state.seat === 1 && bothJoined && !!(p1?.ready && p2?.ready);
+      const canStart = state.seat === 1 && bothReady;
       startBtn.hidden = state.seat !== 1;
       startBtn.disabled = !canStart;
+    }
+    const readyHint = $('ol-ready-hint');
+    if (readyHint) {
+      if (bothReady) {
+        readyHint.textContent = state.seat === 1
+          ? '✓ Ambos prontos! Clique em INICIAR BATALHA!'
+          : '✓ Ambos prontos! Aguardando o anfitrião iniciar a batalha...';
+      } else {
+        readyHint.textContent = 'Confirme os dois heróis para liberar a batalha online.';
+      }
     }
 
     renderChatMessages();
   }
+
+  window.addEventListener('keydown', (e) => {
+    const screen = $('online-lobby-screen');
+    if (!screen || !screen.classList.contains('active') || !hasBothPlayers() || state.inMatch) return;
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      cycleHero(-1);
+    } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      cycleHero(1);
+    }
+  });
 
   function renderChatMessages() {
     const msgs = state.room?.chat || [];
@@ -708,7 +892,13 @@
     joinRoom,
     selectHero,
     selectMap,
+    cycleHero,
+    cycleMap,
+    toggleRandomHero,
+    toggleRandomMap,
     toggleReady,
+    toggleReadyForSeat,
+    inspectHero,
     startMatch,
     sendChat,
     requestRematch,

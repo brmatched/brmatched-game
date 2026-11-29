@@ -810,7 +810,7 @@
           </div>
         </div>
 
-        <div class="ol-grid-2" style="margin-bottom:14px;">
+        <div id="ol-slots-row" class="ol-grid-2" style="margin-bottom:14px;">
           <div id="ol-slot-p1" class="ol-slot"></div>
           <div id="ol-slot-p2" class="ol-slot"></div>
         </div>
@@ -822,18 +822,62 @@
           </div>
         </div>
 
-        <div id="ol-selection-card" class="ol-card" style="margin-bottom:14px;" hidden>
-          <div class="ol-row" style="justify-content:space-between; margin-bottom:10px;">
-            <strong style="color:#facc15; font-size:15px;">🦸 ESCOLHA SEU HERÓI (OU 🎲 ALEATÓRIO)</strong>
-            <div class="ol-row">
-              <label for="ol-map-select" style="font-size:12px; color:#94a3b8; font-weight:800;">ARENA:</label>
-              <select id="ol-map-select" onchange="BRMatchedOnline.selectMap(this.value)" style="padding:7px 10px; border-radius:8px; background:#020617; color:#f8fafc; border:1px solid rgba(148,163,184,0.4); font-weight:700;"></select>
+        <!-- SELEÇÃO ONLINE NO MESMO ESTILO ÉPICO DA SELEÇÃO CONTRA O BOT -->
+        <div id="ol-selection-card" class="ol-select-stage" hidden>
+          <div class="select-layout">
+            <!-- COLUNA JOGADOR 1 -->
+            <div class="select-col">
+              <div class="ribbon-banner red" id="ol-p1-banner">JOGADOR 1</div>
+              <div class="hero-frame gold-frame" id="ol-p1-frame">
+                <div class="hero-top-plate" id="ol-p1-top-plate"></div>
+                <button type="button" class="btn-arrow yellow left" id="ol-p1-prev" onclick="BRMatchedOnline.cycleHero(-1)" aria-label="Herói anterior">◀</button>
+                <div class="hero-card-art" id="ol-p1-card-display" onclick="BRMatchedOnline.inspectHero(1)"></div>
+                <button type="button" class="btn-arrow yellow right" id="ol-p1-next" onclick="BRMatchedOnline.cycleHero(1)" aria-label="Próximo herói">▶</button>
+              </div>
+              <button type="button" class="btn-confirm" id="ol-btn-confirm-p1" onclick="BRMatchedOnline.toggleReadyForSeat(1)">CONFIRMAR HERÓI</button>
+              <div class="stats-legend-bar">
+                <div class="legend-item"><span class="leg-ico">❤️</span><div><b>VIDA</b><br>Pontos de vida</div></div>
+                <div class="legend-item"><span class="leg-ico">🥾</span><div><b>MOVIMENTO</b><br>Casas por manobra</div></div>
+                <div class="legend-item"><span class="leg-ico">⚔️</span><div><b>ALCANCE</b><br>Corpo / Distância</div></div>
+              </div>
             </div>
-          </div>
-          <div id="ol-hero-grid" class="ol-hero-grid"></div>
-          <div class="ol-row" style="justify-content:flex-end;">
-            <button type="button" id="ol-btn-ready" class="ol-btn ol-btn-cyan" onclick="BRMatchedOnline.toggleReady()">✅ CONFIRMAR PRONTO</button>
-            <button type="button" id="ol-btn-start" class="ol-btn ol-btn-green" onclick="BRMatchedOnline.startMatch()" hidden disabled>⚔️ INICIAR BATALHA ONLINE</button>
+
+            <!-- COLUNA CENTRAL (MAPA + SORTEIOS + INICIAR) -->
+            <div class="select-col-center">
+              <div class="mode-badge" id="ol-mode-badge">🌐 SALA ONLINE (24H)</div>
+              <div class="arena-picker" role="group" aria-label="Escolher arena online">
+                <button type="button" class="btn-arrow yellow map-arrow left" id="ol-map-prev" aria-label="Mapa anterior" title="Mapa anterior" onclick="BRMatchedOnline.cycleMap(-1)">◀</button>
+                <div class="arena-preview-box">
+                  <div class="arena-badge" id="ol-selected-arena-badge" aria-live="polite">SOHO</div>
+                  <div id="ol-arena-preview" class="map-mini-board" role="img" aria-label="Prévia da arena selecionada"></div>
+                </div>
+                <button type="button" class="btn-arrow yellow map-arrow right" id="ol-map-next" aria-label="Próximo mapa" title="Próximo mapa" onclick="BRMatchedOnline.cycleMap(1)">▶</button>
+              </div>
+              <div class="selection-random-actions" role="group" aria-label="Opções Aleatórias">
+                <button type="button" class="btn-random-select" id="ol-btn-random-hero" onclick="BRMatchedOnline.toggleRandomHero()" title="Deixar seu herói no modo Aleatório (sorteado ao iniciar)">🎲 HERÓI ALEATÓRIO</button>
+                <button type="button" class="btn-random-select btn-random-map" id="ol-btn-random-map" onclick="BRMatchedOnline.toggleRandomMap()" title="Deixar a arena no modo Aleatório (sorteada ao iniciar)">🎲 MAPA ALEATÓRIO</button>
+              </div>
+              <div class="selection-random-status" id="ol-random-status" role="status" aria-live="polite"></div>
+              <button type="button" class="btn-start" id="ol-btn-start" onclick="BRMatchedOnline.startMatch()" hidden disabled>⚔️ INICIAR BATALHA!</button>
+              <div id="ol-ready-hint" class="selection-ready-hint" aria-live="polite">Confirme seu herói para iniciar a batalha online.</div>
+            </div>
+
+            <!-- COLUNA JOGADOR 2 -->
+            <div class="select-col">
+              <div class="ribbon-banner blue" id="ol-p2-banner">JOGADOR 2</div>
+              <div class="hero-frame gold-frame" id="ol-p2-frame">
+                <div class="hero-top-plate" id="ol-p2-top-plate"></div>
+                <button type="button" class="btn-arrow cyan left" id="ol-p2-prev" onclick="BRMatchedOnline.cycleHero(-1)" aria-label="Herói anterior">◀</button>
+                <div class="hero-card-art" id="ol-p2-card-display" onclick="BRMatchedOnline.inspectHero(2)"></div>
+                <button type="button" class="btn-arrow cyan right" id="ol-p2-next" onclick="BRMatchedOnline.cycleHero(1)" aria-label="Próximo herói">▶</button>
+              </div>
+              <button type="button" class="btn-confirm" id="ol-btn-confirm-p2" onclick="BRMatchedOnline.toggleReadyForSeat(2)">CONFIRMAR HERÓI</button>
+              <div class="stats-legend-bar">
+                <div class="legend-item"><span class="leg-ico">❤️</span><div><b>VIDA</b><br>Pontos de vida</div></div>
+                <div class="legend-item"><span class="leg-ico">🥾</span><div><b>MOVIMENTO</b><br>Casas por manobra</div></div>
+                <div class="legend-item"><span class="leg-ico">⚔️</span><div><b>ALCANCE</b><br>Corpo / Distância</div></div>
+              </div>
+            </div>
           </div>
         </div>
 
