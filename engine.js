@@ -3189,9 +3189,24 @@ function selectManeuverActor(unit) {
   updateArenaUI();
   return true;
 }
+function brm4FindManeuverDoorActor(doorId) {
+  const isBotTurn = (currentGameMode === 'solo' && activePlayer === 2);
+  if (interactionState !== 'MANEUVER_QUEUE' || isSelectingBoostCard || isBotTurn) return null;
+  const check = (entry) => entry && entry.obj && entry.obj.hp > 0 && entry.obj.pos >= 0 &&
+    brm4UnitAdjacentDoors(entry.obj.pos).some(d => d.id === doorId);
+  if (currentManeuverActor) return check(currentManeuverActor) ? currentManeuverActor : null;
+  if (Array.isArray(maneuverFightersQueue)) {
+    return maneuverFightersQueue.find(check) || null;
+  }
+  return null;
+}
 function brm4ToggleDoorDuringManeuver(doorId) {
   if (localHandLocked() || isGameOver) return false;
-  if (interactionState !== 'MANEUVER_QUEUE' || !currentManeuverActor || isSelectingBoostCard) return false;
+  if (interactionState !== 'MANEUVER_QUEUE' || isSelectingBoostCard) return false;
+  if (!currentManeuverActor) {
+    const autoActor = brm4FindManeuverDoorActor(doorId);
+    if (!autoActor || !selectManeuverActor(autoActor.obj)) return false;
+  }
   const door = brm4GetActiveDoors().find(d => d.id === doorId);
   if (!door) return false;
   const unit = currentManeuverActor.obj;
@@ -7134,15 +7149,16 @@ function updateArenaUI(forceInitNodes = false) {
   container.querySelectorAll('.brm4-door-token').forEach(el => el.remove());
   const activeDoors = brm4GetActiveDoors();
   if (activeDoors.length > 0 && !isMapEditorActive) {
-    const maneuverDoorMode = interactionState === 'MANEUVER_QUEUE' && !!currentManeuverActor && !isSelectingBoostCard && !botIsActing;
-    const adjDoorIds = maneuverDoorMode ? new Set(brm4UnitAdjacentDoors(currentManeuverActor.obj.pos).map(d => d.id)) : new Set();
-    const remainingMov = maneuverDoorMode ? getManeuverMaxDist(currentManeuverActor) : 0;
+    const inManeuverDoors = interactionState === 'MANEUVER_QUEUE' && !isSelectingBoostCard && !botIsActing;
     const maxClosed = brm4GetMaxClosedDoors();
     activeDoors.forEach(door => {
       const closed = brm4ClosedDoors.has(door.id);
-      const isAdj = adjDoorIds.has(door.id);
+      const actorForDoor = inManeuverDoors ? brm4FindManeuverDoorActor(door.id) : null;
+      const isAdj = !!actorForDoor;
+      const remainingMov = actorForDoor ? (actorForDoor === currentManeuverActor ? getManeuverMaxDist(actorForDoor) : ((actorForDoor.owner?.move || 2) + currentManeuverBoostBonus)) : 0;
       const canClose = isAdj && !closed && brm4ClosedDoors.size < maxClosed;
       const canOpen = isAdj && closed && remainingMov >= 1;
+      const adjClosedNoMov = isAdj && closed && remainingMov < 1;
       const interactive = canClose || canOpen;
       if (!closed && !interactive) return;
       const dEl = document.createElement('button');
@@ -7152,14 +7168,17 @@ function updateArenaUI(forceInitNodes = false) {
       dEl.style.top = `${door.y}px`;
       dEl.dataset.doorId = door.id;
       dEl.title = closed
-        ? (canOpen ? `${door.label} (FECHADA) — Clique para ABRIR (custa 1 mov.)` : `${door.label} (FECHADA — bloqueia movimento, ataques e zonas)`)
+        ? (canOpen ? `${door.label} (FECHADA) — Clique para ABRIR (custa 1 mov.)` : (adjClosedNoMov ? `${door.label} (FECHADA) — Sem movimento restante para abrir (custa 1 mov.; use Reforço ou abra no próximo turno)` : `${door.label} (FECHADA — bloqueia movimento, ataques e zonas)`))
         : `${door.label} (ABERTA) — Clique para FECHAR (grátis: 0 mov.)`;
       if (closed) {
-        dEl.innerHTML = `<span class="brm4-door-bar"></span>${canOpen ? '<span class="brm4-door-tag">ABRIR (-1)</span>' : ''}`;
+        const tagHtml = canOpen
+          ? '<span class="brm4-door-tag unlock-tag">🔓 ABRIR (-1)</span>'
+          : (adjClosedNoMov ? '<span class="brm4-door-tag locked-tag">🔒 0 MOV.</span>' : '');
+        dEl.innerHTML = `<span class="brm4-door-bar"></span>${tagHtml}`;
         const dBar = dEl.querySelector('.brm4-door-bar');
         if (dBar) dBar.style.backgroundImage = `${formatCardUrl('LAYOUT/ACESSÓRIOS/marcador de porta fechada_heorot.png')}, ${formatCardUrl('LAYOUT/ACESSORIOS/marcador de porta fechada_heorot.png')}`;
       } else {
-        dEl.innerHTML = `<span class="brm4-door-tag open-tag">FECHAR (0)</span>`;
+        dEl.innerHTML = `<span class="brm4-door-tag open-tag">🚪 FECHAR (0)</span>`;
       }
       if (interactive) {
         dEl.onclick = (e) => { e.stopPropagation(); brm4ToggleDoorDuringManeuver(door.id); };
