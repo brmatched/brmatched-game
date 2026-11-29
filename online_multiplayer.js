@@ -9,16 +9,19 @@
   const STORAGE_SERVER_KEY = 'brmatched_online_server_v3';
   const STORAGE_NAME_KEY = 'brmatched_online_name_v3';
   const SESSION_ROOM_KEY = 'brmatched_online_session_v3';
+  const OFFICIAL_SERVER_URL = 'https://brmatched-online.onrender.com';
 
   function defaultServerUrl() {
     try {
       const saved = localStorage.getItem(STORAGE_SERVER_KEY);
-      if (saved && /^https?:\/\//i.test(saved)) return saved.replace(/\/+$/, '');
+      if (saved && /^https?:\/\//i.test(saved) && !/^http:\/\/localhost:8787\/?$/i.test(saved)) {
+        return saved.replace(/\/+$/, '');
+      }
     } catch {}
     if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       return window.location.origin.replace(/\/+$/, '');
     }
-    return 'http://localhost:8787';
+    return OFFICIAL_SERVER_URL;
   }
 
   const state = {
@@ -105,27 +108,32 @@
       try { localStorage.setItem(STORAGE_SERVER_KEY, state.serverUrl); } catch {}
     }
     const t0 = performance.now();
+    if (badge) {
+      badge.textContent = '🟡 Conectando ao servidor oficial 24h...';
+      badge.dataset.state = 'wait';
+    }
+    if (!silent) setStatus('Conectando ao servidor oficial (na primeira conexão do dia pode levar até ~20s)...', 'info');
     try {
       const info = await api('GET', '/api/health');
       const ms = Math.max(1, Math.round(performance.now() - t0));
       state.pingMs = ms;
       if (badge) {
-        badge.textContent = `🟢 Conectado (${ms}ms) · ${info.roomsActive || 0} sala(s)`;
+        badge.textContent = `🟢 Servidor Oficial Online (${ms}ms) · ${info.roomsActive || 0} sala(s)`;
         badge.dataset.state = 'ok';
       }
       const hudPing = $('ol-hud-ping');
       if (hudPing) hudPing.textContent = `🟢 ${ms}ms`;
-      if (!silent) setStatus('Servidor online pronto! Crie uma sala ou entre com um código.', 'ok');
+      if (!silent) setStatus('Servidor oficial pronto! Crie uma sala ou entre com um código de 6 letras.', 'ok');
       return true;
     } catch {
       state.pingMs = null;
       if (badge) {
-        badge.textContent = '🔴 Servidor offline — execute iniciar-servidor-online.bat ou informe a URL';
+        badge.textContent = '🔴 Sem conexão — clique em Testar novamente ou verifique sua internet';
         badge.dataset.state = 'err';
       }
       const hudPing = $('ol-hud-ping');
       if (hudPing) hudPing.textContent = '🔴 Reconectando';
-      if (!silent) setStatus('Não foi possível conectar ao servidor. Verifique o endereço ou ligue o servidor local.', 'err');
+      if (!silent) setStatus('Não foi possível conectar ao servidor. Aguarde alguns segundos e clique em Testar Conexão.', 'err');
       return false;
     }
   }

@@ -49,6 +49,16 @@
   border: 1px solid rgba(148, 163, 184, 0.35);
   color: #e2e8f0;
 }
+.btn-menu-online {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 52%, #0369a1 100%) !important;
+  color: #f0f9ff !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.btn-menu-online:hover {
+  filter: brightness(1.1);
+}
+.ol-health-pill[data-state="wait"] { border-color: rgba(250, 204, 21, 0.55); color: #fde047; }
 .ol-health-pill[data-state="ok"]  { border-color: rgba(34, 197, 94, 0.6); color: #86efac; }
 .ol-health-pill[data-state="err"] { border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; }
 
