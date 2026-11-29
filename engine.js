@@ -1745,9 +1745,6 @@ function createLifeMarker(label, key, hp, maxHp) {
   const group = document.createElement('div');
   group.className = 'life-dial-group';
   group.dataset.markerKey = key;
-  const title = document.createElement('span');
-  title.className = 'life-dial-label';
-  title.textContent = label;
   const dial = document.createElement('div');
   dial.className = 'life-dial';
   dial.setAttribute('role', 'img');
@@ -1773,7 +1770,7 @@ function createLifeMarker(label, key, hp, maxHp) {
   const number = document.createElement('span');
   number.className = 'life-current-number';
   dial.appendChild(number);
-  group.append(title, dial);
+  group.append(dial);
   updateLifeMarker(group, label, hp, maxHp);
   return group;
 }

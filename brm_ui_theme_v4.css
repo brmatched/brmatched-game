@@ -957,3 +957,13 @@
   margin-top: 2px !important;
 }
 
+/* Marcadores de vida na arena: somente o disco com moldura (sem rótulo de nome acima) */
+#arena-screen .hero-side-card .life-dials {
+  align-items: center !important;
+  margin-top: 6px;
+}
+#arena-screen .life-dial-label {
+  display: none !important;
+}
+
+
