@@ -1,6 +1,6 @@
-# ⚔️ BRMATCHED — A Batalha de Mitos (Beta 3.1 • Londres Meia-Noite + Salas Online 24h)
+# ⚔️ BRMATCHED — A Batalha de Mitos (Beta 4.0 • Beowulf vs Chapeuzinho Vermelho + Salas Online 24h)
 
-**BRMATCHED** é um jogo brasileiro gratuito de **Deck-Building com Tabuleiro (Sistema DBT)** para Windows PC, com artes em estilo *graphic novel*, 10 heróis lendários, 300 cartas oficiais em PT-BR, 6 arenas ilustradas e **Salas Online 24h**.
+**BRMATCHED** é um jogo brasileiro gratuito de **Deck-Building com Tabuleiro (Sistema DBT)** para Windows PC, com artes em estilo *graphic novel*, **12 heróis lendários**, **360 cartas oficiais em PT-BR**, **7 arenas ilustradas** (incluindo Heorot com portas táticas) e **Salas Online 24h**.
 
 - 🌐 **Site oficial & Downloads:** https://brmatched.github.io/
 - 🔒 **Privacy Policy / Política de Privacidade:** https://brmatched.github.io/privacy/
@@ -8,10 +8,10 @@
 
 ---
 
-## 🎮 Conteúdo do Beta 3.1 (Londres Meia-Noite + Salas Online)
-- **10 Heróis Jogáveis:** Medusa, Rei Arthur, Alice, Sinbad, Pé-Grande, Robin Hood, Sherlock Holmes (Dr. Watson), Drácula (3 Irmãs), Homem Invisível (3 Névoas) e Dr. Jekyll & Sr. Hyde.
-- **6 Arenas:** Marmoreal, Sarpedon, Floresta de Sherwood, Yukon, Soho e Mansão Baskerville (com Passagens Secretas).
-- **Modos de Jogo:** Solo contra IA tática, 2 Jogadores no mesmo PC (com sigilo de mão) e **Salas Online 24h** com código de 6 letras.
+## 🎮 Conteúdo do Beta 4.0 (Beowulf vs Chapeuzinho Vermelho + Salas Online 24h)
+- **12 Heróis Jogáveis:** Medusa, Rei Arthur, Alice, Sinbad, Pé-Grande, Robin Hood, Sherlock Holmes (Dr. Watson), Drácula (3 Irmãs), Homem Invisível (3 Névoas), Dr. Jekyll & Sr. Hyde, **Beowulf (com Wiglaf e pontos de Fúria)** e **Chapeuzinho Vermelho (com Caçador e mecânica da Cesta)**.
+- **7 Arenas:** Marmoreal, Sarpedon, Floresta de Sherwood, Yukon, Soho, Mansão Baskerville (Passagens Secretas) e **Heorot (com 5 Portas Táticas)**.
+- **Modos de Jogo:** Solo contra IA tática, 2 Jogadores no mesmo PC (com sigilo de mão) e **Salas Online 24h** com código de 6 letras e privacidade de mão.
 
 ---
 
@@ -29,8 +29,9 @@ npm run desktop
 ```bash
 npm run verificar:beta
 npm run test:beta3:rules
+npm run test:beta4
 node testes/teste_beta3_todas_cartas.js
-npm run gerar-instalador:beta3
+npm run gerar-instalador:beta4
 ```
 
 ---

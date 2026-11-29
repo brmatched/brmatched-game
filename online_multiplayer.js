@@ -1,6 +1,6 @@
 /* ==========================================================================
-   BRMATCHED — Cliente Multiplayer Online (v3.0 Arena Oficial)
-   Conecta a Arena oficial do Beta 3.0 (10 heróis, 6 mapas, 300 cartas)
+   BRMATCHED — Cliente Multiplayer Online (v4.0 Arena Oficial)
+   Conecta a Arena oficial do Beta 4.0 (12 heróis, 7 arenas, 360 cartas)
    ao servidor de salas via REST + SSE, mantendo a mão de cada jogador privada.
    ========================================================================== */
 (() => {
@@ -274,8 +274,9 @@
     if (!exported) return;
     const hash = JSON.stringify({
       ap: exported.activePlayer, al: exported.actionsLeft, is: exported.interactionState,
-      f1: [exported.fighter1?.hp, exported.fighter1?.pos, exported.fighter1?.form, exported.fighter1?.hand?.length, exported.fighter1?.discard?.length, exported.fighter1?.fogNodes],
-      f2: [exported.fighter2?.hp, exported.fighter2?.pos, exported.fighter2?.form, exported.fighter2?.hand?.length, exported.fighter2?.discard?.length, exported.fighter2?.fogNodes],
+      cd: exported.closedDoors || [],
+      f1: [exported.fighter1?.hp, exported.fighter1?.pos, exported.fighter1?.form, exported.fighter1?.rage, exported.fighter1?.hand?.length, exported.fighter1?.discard?.length, exported.fighter1?.discard?.slice(-1)?.[0]?.name || null, exported.fighter1?.fogNodes],
+      f2: [exported.fighter2?.hp, exported.fighter2?.pos, exported.fighter2?.form, exported.fighter2?.rage, exported.fighter2?.hand?.length, exported.fighter2?.discard?.length, exported.fighter2?.discard?.slice(-1)?.[0]?.name || null, exported.fighter2?.fogNodes],
       sk1: (exported.fighter1?.sidekicks || []).map(s => [s.hp, s.pos]),
       sk2: (exported.fighter2?.sidekicks || []).map(s => [s.hp, s.pos]),
       pa: exported.pendingAttackCard?.name || null,
