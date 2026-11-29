@@ -3205,7 +3205,7 @@ function brm4ToggleDoorDuringManeuver(doorId) {
     }
     brm4ClosedDoors.add(doorId);
     rebuildGraph();
-    playSoundEffect('block.mp3', 210, 'triangle', 0.22);
+    playSoundEffect('porta fechando.mp3', 210, 'triangle', 0.28);
     addBattleLog(`🚪 ${unit.name} fechou a ${door.label} (0 movimento).`, activePlayer === 1 ? 'p1' : 'p2');
     setBannerLog(`🚪 ${door.label} FECHADA! ${unit.name} ainda pode mover até ${getManeuverMaxDist(currentManeuverActor)} espaço(s).`, activePlayer === 1 ? 'p1' : 'p2', true);
     window.BRMatchedFX?.doorFX?.(door, true);
@@ -3221,7 +3221,7 @@ function brm4ToggleDoorDuringManeuver(doorId) {
     currentManeuverActorDoorSpent++;
     brm4ClosedDoors.delete(doorId);
     rebuildGraph();
-    playSoundEffect('click.mp3', 380, 'triangle', 0.2);
+    playSoundEffect('porta abrindo.mp3', 380, 'triangle', 0.28);
     const leftAfter = getManeuverMaxDist(currentManeuverActor);
     addBattleLog(`🚪 ${unit.name} abriu a ${door.label} (-1 movimento; restam ${leftAfter}).`, activePlayer === 1 ? 'p1' : 'p2');
     setBannerLog(`🚪 ${door.label} ABERTA! ${unit.name} tem ${leftAfter} movimento(s) restante(s).`, activePlayer === 1 ? 'p1' : 'p2', true);

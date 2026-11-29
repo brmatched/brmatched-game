@@ -50,7 +50,13 @@ window.BRMatchedAudioCatalog = Object.freeze({
     'watson_atack.mp3': 'watson_atack.mp3',
     'irmas_atack.mp3': 'irmas_atack.mp3',
     'homeminvisivel_atack.mp3': 'homeminvisivel_atack.mp3',
-    'jekyllehyde_atack.mp3': 'jekyllehyde_atack.mp3'
+    'jekyllehyde_atack.mp3': 'jekyllehyde_atack.mp3',
+    'beowulf_atack.mp3': 'beowulf_atack.mp3',
+    'chapeuzinho_atack.mp3': 'chapeuzinho_atack.mp3',
+    'door_open.mp3': 'porta abrindo.mp3',
+    'door_close.mp3': 'porta fechando.mp3',
+    'porta abrindo.mp3': 'porta abrindo.mp3',
+    'porta fechando.mp3': 'porta fechando.mp3'
   }),
   attacks: Object.freeze({
     alice:'alice_atack.mp3', arthur:'reiarthur_atack.mp3', reiarthur:'reiarthur_atack.mp3',
@@ -61,7 +67,8 @@ window.BRMatchedAudioCatalog = Object.freeze({
     irmas:'irmas_atack.mp3',
     invisible:'homeminvisivel_atack.mp3', homeminvisivel:'homeminvisivel_atack.mp3',
     jekyll:'jekyllehyde_atack.mp3', hyde:'jekyllehyde_atack.mp3',
-    beowulf:'reiarthur_atack.mp3', wiglaf:'reiarthur_atack.mp3',
-    littlered:'alice_atack.mp3', chapeuzinhovermelho:'alice_atack.mp3', cacador:'robin hood_atack.mp3'
+    beowulf:'beowulf_atack.mp3', wiglaf:'reiarthur_atack.mp3',
+    littlered:'chapeuzinho_atack.mp3', chapeuzinho:'chapeuzinho_atack.mp3', chapeuzinhovermelho:'chapeuzinho_atack.mp3',
+    cacador:'robin hood_atack.mp3', 'caçador':'robin hood_atack.mp3'
   })
 });
