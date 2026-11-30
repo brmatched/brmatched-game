@@ -835,6 +835,8 @@
 #hero-select-screen .arena-picker,
 #online-lobby-screen .arena-picker {
   width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
   box-sizing: border-box !important;
 }
 #hero-select-screen .arena-picker .arena-preview-box,
@@ -842,6 +844,14 @@
   flex: 1 1 100% !important;
   width: 100% !important;
   min-width: 0 !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+#hero-select-screen .arena-picker .map-mini-board,
+#online-lobby-screen .arena-picker .map-mini-board {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
 }
 #hero-select-screen .hero-frame.gold-frame,
 #online-lobby-screen .hero-frame.gold-frame,
@@ -962,10 +972,15 @@
   width: 100% !important;
   box-sizing: border-box !important;
   border-radius: 10px !important;
-  background: rgba(3, 8, 17, 0.78) !important;
-  border: 1.5px solid rgba(250, 204, 21, 0.35) !important;
+  background: rgba(3, 8, 17, 0.82) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.42) !important;
   padding: 6px 8px !important;
   margin-top: 2px !important;
+  color: #cbd5e1 !important;
+}
+#hero-select-screen .stats-legend-bar b,
+#online-lobby-screen .stats-legend-bar b {
+  color: #fde047 !important;
 }
 
 /* Marcadores de vida na arena: somente o disco com moldura (sem rótulo de nome acima) */
