@@ -735,7 +735,7 @@ function v59StartDirectBoardPick(kind, options, controllerPlayer, title, onChose
 function v59Choose(options, controllerPlayer, title, onChosen, privateHand = false) {
   if (!options.length) { onChosen(null); return; }
   if (options.length === 1) { onChosen(options[0]); return; }
-  const human = currentGameMode === 'multi' || currentGameMode === 'online' || controllerPlayer === 1;
+  const human = currentGameMode === 'multi' || (currentGameMode === 'online' ? (controllerPlayer === onlineMySeat) : (controllerPlayer === 1));
   if (!human) {
     const best = options.reduce((a,b) => (b.score || 0) > (a.score || 0) ? b : a);
     onChosen(best); return;
@@ -822,6 +822,12 @@ function v59ApplyDamage(target, damage, label) {
 }
 function v59ChooseDiscard(victim, player, source, done) {
   if (!victim.hand.length) { done(); return; }
+  if (currentGameMode === 'online' && victim.hand.some(c => c && c.hidden)) {
+    brmDiscardRandomFromVictim(victim);
+    window.BRMatchedFX?.forcedDiscard?.(victim, fighter1, fighter2);
+    addBattleLog(`${source}: ${victim.name} descartou 1 carta (sincronizada pelo servidor).`, 'sys');
+    updateArenaUI(); done(); return;
+  }
   const opts = victim.hand.map((card,idx) => ({label: `${card.titlePt||card.name} (valor ${card.val || 0})`, idx, handPickOwner: victim, score: card.val || card.boost || 0}));
   v59Choose(opts, player, `${source}: ${victim.name}, escolha 1 carta para descartar`, choice => {
     if (choice && victim.hand[choice.idx]) {
@@ -5084,12 +5090,38 @@ function onHumanDefenseSelected(handIdx) {
     defCardUsed = enemyOwner.hand.splice(handIdx, 1)[0]; enemyOwner.discard.push(defCardUsed); addBattleLog(`🛡️ ${tempTarget.obj.name} jogou uma carta de defesa.`, tempTarget.player === 1 ? 'p1' : 'p2'); 
   } else { addBattleLog(`🛡️ ${tempTarget.obj.name} optou por não defender.`, tempTarget.player === 1 ? 'p1' : 'p2'); }
   // No Online, a carta de ataque está mascarada (hidden) no PC do defensor.
-  // Enviamos a defesa escolhida ao servidor para que o atacante revele e resolva o combate com os valores reais!
+  // Resolvemos escolhas privadas do defensor (ex.: Elementary do Sherlock, O Rei da Guerra do Beowulf)
+  // aqui no PC do próprio defensor antes de enviar ONLINE_RESOLVE_COMBAT ao atacante!
   if (currentGameMode === 'online' && pendingAttackCard && pendingAttackCard.hidden) {
-    pendingDefenseCard = defCardUsed || null;
-    interactionState = 'ONLINE_RESOLVE_COMBAT';
-    setBannerLog(`⚔️ Defesa enviada! Aguardando revelação do combate...`, 'sys', true);
-    updateArenaUI();
+    const attackerOwner = (activePlayer === 1) ? fighter1 : fighter2;
+    const sendOnlineDefense = () => {
+      pendingDefenseCard = defCardUsed || null;
+      interactionState = 'ONLINE_RESOLVE_COMBAT';
+      setBannerLog(`⚔️ Defesa enviada! Aguardando revelação do combate...`, 'sys', true);
+      updateArenaUI();
+    };
+    if (defCardUsed?.name === 'Elementary' && enemyOwner.id === 'sherlock' && !defCardUsed.brm3ElementaryResolved) {
+      brm3ResolveElementaryDefense(defCardUsed, attackerOwner, enemyOwner, sendOnlineDefense);
+      return;
+    }
+    if (defCardUsed?.name === 'The War-King' && enemyOwner.id === 'beowulf' && !defCardUsed.brm4WarKingResolved && brm4GetRage(enemyOwner) > 0) {
+      const maxR = brm4GetRage(enemyOwner);
+      const defPlayer = enemyOwner === fighter1 ? 1 : 2;
+      const opts = [];
+      for (let s = 0; s <= maxR; s++) {
+        const projDef = (Number(defCardUsed.val) || 1) + s * 2;
+        opts.push({ label: s === 0 ? 'Não gastar Fúria (Defesa 1)' : `🔥 Gastar ${s} de Fúria (Defesa +${s * 2} → ${projDef})`, spend: s, score: s === maxR ? 20 : 10 });
+      }
+      v59Choose(opts, defPlayer, `O Rei da Guerra (Fúria: ${maxR}/3): quanta Fúria deseja gastar?`, pick => {
+        defCardUsed.brm4WarKingResolved = true;
+        const spent = Number(pick?.spend) || 0;
+        if (spent > 0 && brm4SpendRage(enemyOwner, spent, 'O Rei da Guerra')) defCardUsed.brm4WarKingSpent = spent;
+        else defCardUsed.brm4WarKingSpent = 0;
+        sendOnlineDefense();
+      });
+      return;
+    }
+    sendOnlineDefense();
     return;
   }
   interactionState = 'IDLE'; checkAttackBoostPhase(pendingAttackCard, defCardUsed);

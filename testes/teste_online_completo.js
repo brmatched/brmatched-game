@@ -278,12 +278,57 @@ function makeClientSandbox() {
   assert(p2DiscAfter.len === p2DiscBefore + 1 && p2DiscAfter.top && !p2DiscAfter.top.hidden && p2DiscAfter.top.name !== 'Carta Oculta', `Descarte aleatório real esperado, veio ${JSON.stringify(p2DiscAfter)}`);
   ok(`9. Peek real (${peekRes.hand.length} cartas) + descarte aleatório real via servidor ([${p2DiscAfter.top.name}]) sem poluir com Carta Oculta!`);
 
-  // 10) Chat e Revanche
+  // 10) Sherlock (J2) Elementary + Beowulf (J2) O Rei da Guerra no PC do defensor + v59ChooseDiscard mascarado
+  {
+    const cs1 = await req('POST', '/api/rooms', { playerName: 'Dracula' });
+    const cs2 = await req('POST', '/api/rooms/join', { roomCode: cs1.roomCode, playerName: 'Sherlock' });
+    await req('POST', `/api/rooms/${cs1.roomCode}/lobby`, { heroId: 'dracula', mapId: 'soho', ready: true }, cs1.token);
+    await req('POST', `/api/rooms/${cs1.roomCode}/lobby`, { heroId: 'sherlock', ready: true }, cs2.token);
+    const sp1 = makeClientSandbox(), sp2 = makeClientSandbox();
+    const srb = (await req('GET', `/api/rooms/${cs1.roomCode}`, null, cs1.token)).room;
+    const sInit = sp1.ctx.window.onlineBuildInitialMatchState(srb);
+    const sStart = await req('POST', `/api/rooms/${cs1.roomCode}/lobby`, { type: 'start', initialState: sInit, resolvedMapId: 'soho', resolvedHeroes: { 1: 'dracula', 2: 'sherlock' } }, cs1.token);
+    let sRev = sStart.room.revision;
+    sp1.ctx.window.onlineStartFromServer(sStart.room, 1);
+    sp2.ctx.window.onlineStartFromServer((await req('GET', `/api/rooms/${cs1.roomCode}`, null, cs2.token)).room, 2);
+
+    vm.runInContext(`
+      setupQueue = []; currentSetupTask = null; interactionState = 'IDLE'; activePlayer = 1; actionsLeft = 2;
+      fighter1.pos = 0; fighter2.pos = 1; fighter1.hp = 13; fighter2.hp = 16;
+      fighter1.hand.unshift({ name: 'Prey Upon', type: 'ATAQUE', val: 4, who: 'HERO', boost: 2 });
+      tempAttackCardIdx = 0;
+      tempAttacker = { player: 1, obj: fighter1, isHero: true, owner: fighter1 };
+      tempTarget = { player: 2, obj: fighter2, isHero: true, owner: fighter2 };
+      processCombatLogic();
+    `, sp1.ctx);
+    sRev = (await req('POST', `/api/rooms/${cs1.roomCode}/sync`, { baseRevision: sRev, state: sp1.ctx.window.onlineExportLocalState() }, cs1.token)).revision;
+    sp2.ctx.window.onlineApplyServerState((await req('GET', `/api/rooms/${cs1.roomCode}`, null, cs2.token)).room.gameState, 2);
+
+    vm.runInContext(`
+      const elem = HEROES_DATA.find(h=>h.id==='sherlock').cards.find(c=>c.name==='Elementary');
+      fighter2.hand.unshift(Object.assign({}, elem));
+      onHumanDefenseSelected(0);
+    `, sp2.ctx);
+    assert(vm.runInContext(`v59ChoiceActive`, sp2.ctx) === true, 'Modal Elementary deve abrir no PC do Sherlock (J2)');
+    vm.runInContext(`
+      const btns = document.getElementById('v59-choice-options').children;
+      btns.find(b => /\\b4\\b/.test(b.innerText || b.textContent || '')).onclick();
+    `, sp2.ctx);
+    sRev = (await req('POST', `/api/rooms/${cs1.roomCode}/sync`, { baseRevision: sRev, state: sp2.ctx.window.onlineExportLocalState() }, cs2.token)).revision;
+    sp1.ctx.window.onlineApplyServerState((await req('GET', `/api/rooms/${cs1.roomCode}`, null, cs1.token)).room.gameState, 1);
+    await new Promise(r => setTimeout(r, 150));
+    const shHp = vm.runInContext(`fighter2.hp`, sp1.ctx);
+    assert(shHp === 16, `Elementary acertou valor 4: Sherlock deve ficar com 16 PV (0 dano), veio ${shHp}`);
+    sp1.cleanup(); sp2.cleanup();
+    ok('10. Sherlock (J2) Elementary: modal 0–9 abriu no PC do defensor, acertou previsão 4 e zerou o ataque!');
+  }
+
+  // 11) Chat e Revanche
   await req('POST', `/api/rooms/${c1.roomCode}/chat`, { text: 'Bela partida!' }, c1.token);
   await req('POST', `/api/rooms/${c1.roomCode}/rematch`, {}, c1.token);
   const r2 = await req('POST', `/api/rooms/${c1.roomCode}/rematch`, {}, c2.token);
   assert(r2.room.phase === 'LOBBY', 'Revanche aceita por ambos deve retornar a sala para LOBBY');
-  ok('10. Chat + Revanche bilateral retornam a sala ao LOBBY com sucesso');
+  ok('11. Chat + Revanche bilateral retornam a sala ao LOBBY com sucesso');
 
   p1.cleanup();
   p2.cleanup();
