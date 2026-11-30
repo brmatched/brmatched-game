@@ -334,6 +334,7 @@
       sk1: (exported.fighter1?.sidekicks || []).map(s => [s.hp, s.pos]),
       sk2: (exported.fighter2?.sidekicks || []).map(s => [s.hp, s.pos]),
       pa: exported.pendingAttackCard?.name || null,
+      pd: exported.pendingDefenseCard?.name || null,
       sq: exported.setupQueue?.length || 0,
       pq: exported.postCombatQueue?.length || 0,
       go: exported.isGameOver,
