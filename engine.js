@@ -2469,7 +2469,7 @@ function launchBattle() {
     if (fighter1.sidekick) { for (let i = 0; i < fighter1.sidekick.count; i++) { setupQueue.push({ type: 'PLACE_SIDEKICK', player: 1, fighter: fighter1, index: i + 1, total: fighter1.sidekick.count }); } }
     if (fighter1.id === 'alice') { setupQueue.push({ type: 'ALICE_SIZE', player: 1, fighter: fighter1 }); }
     if (fighter1.id === 'invisible') { fighter1.fogNodes = []; for (let i = 0; i < 3; i++) { setupQueue.push({ type: 'PLACE_FOG', player: 1, fighter: fighter1, index: i + 1, total: 3 }); } }
-    if (currentGameMode === 'multi') {
+    if (currentGameMode === 'multi' || currentGameMode === 'online') {
       if (fighter2.sidekick) { for (let i = 0; i < fighter2.sidekick.count; i++) { setupQueue.push({ type: 'PLACE_SIDEKICK', player: 2, fighter: fighter2, index: i + 1, total: fighter2.sidekick.count }); } }
       if (fighter2.id === 'alice') { setupQueue.push({ type: 'ALICE_SIZE', player: 2, fighter: fighter2 }); }
       if (fighter2.id === 'invisible') { fighter2.fogNodes = []; for (let i = 0; i < 3; i++) { setupQueue.push({ type: 'PLACE_FOG', player: 2, fighter: fighter2, index: i + 1, total: 3 }); } }
@@ -7253,7 +7253,11 @@ function brmOnlineCloneFighter(f) {
   copy.deck = Array.isArray(f.deck) ? f.deck.map(c => Object.assign({}, c)) : [];
   copy.discard = Array.isArray(f.discard) ? f.discard.map(c => Object.assign({}, c)) : [];
   copy.fogNodes = Array.isArray(f.fogNodes) ? [...f.fogNodes] : [];
-  copy.sidekicks = Array.isArray(f.sidekicks) ? f.sidekicks.map(s => Object.assign({}, s)) : [];
+  copy.sidekicks = Array.isArray(f.sidekicks) ? f.sidekicks.map(s => {
+    const sc = Object.assign({}, s);
+    delete sc.owner;
+    return sc;
+  }) : [];
   return copy;
 }
 function brmOnlineSerializeUnitRef(ref) {
@@ -7271,8 +7275,8 @@ function brmOnlineHydrateUnitRef(raw) {
   return { player: raw.player, obj, isHero: !!raw.isHero, owner };
 }
 function onlineExportLocalState() {
-  if (!fighter1 || !fighter2) return null;
-  const mapTask = (t) => t ? { player: t.player, type: t.type, count: t.count, placed: t.placed } : null;
+  if (!fighter1 || !fighter2 || !fighter1.id || !fighter2.id) return null;
+  const mapTask = (t) => t ? { player: t.player, type: t.type, index: t.index, total: t.total, count: t.count, placed: t.placed } : null;
   return {
     activeArenaId,
     activePlayer,
@@ -7296,23 +7300,34 @@ function onlineExportLocalState() {
     bannerText: document.getElementById('turn-banner')?.innerText || '',
   };
 }
-function onlineApplyServerState(remote, mySeat) {
+function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   if (!remote || !remote.fighter1 || !remote.fighter2) return;
   onlineMySeat = mySeat || onlineMySeat || 1;
   currentGameMode = 'online';
-  if (remote.activeArenaId && remote.activeArenaId !== activeArenaId && typeof selectArena === 'function') {
-    selectArena(remote.activeArenaId, false);
+  const targetArena = (remote.activeArenaId && ARENAS_DATA[remote.activeArenaId]) ? remote.activeArenaId : activeArenaId;
+  const arenaChanged = !!(targetArena && targetArena !== activeArenaId);
+  if (arenaChanged || forceInitNodes) {
+    selectedBattleArena = targetArena || 'marmoreal';
+    applyArenaMap(selectedBattleArena);
+    drawBoardSvg();
   }
   fighter1 = brmOnlineCloneFighter(remote.fighter1); fighter1.owner = fighter1;
+  (fighter1.sidekicks || []).forEach(s => { s.owner = fighter1; });
   fighter2 = brmOnlineCloneFighter(remote.fighter2); fighter2.owner = fighter2;
+  (fighter2.sidekicks || []).forEach(s => { s.owner = fighter2; });
+  const hudP1Ico = document.getElementById('hud-p1-ico'); if (hudP1Ico) { if (fighter1.iconImg) { hudP1Ico.style.backgroundImage = safeBgImg(fighter1.iconImg); hudP1Ico.innerText = ''; } else { hudP1Ico.style.backgroundImage = 'none'; hudP1Ico.innerText = fighter1.iconFallback || ''; } }
+  const p1Pass = document.getElementById('hud-p1-passive'); if (p1Pass) p1Pass.innerText = fighter1.passive || '';
+  const hudP2Ico = document.getElementById('hud-p2-ico'); if (hudP2Ico) { if (fighter2.iconImg) { hudP2Ico.style.backgroundImage = safeBgImg(fighter2.iconImg); hudP2Ico.innerText = ''; } else { hudP2Ico.style.backgroundImage = 'none'; hudP2Ico.innerText = fighter2.iconFallback || ''; } }
+  const p2Pass = document.getElementById('hud-p2-passive'); if (p2Pass) p2Pass.innerText = fighter2.passive || '';
   activePlayer = remote.activePlayer || 1;
   actionsLeft = Number.isInteger(remote.actionsLeft) ? remote.actionsLeft : 2;
   interactionState = remote.interactionState || 'IDLE';
   isGameOver = !!remote.isGameOver;
+  isProcessingTurn = false;
   if (Number.isInteger(remote.brmBattleRound)) brmBattleRound = remote.brmBattleRound;
   brm4ClosedDoors = new Set(Array.isArray(remote.closedDoors) ? remote.closedDoors : []);
   rebuildGraph();
-  const hydrateTask = (t) => t ? { player: t.player, type: t.type, count: t.count, placed: t.placed, fighter: t.player === 1 ? fighter1 : fighter2 } : null;
+  const hydrateTask = (t) => t ? { player: t.player, type: t.type, index: t.index, total: t.total, count: t.count, placed: t.placed, fighter: t.player === 1 ? fighter1 : fighter2 } : null;
   setupQueue = Array.isArray(remote.setupQueue) ? remote.setupQueue.map(hydrateTask).filter(Boolean) : [];
   currentSetupTask = hydrateTask(remote.currentSetupTask);
   pendingAttackCard = remote.pendingAttackCard ? Object.assign({}, remote.pendingAttackCard) : null;
@@ -7326,13 +7341,23 @@ function onlineApplyServerState(remote, mySeat) {
   pendingBoardPick = null;
   pendingHandPick = null;
   closeHandPickConfirmModal();
+  const aliceModal = document.getElementById('alice-size-modal');
+  if (aliceModal) {
+    if (interactionState === 'SETUP_ALICE_SIZE' && currentSetupTask && currentSetupTask.player === onlineMySeat) {
+      const titleEl = document.getElementById('alice-modal-title');
+      if (titleEl) titleEl.innerText = `🍄 TAMANHO DA ALICE (JOGADOR ${currentSetupTask.player})`;
+      aliceModal.classList.add('active');
+    } else {
+      aliceModal.classList.remove('active');
+    }
+  }
   if (isOnlineWaitingOpponent()) {
     const opp = onlineMySeat === 1 ? fighter2 : fighter1;
     setBannerLog(`⏳ Aguardando jogada de ${opp.name} (Online)...`, 'sys', true);
   } else if (remote.bannerText) {
     setBannerLog(remote.bannerText, activePlayer === 1 ? 'p1' : 'p2', true);
   }
-  updateArenaUI();
+  updateArenaUI(!!(forceInitNodes || arenaChanged));
   if (isGameOver) checkGameWinner();
 }
 function onlineBuildInitialMatchState(room) {
@@ -7342,9 +7367,14 @@ function onlineBuildInitialMatchState(room) {
   const idx2 = HEROES_DATA.findIndex(h => h.id === p2Id);
   p1HeroIdx = idx1 >= 0 ? idx1 : 0;
   p2HeroIdx = idx2 >= 0 ? idx2 : 1;
+  p1Confirmed = true;
+  p2Confirmed = true;
   currentGameMode = 'online';
   onlineMySeat = 1;
-  if (room.mapId && typeof selectArena === 'function') selectArena(room.mapId, false);
+  if (room.mapId && ARENAS_DATA[room.mapId]) {
+    selectedBattleArena = room.mapId;
+    if (typeof selectBattleArena === 'function') selectBattleArena(room.mapId);
+  }
   launchBattle();
   return onlineExportLocalState();
 }
@@ -7353,12 +7383,31 @@ function onlineStartFromServer(room, mySeat) {
   const p2Id = room.players?.[1]?.heroId || 'dracula';
   p1HeroIdx = Math.max(0, HEROES_DATA.findIndex(h => h.id === p1Id));
   p2HeroIdx = Math.max(0, HEROES_DATA.findIndex(h => h.id === p2Id));
+  p1Confirmed = true;
+  p2Confirmed = true;
   currentGameMode = 'online';
   onlineMySeat = mySeat;
-  if (room.mapId && typeof selectArena === 'function') selectArena(room.mapId, false);
+  initAudio();
+  hideCardPreview();
+  window.BRMatchedFinalFX?.reset();
+  const goOverlay = document.getElementById('game-over-overlay'); if (goOverlay) goOverlay.style.display = 'none';
+  ['discard-modal', 'v59-choice-modal', 'alice-size-modal', 'prophecy-modal', 'inspect-hand-modal'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.classList.remove('active');
+  });
+  v59ChoiceActive = false;
+  brmResetHistory();
+  const targetMap = room.gameState?.activeArenaId || room.mapId || 'marmoreal';
+  selectedBattleArena = ARENAS_DATA[targetMap] ? targetMap : 'marmoreal';
+  applyArenaMap(selectedBattleArena);
+  drawBoardSvg();
   if (typeof showScreen === 'function') showScreen('arena-screen');
-  updateArenaUI(true);
-  if (room.gameState) onlineApplyServerState(room.gameState, mySeat);
+  if (room.gameState) {
+    onlineApplyServerState(room.gameState, mySeat, true);
+  } else if (fighter1?.id && fighter2?.id) {
+    updateArenaUI(true);
+  }
+  window.BRMatchedExtraFX?.opening();
+  playSoundEffect('battle_start.mp3', 523, 'sine', 0.25);
 }
 if (typeof window !== 'undefined') {
   window.onlineExportLocalState = onlineExportLocalState;

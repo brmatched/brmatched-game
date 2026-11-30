@@ -38,6 +38,7 @@
     lastSyncHash: '',
     pingMs: null,
     pingTimer: null,
+    pollTimer: null,
     inMatch: false,
     chatOpen: false,
     unreadChat: 0,
@@ -151,6 +152,28 @@
       clearInterval(state.pingTimer);
       state.pingTimer = null;
     }
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+  }
+
+  let pollInFlight = false;
+  async function pollRoomState() {
+    if (pollInFlight || !state.roomCode || !state.token) return;
+    pollInFlight = true;
+    try {
+      const res = await api('GET', `/api/rooms/${encodeURIComponent(state.roomCode)}`);
+      if (res?.room) onRoomUpdate(res.room, 'poll');
+    } catch (err) {
+      if (err?.status === 404) {
+        leaveLocalState();
+        setStatus('A sala foi encerrada pelo anfitrião.', 'err');
+        if (typeof showScreen === 'function') showScreen('online-lobby-screen');
+      }
+    } finally {
+      pollInFlight = false;
+    }
   }
 
   function connectStream() {
@@ -161,10 +184,19 @@
     state.es = es;
 
     const handleRoomEvent = (ev, kind) => {
+      let room = null;
       try {
-        const room = JSON.parse(ev.data);
+        room = JSON.parse(ev.data);
+      } catch (parseErr) {
+        console.warn('[BRMATCHED Online] SSE JSON inválido:', parseErr);
+        return;
+      }
+      try {
         onRoomUpdate(room, kind);
-      } catch {}
+      } catch (err) {
+        console.error('[BRMATCHED Online] Erro ao processar evento', kind, err);
+        setStatus(`Erro ao atualizar sala (${kind}): ${err?.message || err}`, 'err');
+      }
     };
 
     es.addEventListener('room', (ev) => handleRoomEvent(ev, 'room'));
@@ -185,6 +217,8 @@
     };
 
     state.pingTimer = setInterval(() => checkServerHealth(true), 15000);
+    // Polling de segurança a cada 2,5s para garantir início/sincronia mesmo se SSE for bloqueado por antivírus/proxy
+    state.pollTimer = setInterval(pollRoomState, 2500);
   }
 
   function leaveLocalState() {
@@ -208,6 +242,7 @@
 
   function onRoomUpdate(room, kind) {
     if (!room) return;
+    const prevRev = state.revision || 0;
     const prevBoth = hasBothPlayers(state.room);
     const prevChatLen = state.room?.chat?.length || 0;
     state.room = room;
@@ -218,8 +253,8 @@
       setStatus('🎉 Os dois jogadores estão na sala! Escolham seus heróis (ou 🎲 Aleatório), a arena e cliquem em CONFIRMAR PRONTO.', 'ok');
     }
 
-    if (kind === 'chat' && state.inMatch && !state.chatOpen && room.chat.length > prevChatLen) {
-      state.unreadChat += (room.chat.length - prevChatLen);
+    if ((kind === 'chat' || kind === 'poll') && state.inMatch && !state.chatOpen && (room.chat?.length || 0) > prevChatLen) {
+      state.unreadChat += ((room.chat?.length || 0) - prevChatLen);
     }
 
     renderLobbyUI();
@@ -240,20 +275,30 @@
       const needEnterArena = !state.inMatch || !$('arena-screen')?.classList.contains('active');
       if (needEnterArena) {
         enterOnlineArenaFromRoom(room);
-      } else if (room.gameState.lastActorSeat !== state.seat || kind === 'start') {
+      } else if (kind === 'start') {
+        applyRemoteState(room.gameState);
+      } else if (kind === 'poll') {
+        if ((room.revision || 0) > prevRev && room.gameState.lastActorSeat !== state.seat) {
+          applyRemoteState(room.gameState);
+        }
+      } else if (room.gameState.lastActorSeat !== state.seat) {
         applyRemoteState(room.gameState);
       }
     }
   }
 
   function enterOnlineArenaFromRoom(room) {
-    state.inMatch = true;
     state.applyingRemote = true;
     try {
       if (typeof window.onlineStartFromServer === 'function') {
         window.onlineStartFromServer(room, state.seat);
       }
+      state.inMatch = true;
       renderArenaBar();
+    } catch (err) {
+      state.inMatch = false;
+      console.error('[BRMATCHED Online] Falha ao iniciar arena online:', err);
+      setStatus(`Erro ao iniciar partida online: ${err?.message || err}`, 'err');
     } finally {
       state.applyingRemote = false;
     }
@@ -565,7 +610,9 @@
       });
       if (res?.room) onRoomUpdate(res.room, 'start');
     } catch (err) {
-      setStatus(err.message, 'err');
+      state.inMatch = false;
+      if (typeof showScreen === 'function') showScreen('online-lobby-screen');
+      setStatus(`Não foi possível iniciar a partida online: ${err.message}`, 'err');
     }
   }
 
