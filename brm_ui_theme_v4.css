@@ -1157,6 +1157,78 @@ body.brm-viewport-compact #arena-screen .hud-bottom {
   flex: 1 1 auto;
 }
 
+/* ============================================================================
+   14. BARRA DE ORGANIZAÇÃO DA PILHA DE DESCARTE (PADRÃO VISUAL DOURADO)
+   ============================================================================ */
+.brm-discard-sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(5, 12, 26, 0.84);
+  border: 1.5px solid rgba(250, 204, 21, 0.35);
+}
+.brm-discard-sort-label {
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 16px;
+  font-style: italic;
+  letter-spacing: 1.2px;
+  color: #fde047;
+  margin-right: 4px;
+}
+.brm-discard-sort-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(203, 213, 225, 0.45);
+  background: linear-gradient(180deg, #334155 0%, #1e293b 55%, #0f172a 100%);
+  color: #cbd5e1;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 15px;
+  font-style: italic;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+.brm-discard-sort-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  color: #ffffff;
+}
+.brm-discard-sort-btn.is-active {
+  border-color: #fff3b0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 45%),
+    linear-gradient(180deg, #fde047 0%, #eab308 55%, #a16207 100%);
+  color: #0b1120;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.48), inset 0 -2px 5px rgba(120, 53, 15, 0.45);
+}
+#discard-modal .discard-card-item.is-discard-top {
+  box-shadow: 0 0 0 2.5px #fde047, 0 8px 22px rgba(250, 204, 21, 0.45) !important;
+}
+.brm-discard-top-badge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #fff7c2;
+  background: linear-gradient(180deg, #fde047 0%, #ca8a04 100%);
+  color: #0b1120;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+
 
 
 

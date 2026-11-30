@@ -725,6 +725,13 @@
         <div class="discard-tab active" id="tab-discard-p1" onclick="openDiscardModal(1)">🗑️ P1</div>
         <div class="discard-tab" id="tab-discard-p2" onclick="openDiscardModal(2)">🗑️ P2</div>
       </div>
+      <div class="brm-discard-sort-bar" id="discard-sort-bar" role="toolbar" aria-label="Organizar cartas do descarte">
+        <span class="brm-discard-sort-label">ORGANIZAR:</span>
+        <button type="button" class="brm-discard-sort-btn is-active" data-sort="recent" onclick="setDiscardSortMode('recent')">🕒 TOPO → BASE</button>
+        <button type="button" class="brm-discard-sort-btn" data-sort="type" onclick="setDiscardSortMode('type')">🃏 TIPO</button>
+        <button type="button" class="brm-discard-sort-btn" data-sort="value" onclick="setDiscardSortMode('value')">🔢 VALOR</button>
+        <button type="button" class="brm-discard-sort-btn" data-sort="name" onclick="setDiscardSortMode('name')">🔤 NOME</button>
+      </div>
       <div class="discard-grid" id="discard-modal-grid"></div>
       <div class="discard-modal-footer" id="discard-modal-footer"></div>
     </div>

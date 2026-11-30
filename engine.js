@@ -1413,22 +1413,82 @@ function openAbilityModal(heroId) {
 }
 function closeAbilityModal() { playSoundEffect('click.mp3', 300, 'sine', 0.08); document.getElementById('ability-modal').classList.remove('active'); }
 
-function openDiscardModal(playerNum) {
-  const targetFighter = (playerNum === 1) ? fighter1 : fighter2; if (!targetFighter || !targetFighter.discard) return; playSoundEffect('card_open.mp3', 500, 'sine', 0.1);
+let brmDiscardModalPlayer = 1;
+let brmDiscardSortMode = 'recent'; // 'recent' | 'type' | 'value' | 'name'
+
+function setDiscardSortMode(mode) {
+  const valid = ['recent', 'type', 'value', 'name'];
+  brmDiscardSortMode = valid.includes(mode) ? mode : 'recent';
+  playSoundEffect('click.mp3', 520, 'sine', 0.08);
+  openDiscardModal(brmDiscardModalPlayer, true);
+}
+
+function openDiscardModal(playerNum, silentOpen = false) {
+  brmDiscardModalPlayer = (playerNum === 2) ? 2 : 1;
+  const targetFighter = (brmDiscardModalPlayer === 1) ? fighter1 : fighter2;
+  if (!targetFighter || !targetFighter.discard) return;
+  if (!silentOpen) playSoundEffect('card_open.mp3', 500, 'sine', 0.1);
   const tabP1 = document.getElementById('tab-discard-p1'); const tabP2 = document.getElementById('tab-discard-p2');
   tabP1.innerText = `🗑️ ${fighter1.name.toUpperCase()} (${fighter1.discard.length})`; tabP2.innerText = `🗑️ ${fighter2.name.toUpperCase()} (${fighter2.discard.length})`;
-  if (playerNum === 1) { tabP1.classList.add('active'); tabP2.classList.remove('active'); } else { tabP2.classList.add('active'); tabP1.classList.remove('active'); }
+  if (brmDiscardModalPlayer === 1) { tabP1.classList.add('active'); tabP2.classList.remove('active'); } else { tabP2.classList.add('active'); tabP1.classList.remove('active'); }
+  document.querySelectorAll('#discard-sort-bar .brm-discard-sort-btn').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.sort === brmDiscardSortMode);
+  });
   const grid = document.getElementById('discard-modal-grid'); grid.innerHTML = '';
-  if (targetFighter.discard.length === 0) { grid.innerHTML = `<div class="discard-empty-msg">Nenhuma carta foi descartada por ${targetFighter.name} até agora.</div>`; } else {
-    const reversedDiscard = [...targetFighter.discard].reverse();
-    reversedDiscard.forEach((card) => {
-      const cardEl = document.createElement('div'); cardEl.className = `deck-card ${card.type} discard-card-item`; if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
-      cardEl.innerHTML = ``;
-      cardEl.onclick = () => inspectCard(card, targetFighter.id); cardEl.oncontextmenu = (e) => { e.preventDefault(); inspectCard(card, targetFighter.id); };
+  const totalLen = targetFighter.discard.length;
+  if (totalLen === 0) {
+    grid.innerHTML = `<div class="discard-empty-msg">Nenhuma carta foi descartada por ${targetFighter.name} até agora.</div>`;
+  } else {
+    const typeOrder = { ATAQUE: 0, DEFESA: 1, VERSATIL: 2, ESQUEMA: 3 };
+    // Preserva 100% a ordem real de targetFighter.discard (organização puramente visual)
+    const entries = targetFighter.discard.map((card, origIdx) => ({ card, origIdx, isTop: origIdx === totalLen - 1 }));
+    if (brmDiscardSortMode === 'recent') {
+      entries.reverse();
+    } else if (brmDiscardSortMode === 'type') {
+      entries.sort((a, b) => {
+        const ta = typeOrder[a.card.type] ?? 9;
+        const tb = typeOrder[b.card.type] ?? 9;
+        if (ta !== tb) return ta - tb;
+        const va = Number(a.card.val) || 0;
+        const vb = Number(b.card.val) || 0;
+        if (vb !== va) return vb - va;
+        return String(a.card.titlePt || a.card.name || '').localeCompare(String(b.card.titlePt || b.card.name || ''), 'pt-BR');
+      });
+    } else if (brmDiscardSortMode === 'value') {
+      entries.sort((a, b) => {
+        const va = Number(a.card.val) || 0;
+        const vb = Number(b.card.val) || 0;
+        if (vb !== va) return vb - va;
+        const ta = typeOrder[a.card.type] ?? 9;
+        const tb = typeOrder[b.card.type] ?? 9;
+        if (ta !== tb) return ta - tb;
+        return String(a.card.titlePt || a.card.name || '').localeCompare(String(b.card.titlePt || b.card.name || ''), 'pt-BR');
+      });
+    } else if (brmDiscardSortMode === 'name') {
+      entries.sort((a, b) => {
+        const cmp = String(a.card.titlePt || a.card.name || '').localeCompare(String(b.card.titlePt || b.card.name || ''), 'pt-BR');
+        return cmp !== 0 ? cmp : (b.origIdx - a.origIdx);
+      });
+    }
+    entries.forEach(({ card, isTop }) => {
+      const cardEl = document.createElement('div');
+      cardEl.className = `deck-card ${card.type} discard-card-item${isTop ? ' is-discard-top' : ''}`;
+      if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
+      cardEl.innerHTML = isTop ? '<span class="brm-discard-top-badge">🔝 TOPO</span>' : '';
+      cardEl.onclick = () => inspectCard(card, targetFighter.id);
+      cardEl.oncontextmenu = (e) => { e.preventDefault(); inspectCard(card, targetFighter.id); };
       grid.appendChild(cardEl);
     });
   }
-  const extraVoyageInfo = (targetFighter.id === 'sinbad') ? ` | ⛵ Viagens no Descarte: ${countVoyages(targetFighter)}` : ''; document.getElementById('discard-modal-footer').innerText = `Descarte de ${targetFighter.name}: ${targetFighter.discard.length} carta(s)${extraVoyageInfo} (Clique numa carta para ampliar)`; document.getElementById('discard-modal').classList.add('active');
+  const counts = { ATAQUE: 0, DEFESA: 0, VERSATIL: 0, ESQUEMA: 0 };
+  targetFighter.discard.forEach(c => { if (counts[c.type] !== undefined) counts[c.type]++; });
+  const breakdown = totalLen > 0 ? ` · ⚔️ ${counts.ATAQUE} · 🛡️ ${counts.DEFESA} · ⚡ ${counts.VERSATIL} · ✨ ${counts.ESQUEMA}` : '';
+  const extraVoyageInfo = (targetFighter.id === 'sinbad') ? ` | ⛵ Viagens: ${countVoyages(targetFighter)}` : '';
+  const extraBasketInfo = (targetFighter.id === 'littlered')
+    ? ` | ${(BRM4_BASKET_META[brm4GetLittleRedBasketIcon(targetFighter)] || BRM4_BASKET_META.curinga).emoji} Cesta: ${(BRM4_BASKET_META[brm4GetLittleRedBasketIcon(targetFighter)] || BRM4_BASKET_META.curinga).label}`
+    : '';
+  document.getElementById('discard-modal-footer').innerText = `Descarte de ${targetFighter.name}: ${totalLen} carta(s)${breakdown}${extraVoyageInfo}${extraBasketInfo} (Clique para ampliar)`;
+  document.getElementById('discard-modal').classList.add('active');
 }
 function closeDiscardModal() { playSoundEffect('click.mp3', 300, 'sine', 0.08); document.getElementById('discard-modal').classList.remove('active'); }
 // V97.6: histórico estruturado e limitado; registra apenas eventos já públicos.
