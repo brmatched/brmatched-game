@@ -832,6 +832,17 @@
 }
 
 /* Molduras internas dos cards de herói e prévia do mapa (preservando 100% das imagens) */
+#hero-select-screen .arena-picker,
+#online-lobby-screen .arena-picker {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#hero-select-screen .arena-picker .arena-preview-box,
+#online-lobby-screen .arena-picker .arena-preview-box {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
 #hero-select-screen .hero-frame.gold-frame,
 #online-lobby-screen .hero-frame.gold-frame,
 #hero-select-screen .arena-preview-box,
