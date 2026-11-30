@@ -966,4 +966,29 @@
   display: none !important;
 }
 
+/* Mão de cartas: todas as cartas sempre visíveis em cores reais (sem filtro cinza/escuro) */
+#arena-screen #cards-hand-rack {
+  padding-bottom: 14px !important;
+}
+#arena-screen #cards-hand-rack > .deck-card.locked {
+  filter: none !important;
+  opacity: 1 !important;
+  cursor: default;
+}
+#arena-screen #cards-hand-rack > .deck-card.locked:hover {
+  transform: translateY(-42px) scale(1.22) rotate(0deg) !important;
+  z-index: 150 !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.92) !important;
+}
+#arena-screen #cards-hand-rack > .deck-card.not-defense-card {
+  filter: none !important;
+  opacity: 0.82 !important;
+  cursor: not-allowed;
+}
+#arena-screen #cards-hand-rack > .deck-card.not-defense-card:hover {
+  transform: translateY(-32px) scale(1.15) rotate(0deg) !important;
+  z-index: 140 !important;
+}
+
+
 
