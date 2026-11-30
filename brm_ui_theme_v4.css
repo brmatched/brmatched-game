@@ -1016,5 +1016,52 @@
   z-index: 140 !important;
 }
 
+/* ============================================================================
+   12. AUTO-AJUSTE DE VÍDEO PARA MONITORES MENORES / NOTEBOOKS (1366x768, 125-150% DPI)
+   Impede sobreposição entre fichas laterais, painel de manobra, tabuleiro e leque.
+   ============================================================================ */
+body.brm-viewport-compact #arena-screen .hero-side-card {
+  width: clamp(148px, 12.6vw, 210px) !important;
+  gap: 5px !important;
+}
+body.brm-viewport-compact #arena-screen .hero-side-card.side-p1 {
+  left: clamp(8px, 1vw, 18px) !important;
+}
+body.brm-viewport-compact #arena-screen .hero-side-card.side-p2 {
+  right: clamp(8px, 1vw, 18px) !important;
+}
+body.brm-viewport-compact #arena-screen .hero-side-card img {
+  max-height: min(44vh, 330px) !important;
+}
+body.brm-viewport-compact #arena-screen .hero-side-card .life-dial {
+  width: clamp(54px, 4.4vw, 76px) !important;
+  height: clamp(54px, 4.4vw, 76px) !important;
+}
+body.brm-viewport-compact #arena-screen .maneuver-options {
+  width: min(275px, 22vw) !important;
+  left: clamp(8px, 0.9vw, 14px) !important;
+  bottom: calc(var(--gfx-combat-hud-height, 175px) + 8px) !important;
+  padding: 9px 10px !important;
+}
+body.brm-viewport-compact #arena-screen .maneuver-options-heading {
+  font-size: 19px !important;
+}
+body.brm-viewport-compact #arena-screen .maneuver-options p {
+  font-size: 11px !important;
+  margin: 4px 0 8px !important;
+}
+body.brm-viewport-compact #arena-screen .maneuver-options-buttons {
+  gap: 5px !important;
+}
+body.brm-viewport-compact #arena-screen .maneuver-options-buttons .btn-action {
+  font-size: 14px !important;
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+}
+body.brm-viewport-compact #arena-screen .hud-bottom {
+  height: clamp(150px, 21vh, 184px) !important;
+}
+
+
 
 

@@ -51,14 +51,51 @@
     pct('lbl-graphics-text',state.text);
     for (const k of ['brightness','contrast']) pct('lbl-graphics-'+k,state[k]);
   }
+  function applyAutoViewport() {
+    const compact = window.innerWidth < 1560 || window.innerHeight < 840;
+    document.body.classList.toggle('brm-viewport-compact', compact);
+  }
   function boardScale() {
+    applyAutoViewport();
     const board = $('board-nodes-container');
     const wrapper = board?.closest('.board-wrapper');
     if (!wrapper || !wrapper.clientWidth || !wrapper.clientHeight) return;
-    const fit = Math.min((wrapper.clientWidth-20)/900,(wrapper.clientHeight-20)/520);
-    const auto = Math.min(1.35,fit);
-    const scale = state.mode === 'manual' ? Math.min(fit, auto*state.scale/100) : auto;
-    board.style.setProperty('--board-scale',String(Math.max(.1,scale)));
+    // Reserva automaticamente as laterais ocupadas pelas fichas dos heróis (e acessórios laterais)
+    // para que o tabuleiro nunca fique por baixo das fichas ou do painel de manobra em monitores menores.
+    let safeSide = 20;
+    const leftSide = $('hero-side-p1');
+    const rightSide = $('hero-side-p2');
+    const wRect = wrapper.getBoundingClientRect();
+    const accSel = '.brm4-rage-marker, .brm4-basket-marker, .alice-marker, .jekyll-form-marker';
+    const checkSide = (el, isLeft) => {
+      if (!el) return 20;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return 20;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return 20;
+      let gutter = isLeft ? Math.max(0, r.right - wRect.left) : Math.max(0, wRect.right - r.left);
+      const acc = el.querySelector(accSel);
+      if (acc && getComputedStyle(acc).display !== 'none') {
+        const ar = acc.getBoundingClientRect();
+        if (ar.width > 0) {
+          gutter = Math.max(gutter, isLeft ? Math.max(0, ar.right - wRect.left) : Math.max(0, wRect.right - ar.left));
+        }
+      }
+      return gutter + 18;
+    };
+    const leftGutter = checkSide(leftSide, true);
+    const rightGutter = checkSide(rightSide, false);
+    // Só aplica a reserva simétrica se ainda sobrar largura mínima saudável para o tabuleiro
+    const candidateSide = Math.max(leftGutter, rightGutter, 20);
+    if (wrapper.clientWidth - candidateSide * 2 >= 360) {
+      safeSide = candidateSide;
+    }
+    const usableW = Math.max(300, wrapper.clientWidth - safeSide * 2);
+    const usableH = Math.max(220, wrapper.clientHeight - 36);
+    const fit = Math.min(usableW / 900, usableH / 520);
+    const auto = Math.min(1.35, fit);
+    const scale = state.mode === 'manual' ? Math.min(fit, auto * state.scale / 100) : auto;
+    board.style.setProperty('--board-scale', String(Math.max(0.1, scale)));
   }
   // Ajusta somente o leque da mão. Cartas em modais não são afetadas.
   function handLayout() {
@@ -98,7 +135,8 @@
     const info = $('gfx-display-info'); if (!info) return;
     const scr = window.screen;
     const dpr = window.devicePixelRatio || 1;
-    info.textContent = `Tela informada pelo navegador: ${scr.width} × ${scr.height} · Janela: ${window.innerWidth} × ${window.innerHeight} · Densidade: ${dpr.toFixed(2)}×`;
+    const modeTag = document.body.classList.contains('brm-viewport-compact') ? 'Compacto (Auto)' : 'Padrão (Auto)';
+    info.textContent = `Tela: ${scr.width} × ${scr.height} · Janela: ${window.innerWidth} × ${window.innerHeight} · Densidade: ${dpr.toFixed(2)}× · Auto-ajuste: ${modeTag}`;
   }
   function change(key, value) {
     state[key]=value;
