@@ -797,28 +797,61 @@
   </div>
 
   <!-- COLEÇÃO DE BARALHOS -->
+  <!-- ECRÃ 4: COLEÇÃO DE BARALHOS (PADRÃO VISUAL BETA 4.0) -->
   <div id="library-screen" class="screen">
-    <div class="top-nav"><button type="button" class="btn-back" onclick="showScreen('main-menu')">◀ VOLTAR AO MENU</button></div>
+    <div class="ol-frame-corner top-left" aria-hidden="true"></div>
+    <div class="ol-frame-corner top-right" aria-hidden="true"></div>
+    <div class="ol-frame-corner bottom-left" aria-hidden="true"></div>
+    <div class="ol-frame-corner bottom-right" aria-hidden="true"></div>
+
+    <div class="top-nav brm-lib-topnav">
+      <button type="button" class="btn-back" onclick="showScreen('main-menu')">◀ VOLTAR AO MENU</button>
+      <div class="brm-lib-page-title">
+        <span class="brm-lib-line" aria-hidden="true"></span>
+        <h1>🃏 COLEÇÃO DE BARALHOS</h1>
+        <span class="brm-lib-line" aria-hidden="true"></span>
+      </div>
+      <div class="brm-lib-version-pill">12 HERÓIS · 360 CARTAS</div>
+    </div>
+
     <div class="library-container">
       <div class="library-sidebar">
-        <h2 style="color:#facc15; text-align:center; border-bottom:1px solid #334155; padding-bottom:10px;">HERÓIS</h2>
+        <div class="brm-lib-side-head">
+          <h2>HERÓIS</h2>
+          <span class="brm-lib-side-count">12</span>
+        </div>
         <div class="library-heroes-list" id="library-heroes-list"></div>
       </div>
+
       <div class="library-content">
         <div class="library-header">
           <div class="lib-hero-title">
-            <div class="p-ico" id="lib-hero-icon" style="width:60px; height:60px; font-size:32px;"></div>
-            <div>
-              <h1 id="lib-hero-name" style="margin:0; font-size:32px; color:#fff;">NOME</h1>
-              <p id="lib-hero-passive" style="margin:5px 0 0 0; color:#cbd5e1; font-size:14px; max-width:600px;"></p>
+            <button type="button" class="brm-lib-ability-thumb" id="lib-ability-thumb" title="Clique para ampliar a ficha de habilidade" onclick="brmOpenCurrentLibraryAbility()"></button>
+            <div class="p-ico" id="lib-hero-icon" style="display:none;"></div>
+            <div class="brm-lib-hero-meta">
+              <div class="brm-lib-name-row">
+                <h1 id="lib-hero-name">NOME</h1>
+                <button type="button" class="brm-lib-btn-ability" onclick="brmOpenCurrentLibraryAbility()">📜 VER HABILIDADE</button>
+              </div>
+              <div class="brm-lib-attr-pills" id="lib-hero-pills"></div>
+              <p id="lib-hero-passive"></p>
             </div>
           </div>
-          <div class="lib-stats">
-            <div class="lib-stat-box"><div class="val" id="lib-count-total">30</div><div class="lbl">TOTAL</div></div>
-            <div class="lib-stat-box"><div class="val" style="color:#ef4444;" id="lib-count-atk">0</div><div class="lbl">ATAQUE</div></div>
-            <div class="lib-stat-box"><div class="val" style="color:#3b82f6;" id="lib-count-def">0</div><div class="lbl">DEFESA</div></div>
-            <div class="lib-stat-box"><div class="val" style="color:#a855f7;" id="lib-count-ver">0</div><div class="lbl">VERSÁTIL</div></div>
-            <div class="lib-stat-box"><div class="val" style="color:#facc15;" id="lib-count-sch">0</div><div class="lbl">ESQUEMA</div></div>
+
+          <div class="brm-lib-controls-right">
+            <div class="lib-stats" role="group" aria-label="Filtrar cartas por tipo">
+              <button type="button" class="lib-stat-box is-active" data-lib-filter="ALL" onclick="setLibraryFilter('ALL')"><div class="val" id="lib-count-total">30</div><div class="lbl">TODOS</div></button>
+              <button type="button" class="lib-stat-box is-atk" data-lib-filter="ATAQUE" onclick="setLibraryFilter('ATAQUE')"><div class="val" id="lib-count-atk">0</div><div class="lbl">ATAQUE</div></button>
+              <button type="button" class="lib-stat-box is-def" data-lib-filter="DEFESA" onclick="setLibraryFilter('DEFESA')"><div class="val" id="lib-count-def">0</div><div class="lbl">DEFESA</div></button>
+              <button type="button" class="lib-stat-box is-ver" data-lib-filter="VERSATIL" onclick="setLibraryFilter('VERSATIL')"><div class="val" id="lib-count-ver">0</div><div class="lbl">VERSÁTIL</div></button>
+              <button type="button" class="lib-stat-box is-sch" data-lib-filter="ESQUEMA" onclick="setLibraryFilter('ESQUEMA')"><div class="val" id="lib-count-sch">0</div><div class="lbl">ESQUEMA</div></button>
+            </div>
+            <div class="brm-lib-sort-row" role="group" aria-label="Ordenar cartas do baralho">
+              <span class="brm-lib-sort-lbl">ORDENAR:</span>
+              <button type="button" class="brm-lib-sort-btn is-active" data-lib-sort="type" onclick="setLibrarySort('type')">🃏 TIPO</button>
+              <button type="button" class="brm-lib-sort-btn" data-lib-sort="value" onclick="setLibrarySort('value')">🔢 VALOR</button>
+              <button type="button" class="brm-lib-sort-btn" data-lib-sort="name" onclick="setLibrarySort('name')">🔤 NOME</button>
+            </div>
           </div>
         </div>
         <div class="library-cards-grid" id="library-cards-grid"></div>

@@ -6720,12 +6720,36 @@ window.addEventListener('DOMContentLoaded', () => { loadAudioMixerPreferences();
 // ==========================================
 // MÓDULO DA COLEÇÃO DE BARALHOS (LIBRARY)
 // ==========================================
+let brmLibraryHeroId = null;
+let brmLibraryFilter = 'ALL'; // 'ALL' | 'ATAQUE' | 'DEFESA' | 'VERSATIL' | 'ESQUEMA'
+let brmLibrarySort = 'type';  // 'type' | 'value' | 'name'
+
 function openLibraryScreen() {
+  brmLibraryFilter = 'ALL';
+  brmLibrarySort = 'type';
   showScreen('library-screen');
   renderLibrarySidebar();
   if (typeof HEROES_DATA !== 'undefined' && HEROES_DATA.length > 0) {
-    loadHeroLibrary(HEROES_DATA[0].id);
+    loadHeroLibrary(brmLibraryHeroId || HEROES_DATA[0].id);
   }
+}
+
+function setLibraryFilter(filterKey) {
+  const valid = ['ALL', 'ATAQUE', 'DEFESA', 'VERSATIL', 'ESQUEMA'];
+  brmLibraryFilter = valid.includes(filterKey) ? filterKey : 'ALL';
+  playSoundEffect('click.mp3', 520, 'sine', 0.08);
+  if (brmLibraryHeroId) loadHeroLibrary(brmLibraryHeroId);
+}
+
+function setLibrarySort(sortKey) {
+  const valid = ['type', 'value', 'name'];
+  brmLibrarySort = valid.includes(sortKey) ? sortKey : 'type';
+  playSoundEffect('click.mp3', 500, 'sine', 0.08);
+  if (brmLibraryHeroId) loadHeroLibrary(brmLibraryHeroId);
+}
+
+function brmOpenCurrentLibraryAbility() {
+  if (brmLibraryHeroId) openAbilityModal(brmLibraryHeroId);
 }
 
 function renderLibrarySidebar() {
@@ -6742,59 +6766,103 @@ function renderLibrarySidebar() {
     let innerTxt = hero.iconImg ? '' : (hero.iconFallback || '★');
     
     btn.innerHTML = `<div class="p-ico" style="${bgImgStyle}">${innerTxt}</div> <span>${hero.name}</span>`;
-    btn.onclick = () => loadHeroLibrary(hero.id);
+    btn.onclick = () => { playSoundEffect('click.mp3', 480, 'triangle', 0.08); brmLibraryFilter = 'ALL'; loadHeroLibrary(hero.id); };
     sidebar.appendChild(btn);
   });
 }
 
 function loadHeroLibrary(heroId) {
+  brmLibraryHeroId = heroId;
   document.querySelectorAll('.lib-hero-btn').forEach(btn => btn.classList.remove('active'));
-  document.getElementById(`lib-tab-${heroId}`).classList.add('active');
+  const activeTab = document.getElementById(`lib-tab-${heroId}`);
+  if (activeTab) activeTab.classList.add('active');
   
   const hero = HEROES_DATA.find(h => h.id === heroId);
   if (!hero) return;
   
   const icoEl = document.getElementById('lib-hero-icon');
-  if (hero.iconImg) { icoEl.style.backgroundImage = safeBgImg(hero.iconImg); icoEl.innerText = ''; } 
-  else { icoEl.style.backgroundImage = 'none'; icoEl.innerText = hero.iconFallback; }
+  if (icoEl) {
+    if (hero.iconImg) { icoEl.style.backgroundImage = safeBgImg(hero.iconImg); icoEl.innerText = ''; } 
+    else { icoEl.style.backgroundImage = 'none'; icoEl.innerText = hero.iconFallback; }
+  }
+
+  const thumbEl = document.getElementById('lib-ability-thumb');
+  if (thumbEl) {
+    const art = hero.abilityCard || (typeof HABILIDADES_ARTS !== 'undefined' ? HABILIDADES_ARTS[hero.id] : '');
+    thumbEl.style.backgroundImage = art ? formatCardUrl(art) : 'none';
+    thumbEl.setAttribute('aria-label', `Ver ficha de habilidade de ${hero.name}`);
+  }
   
   document.getElementById('lib-hero-name').innerText = hero.name.toUpperCase();
-  
-  let skInfo = hero.sidekick ? `<br><span style="color:#94a3b8;">Ajudante: ${hero.sidekick.name} (x${hero.sidekick.count}) | ❤️${hero.sidekick.hp}</span>` : '';
-  document.getElementById('lib-hero-passive').innerHTML = `❤️ ${hero.hp} | 🥾 ${hero.move} | ⚔️ ${hero.range} <br> ${hero.passive} ${skInfo}`;
+
+  const pillsEl = document.getElementById('lib-hero-pills');
+  if (pillsEl) {
+    const rangeLabel = hero.range > 1 ? 'À Distância' : 'Corpo a Corpo';
+    const skPill = hero.sidekick
+      ? `<span class="brm-lib-pill is-sk">👥 ${hero.sidekick.name} ×${hero.sidekick.count} · ❤️ ${hero.sidekick.hp}</span>`
+      : '';
+    pillsEl.innerHTML =
+      `<span class="brm-lib-pill is-hp">❤️ ${hero.hp} PV</span>` +
+      `<span class="brm-lib-pill is-mv">🥾 Mov. ${hero.move}</span>` +
+      `<span class="brm-lib-pill is-rg">⚔️ ${rangeLabel}</span>` +
+      skPill;
+  }
+  document.getElementById('lib-hero-passive').textContent = hero.passive || '';
+
+  document.querySelectorAll('#library-screen [data-lib-filter]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.libFilter === brmLibraryFilter);
+  });
+  document.querySelectorAll('#library-screen [data-lib-sort]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.libSort === brmLibrarySort);
+  });
   
   let tTotal = 0, tAtk = 0, tDef = 0, tVer = 0, tSch = 0;
-  
-  const grid = document.getElementById('library-cards-grid');
-  grid.innerHTML = '';
-  
-  let sortedCards = [...(hero.cards || [])].sort((a, b) => {
-    const typeOrder = { 'ATAQUE': 1, 'DEFESA': 2, 'VERSATIL': 3, 'ESQUEMA': 4 };
-    if (typeOrder[a.type] !== typeOrder[b.type]) return typeOrder[a.type] - typeOrder[b.type];
-    return (b.val || 0) - (a.val || 0); 
-  });
-
-  sortedCards.forEach(card => {
-    let qty = card.count || 1;
+  (hero.cards || []).forEach(card => {
+    const qty = card.count || 1;
     tTotal += qty;
     if (card.type === 'ATAQUE') tAtk += qty;
     if (card.type === 'DEFESA') tDef += qty;
     if (card.type === 'VERSATIL') tVer += qty;
     if (card.type === 'ESQUEMA') tSch += qty;
-    
-    const cardEl = document.createElement('div');
-    cardEl.className = `deck-card ${card.type}`;
-    if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
-    cardEl.innerHTML = renderCardHTML(card, hero.id); // Sempre vazio agora
-    
-    const badge = document.createElement('div');
-    badge.className = 'card-badge-qty';
-    badge.innerText = `x${qty}`;
-    cardEl.appendChild(badge);
-    
-    cardEl.onclick = () => inspectCard(card, hero.id);
-    grid.appendChild(cardEl);
   });
+
+  const grid = document.getElementById('library-cards-grid');
+  grid.innerHTML = '';
+
+  const typeOrder = { 'ATAQUE': 1, 'DEFESA': 2, 'VERSATIL': 3, 'ESQUEMA': 4 };
+  const filteredCards = (hero.cards || []).filter(c => brmLibraryFilter === 'ALL' || c.type === brmLibraryFilter);
+  const sortedCards = [...filteredCards].sort((a, b) => {
+    if (brmLibrarySort === 'value') {
+      const diff = (Number(b.val) || 0) - (Number(a.val) || 0);
+      if (diff !== 0) return diff;
+      return (typeOrder[a.type] || 9) - (typeOrder[b.type] || 9);
+    }
+    if (brmLibrarySort === 'name') {
+      return String(a.titlePt || a.name || '').localeCompare(String(b.titlePt || b.name || ''), 'pt-BR');
+    }
+    if ((typeOrder[a.type] || 9) !== (typeOrder[b.type] || 9)) return (typeOrder[a.type] || 9) - (typeOrder[b.type] || 9);
+    return (Number(b.val) || 0) - (Number(a.val) || 0);
+  });
+
+  if (!sortedCards.length) {
+    grid.innerHTML = `<div class="discard-empty-msg" style="grid-column:1/-1;">Nenhuma carta deste tipo no baralho de ${hero.name}.</div>`;
+  } else {
+    sortedCards.forEach(card => {
+      const qty = card.count || 1;
+      const cardEl = document.createElement('div');
+      cardEl.className = `deck-card ${card.type}`;
+      if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
+      cardEl.innerHTML = renderCardHTML(card, hero.id);
+      
+      const badge = document.createElement('div');
+      badge.className = 'card-badge-qty';
+      badge.innerText = `×${qty}`;
+      cardEl.appendChild(badge);
+      
+      cardEl.onclick = () => inspectCard(card, hero.id);
+      grid.appendChild(cardEl);
+    });
+  }
   
   document.getElementById('lib-count-total').innerText = tTotal;
   document.getElementById('lib-count-atk').innerText = tAtk;

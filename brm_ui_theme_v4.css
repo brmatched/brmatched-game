@@ -1228,6 +1228,406 @@ body.brm-viewport-compact #arena-screen .hud-bottom {
   pointer-events: none;
 }
 
+/* ============================================================================
+   15. COLEÇÃO DE BARALHOS — PADRÃO VISUAL OFICIAL BETA 4.0
+   Floresta nevada, molduras douradas simétricas, filtros clicáveis e cartas grandes.
+   ============================================================================ */
+#library-screen {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(30, 58, 138, 0.28), rgba(4, 10, 22, 0.86) 72%),
+    url('LAYOUT/fundo_seleção4.png') center center / cover no-repeat fixed !important;
+  padding: 12px 20px 18px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#library-screen .brm-lib-topnav {
+  display: grid !important;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 12px 10px !important;
+  margin-bottom: 6px;
+  position: relative;
+  z-index: 3;
+}
+#library-screen .brm-lib-page-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+#library-screen .brm-lib-page-title h1 {
+  margin: 0;
+  padding: 2px 14px 2px 6px;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: clamp(28px, 3vw, 42px);
+  font-style: italic;
+  letter-spacing: 2.5px;
+  background: linear-gradient(180deg, #fff7c2 0%, #fde047 45%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.92));
+  white-space: nowrap;
+}
+#library-screen .brm-lib-line {
+  flex: 1;
+  max-width: 140px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #facc15, transparent);
+}
+#library-screen .brm-lib-version-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  background: rgba(6, 15, 32, 0.86);
+  color: #fde047;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 16px;
+  font-style: italic;
+  letter-spacing: 1.4px;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+}
+
+#library-screen .library-container {
+  display: flex !important;
+  gap: 16px !important;
+  height: calc(100vh - 88px) !important;
+  padding: 0 8px 6px !important;
+  box-sizing: border-box !important;
+  position: relative;
+  z-index: 3;
+}
+
+/* Painel esquerdo: Lista de Heróis */
+#library-screen .library-sidebar {
+  width: clamp(235px, 17.5vw, 290px) !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: 16px !important;
+  border: 2.5px solid #e6b84c !important;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, rgba(13, 27, 50, 0.94) 0%, rgba(5, 12, 26, 0.96) 100%) !important;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(255, 240, 179, 0.25) !important;
+  padding: 12px 10px !important;
+  overflow: hidden !important;
+}
+#library-screen .brm-lib-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1.5px solid rgba(250, 204, 21, 0.38);
+}
+#library-screen .brm-lib-side-head h2 {
+  margin: 0;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 24px;
+  font-style: italic;
+  letter-spacing: 1.8px;
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+#library-screen .brm-lib-side-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 800;
+}
+#library-screen .library-heroes-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+#library-screen .lib-hero-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  background: linear-gradient(180deg, rgba(24, 38, 62, 0.78) 0%, rgba(11, 20, 38, 0.88) 100%) !important;
+  color: #cbd5e1 !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-size: 17px !important;
+  font-style: italic !important;
+  letter-spacing: 1px !important;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease !important;
+}
+#library-screen .lib-hero-btn:hover {
+  transform: translateX(3px);
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  color: #ffffff !important;
+}
+#library-screen .lib-hero-btn.active {
+  border-color: #fff3b0 !important;
+  background:
+    linear-gradient(90deg, rgba(250, 204, 21, 0.32) 0%, rgba(202, 138, 4, 0.14) 100%),
+    linear-gradient(180deg, #1b3155 0%, #0d1c36 100%) !important;
+  color: #fde047 !important;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.34), inset 3px 0 0 #fde047 !important;
+}
+#library-screen .lib-hero-btn .p-ico {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  border: 2px solid rgba(250, 204, 21, 0.75) !important;
+  flex-shrink: 0;
+}
+
+/* Painel direito: Detalhes do Herói + Grade de Cartas */
+#library-screen .library-content {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: 16px !important;
+  border: 2.5px solid #e6b84c !important;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, rgba(13, 27, 50, 0.94) 0%, rgba(5, 12, 26, 0.96) 100%) !important;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(255, 240, 179, 0.25) !important;
+  padding: 14px 18px 16px !important;
+  overflow: hidden !important;
+}
+#library-screen .library-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding: 10px 14px 12px !important;
+  margin-bottom: 14px !important;
+  border-radius: 12px !important;
+  background: rgba(4, 11, 24, 0.78) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.38) !important;
+  flex-wrap: wrap;
+}
+#library-screen .lib-hero-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+#library-screen .brm-lib-ability-thumb {
+  width: 78px;
+  height: 108px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 2px solid #facc15;
+  background-color: #0b1326;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85), 0 0 12px rgba(250, 204, 21, 0.3);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+#library-screen .brm-lib-ability-thumb:hover {
+  transform: scale(1.07);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.9), 0 0 18px rgba(250, 204, 21, 0.65);
+}
+#library-screen .brm-lib-hero-meta {
+  min-width: 0;
+  flex: 1;
+}
+#library-screen .brm-lib-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#library-screen #lib-hero-name {
+  margin: 0 !important;
+  padding-right: 8px;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-size: clamp(28px, 2.5vw, 38px) !important;
+  font-style: italic !important;
+  letter-spacing: 2px !important;
+  background: linear-gradient(180deg, #fff7c2 0%, #fde047 50%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
+}
+#library-screen .brm-lib-btn-ability {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #fde047;
+  background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+  color: #ffffff;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+#library-screen .brm-lib-btn-ability:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.16);
+}
+#library-screen .brm-lib-attr-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+#library-screen .brm-lib-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  color: #e2e8f0;
+}
+#library-screen .brm-lib-pill.is-hp { border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+#library-screen .brm-lib-pill.is-mv { border-color: rgba(250, 204, 21, 0.55); color: #fef08a; }
+#library-screen .brm-lib-pill.is-rg { border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
+#library-screen .brm-lib-pill.is-sk { border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff; }
+#library-screen #lib-hero-passive {
+  margin: 4px 0 0 !important;
+  color: #cbd5e1 !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  max-width: 68ch !important;
+}
+
+/* Filtros clicáveis + ordenação à direita */
+#library-screen .brm-lib-controls-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+#library-screen .lib-stats {
+  display: flex !important;
+  gap: 7px !important;
+  flex-wrap: wrap;
+}
+#library-screen .lib-stat-box {
+  min-width: 72px !important;
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.38) !important;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+#library-screen .lib-stat-box:hover {
+  transform: translateY(-2px);
+  border-color: #fde047 !important;
+}
+#library-screen .lib-stat-box.is-active {
+  border-color: #fff3b0 !important;
+  background:
+    linear-gradient(180deg, rgba(250, 204, 21, 0.25) 0%, rgba(161, 98, 7, 0.2) 100%),
+    linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45) !important;
+}
+#library-screen .lib-stat-box .val {
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-size: 24px !important;
+  line-height: 1 !important;
+  color: #ffffff;
+}
+#library-screen .lib-stat-box.is-atk .val { color: #f87171; }
+#library-screen .lib-stat-box.is-def .val { color: #60a5fa; }
+#library-screen .lib-stat-box.is-ver .val { color: #c084fc; }
+#library-screen .lib-stat-box.is-sch .val { color: #fde047; }
+#library-screen .lib-stat-box .lbl {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.7px !important;
+  color: #cbd5e1 !important;
+  margin-top: 2px;
+}
+
+#library-screen .brm-lib-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#library-screen .brm-lib-sort-lbl {
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: 1px;
+  color: #fde047;
+}
+#library-screen .brm-lib-sort-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.4);
+  background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
+  color: #cbd5e1;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 13px;
+  font-style: italic;
+  letter-spacing: 0.9px;
+  cursor: pointer;
+}
+#library-screen .brm-lib-sort-btn.is-active {
+  border-color: #fff3b0;
+  background: linear-gradient(180deg, #fde047 0%, #ca8a04 100%);
+  color: #0b1120;
+}
+
+/* Grade de cartas grandes e respiradas */
+#library-screen .library-cards-grid {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)) !important;
+  gap: 18px !important;
+  padding: 10px 8px 20px !important;
+  align-content: start !important;
+}
+#library-screen .library-cards-grid .deck-card {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 132 / 184 !important;
+  border-radius: 11px !important;
+  border-width: 2.5px !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.85) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+#library-screen .library-cards-grid .deck-card:hover {
+  transform: translateY(-6px) scale(1.04) !important;
+  z-index: 20 !important;
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.95), 0 0 18px rgba(250, 204, 21, 0.5) !important;
+}
+#library-screen .library-cards-grid .card-badge-qty {
+  top: -8px !important;
+  right: -8px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  border: 2px solid #fff7c2 !important;
+  background: linear-gradient(180deg, #fde047 0%, #ca8a04 100%) !important;
+  color: #0b1120 !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-size: 16px !important;
+  letter-spacing: 0.6px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.9) !important;
+}
+
+
 
 
 
