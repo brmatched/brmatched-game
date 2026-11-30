@@ -62,6 +62,25 @@
         </button>
       </div>
       <div class="save-menu-meta" id="save-menu-meta" aria-live="polite"></div>
+
+      <!-- AVISO DE ATUALIZAÇÃO INTELIGENTE (LIVE PATCH — PADRÃO VISUAL DOURADO) -->
+      <div id="brm-update-banner" class="brm-update-banner" hidden role="region" aria-label="Atualização disponível">
+        <div class="brm-upd-header">
+          <div class="brm-upd-title" id="brm-upd-title">✨ ATUALIZAÇÃO DISPONÍVEL</div>
+          <button type="button" class="brm-upd-close" onclick="BRMatchedUpdater.dismiss()" aria-label="Fechar aviso">✕</button>
+        </div>
+        <p class="brm-upd-sub" id="brm-upd-sub"></p>
+        <ul class="brm-upd-notes" id="brm-upd-notes" hidden></ul>
+        <div class="brm-upd-progress-wrap" id="brm-upd-progress-wrap" hidden>
+          <div class="brm-upd-progress-track"><div class="brm-upd-progress-bar" id="brm-upd-progress-bar"></div></div>
+          <div class="brm-upd-progress-text" id="brm-upd-progress-text">Preparando...</div>
+        </div>
+        <div class="brm-upd-actions">
+          <button type="button" id="brm-upd-apply-btn" class="brm-btn brm-btn-green brm-btn-sm" onclick="BRMatchedUpdater.apply()">⬇️ ATUALIZAR AGORA</button>
+          <button type="button" id="brm-upd-installer-btn" class="brm-btn brm-btn-blue brm-btn-sm" onclick="BRMatchedUpdater.openInstaller()" hidden>🌐 BAIXAR NOVO INSTALADOR</button>
+          <button type="button" id="brm-upd-dismiss-btn" class="brm-btn brm-btn-steel brm-btn-sm" onclick="BRMatchedUpdater.dismiss()">DEPOIS</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -330,6 +349,15 @@
               <div style="margin-top:auto; padding-top:8px;">
                 <button type="button" id="cfg-graphics-reset" class="brm-btn brm-btn-steel brm-btn-sm" style="width:100%;">♻️ RESTAURAR PADRÕES</button>
                 <div id="gfx-save-status" aria-live="polite" class="brm-tiny-status" style="margin-top:6px;">Preferências salvas automaticamente</div>
+              </div>
+              <div class="brm-diamond-divider" aria-hidden="true" style="margin:10px 0 6px;"></div>
+              <div class="brm-upd-settings-row">
+                <div class="brm-tiny-status">Versão instalada: <strong id="brm-upd-version-label" style="color:#fde047;">v4.0.0</strong></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                  <button type="button" class="brm-btn brm-btn-gold brm-btn-sm" style="flex:1;" onclick="BRMatchedUpdater.check(true)">🔄 VERIFICAR ATUALIZAÇÕES</button>
+                  <button type="button" id="brm-upd-reset-btn" class="brm-btn brm-btn-steel brm-btn-sm" onclick="BRMatchedUpdater.reset()" hidden>↩️ RESTAURAR BASE</button>
+                </div>
+                <div id="brm-upd-settings-status" class="brm-tiny-status" aria-live="polite" style="margin-top:4px;">Atualização inteligente via Live Patch ativa.</div>
               </div>
             </div>
 
@@ -1122,6 +1150,7 @@
   <script src="ia_aprendizado_v98_2_3.js"></script>
   <script src="engine.js"></script>
   <script src="online_multiplayer.js"></script>
+  <script src="atualizador_ui.js"></script>
   <script src="calibrador_mapas_v98_4_9.js"></script>
   <script src="graficos.js"></script>
   <script src="efeitos.js"></script>

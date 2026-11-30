@@ -1062,6 +1062,102 @@ body.brm-viewport-compact #arena-screen .hud-bottom {
   height: clamp(150px, 21vh, 184px) !important;
 }
 
+/* ============================================================================
+   13. AVISO DE ATUALIZAÇÃO INTELIGENTE (LIVE PATCH — PADRÃO VISUAL DOURADO)
+   ============================================================================ */
+.brm-update-banner[hidden] {
+  display: none !important;
+}
+.brm-update-banner {
+  margin: 12px auto 0;
+  width: min(500px, 94vw);
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2.5px solid #facc15;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, rgba(13, 28, 52, 0.97) 0%, rgba(5, 12, 26, 0.98) 100%);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.85),
+    0 0 24px rgba(250, 204, 21, 0.25),
+    inset 0 1px 0 rgba(255, 243, 184, 0.35);
+  color: #e2e8f0;
+  text-align: left;
+  box-sizing: border-box;
+}
+.brm-upd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brm-upd-title {
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 22px;
+  font-style: italic;
+  letter-spacing: 1.5px;
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  padding-right: 6px;
+}
+.brm-upd-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #fde047;
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.brm-upd-sub {
+  margin: 6px 0 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+.brm-upd-notes {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #fef08a;
+}
+.brm-upd-progress-wrap {
+  margin: 8px 0 10px;
+}
+.brm-upd-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  overflow: hidden;
+}
+.brm-upd-progress-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #facc15 0%, #22c55e 100%);
+  transition: width 0.2s ease;
+}
+.brm-upd-progress-text {
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fde047;
+}
+.brm-upd-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brm-upd-actions .brm-btn {
+  flex: 1 1 auto;
+}
+
+
 
 
 

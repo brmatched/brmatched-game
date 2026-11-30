@@ -1,6 +1,7 @@
 {
   "name": "brmatched-beta-offline",
   "version": "4.0.0",
+  "author": "BRMATCHED",
   "private": true,
   "description": "BRMATCHED Beta 4.0 — Beowulf vs Chapeuzinho Vermelho, Arena Heorot + Salas Online 24h (12 Heróis, 7 Arenas, 360 Cartas, PT-BR)",
   "scripts": {
@@ -26,6 +27,7 @@
     "test:beta4": "node testes/teste_beta4_completo.js",
     "gerar-instalador:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win nsis --x64",
     "gerar-instalador:beta4": "npm run verificar:beta && npm run test:beta3:rules && npm run test:beta4 && electron-builder --win nsis --x64",
+    "publicar:patch": "node ferramentas/publicar_patch.cjs",
     "gerar-portatil:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win portable --x64"
   },
   "engines": {
@@ -64,6 +66,7 @@
       "!main.js",
       "!server/**/*",
       "!testes/**/*",
+      "!ferramentas/**/*",
       "!scripts/**/*",
       "!*.md",
       "!*.log",
