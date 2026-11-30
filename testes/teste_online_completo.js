@@ -114,12 +114,19 @@ function makeClientSandbox() {
 
   const syncFrom = async (fromClient, fromToken, toClient, toSeat, toToken, label = '') => {
     const exported = fromClient.ctx.window.onlineExportLocalState();
+    const ops = typeof fromClient.ctx.window.brmOnlineDrainOpponentOps === 'function'
+      ? fromClient.ctx.window.brmOnlineDrainOpponentOps()
+      : [];
     const res = await req('POST', `/api/rooms/${c1.roomCode}/sync`, {
       baseRevision: rev,
       eventLabel: label,
+      opponentOps: ops,
       state: exported,
     }, fromToken);
     rev = res.revision;
+    if (ops.length && res.room?.gameState) {
+      fromClient.ctx.window.onlineApplyServerState(res.room.gameState, fromClient === p1 ? 1 : 2);
+    }
     const targetView = (await req('GET', `/api/rooms/${c1.roomCode}`, null, toToken)).room;
     toClient.ctx.window.onlineApplyServerState(targetView.gameState, toSeat);
     return targetView;
@@ -251,12 +258,32 @@ function makeClientSandbox() {
   assert(p2Excess.is === 'DISCARD_EXCESS' && p2Excess.handLen === 9, `J2 com 9 cartas deve entrar em DISCARD_EXCESS humano, veio ${JSON.stringify(p2Excess)}`);
   ok('6. Limite de 7 cartas no J2 entra em DISCARD_EXCESS humano (sem IA descartar sozinha)');
 
-  // 7) Chat e Revanche
+  // 7) Revelação sincronizada + Alerta de defesa + Peek + Descarte aleatório real via servidor
+  const p2RevealSeen = vm.runInContext(`brmOnlineLastSeenRevealId > 0`, p2.ctx);
+  assert(p2RevealSeen, 'Defensor deve receber e reproduzir a revelação sincronizada de combate');
+  ok('7. Revelação sincronizada de combate reproduzida também na tela do defensor!');
+
+  const p1ToastText = vm.runInContext(`document.getElementById('brm-online-turn-toast')?.textContent || ''`, p1.ctx);
+  assert(/SOB ATAQUE|SUA VEZ/i.test(p1ToastText), `Alerta visual de vez/defesa esperado, veio "${p1ToastText}"`);
+  ok(`8. Alerta sonoro e visual de vez/defesa disparado ("${p1ToastText}")`);
+
+  // Peek real via /api/rooms/:code/peek + descarte aleatório real sem "Carta Oculta"
+  const peekRes = await req('POST', `/api/rooms/${c1.roomCode}/peek`, { reason: 'Teste Sinbad' }, c1.token);
+  assert(Array.isArray(peekRes.hand) && peekRes.hand.length > 0 && peekRes.hand.every(c => !c.hidden && c.name), 'Endpoint /peek deve retornar cartas reais do oponente');
+
+  const p2DiscBefore = vm.runInContext(`fighter2.discard.length`, p2.ctx);
+  vm.runInContext(`brmDiscardRandomFromVictim(fighter2);`, p1.ctx);
+  await syncFrom(p1, c1.token, p2, 2, c2.token, 'server-random-discard');
+  const p2DiscAfter = vm.runInContext(`({ len: fighter2.discard.length, top: fighter2.discard[fighter2.discard.length - 1] })`, p2.ctx);
+  assert(p2DiscAfter.len === p2DiscBefore + 1 && p2DiscAfter.top && !p2DiscAfter.top.hidden && p2DiscAfter.top.name !== 'Carta Oculta', `Descarte aleatório real esperado, veio ${JSON.stringify(p2DiscAfter)}`);
+  ok(`9. Peek real (${peekRes.hand.length} cartas) + descarte aleatório real via servidor ([${p2DiscAfter.top.name}]) sem poluir com Carta Oculta!`);
+
+  // 10) Chat e Revanche
   await req('POST', `/api/rooms/${c1.roomCode}/chat`, { text: 'Bela partida!' }, c1.token);
   await req('POST', `/api/rooms/${c1.roomCode}/rematch`, {}, c1.token);
   const r2 = await req('POST', `/api/rooms/${c1.roomCode}/rematch`, {}, c2.token);
   assert(r2.room.phase === 'LOBBY', 'Revanche aceita por ambos deve retornar a sala para LOBBY');
-  ok('7. Chat + Revanche bilateral retornam a sala ao LOBBY com sucesso');
+  ok('10. Chat + Revanche bilateral retornam a sala ao LOBBY com sucesso');
 
   p1.cleanup();
   p2.cleanup();

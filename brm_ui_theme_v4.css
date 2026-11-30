@@ -1627,6 +1627,43 @@ body.brm-viewport-compact #arena-screen .hud-bottom {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.9) !important;
 }
 
+/* ============================================================================
+   16. ALERTA FLUTUANTE DE VEZ / DEFESA NO MULTIPLAYER ONLINE
+   ============================================================================ */
+.brm-online-turn-toast {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translate(-50%, -18px) scale(0.94);
+  z-index: 9500;
+  padding: 11px 26px;
+  border-radius: 999px;
+  border: 2.5px solid #fde047;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(13, 28, 56, 0.97) 0%, rgba(5, 12, 26, 0.98) 100%);
+  color: #fde047;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 24px;
+  font-style: italic;
+  letter-spacing: 2px;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88), 0 0 24px rgba(250, 204, 21, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.brm-online-turn-toast[data-kind="defense"] {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88), 0 0 26px rgba(56, 189, 248, 0.55);
+}
+.brm-online-turn-toast.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+
 
 
 

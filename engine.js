@@ -1200,17 +1200,26 @@ function openInspectHandModal(targetOwner, customTitle = '👁️ OLHAR A MÃO D
     setBannerLog(`👁️ ${customTitle}: a mão de ${targetOwner.name} está vazia!`, 'sys', true);
     done(); return;
   }
-  const header = modal.querySelector?.('.discard-modal-header');
-  if (header) header.textContent = customTitle;
-  pendingInspectHandCallback = typeof onClose === 'function' ? onClose : null;
-  playSoundEffect('card_open.mp3', 550, 'sine', 0.12); grid.innerHTML = '';
-  targetOwner.hand.forEach((card) => {
-    const cardEl = document.createElement('div'); cardEl.className = `deck-card ${card.type} discard-card-item`;
-    if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
-    cardEl.innerHTML = renderCardHTML(card, targetOwner.id); cardEl.onclick = () => inspectCard(card, targetOwner.id);
-    grid.appendChild(cardEl);
-  });
-  modal.classList.add('active');
+  const renderInspectCards = (cardsList) => {
+    const header = modal.querySelector?.('.discard-modal-header');
+    if (header) header.textContent = customTitle;
+    pendingInspectHandCallback = typeof onClose === 'function' ? onClose : null;
+    playSoundEffect('card_open.mp3', 550, 'sine', 0.12); grid.innerHTML = '';
+    (cardsList || []).forEach((card) => {
+      const cardEl = document.createElement('div'); cardEl.className = `deck-card ${card.type} discard-card-item`;
+      if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
+      cardEl.innerHTML = renderCardHTML(card, targetOwner.id); cardEl.onclick = () => inspectCard(card, targetOwner.id);
+      grid.appendChild(cardEl);
+    });
+    modal.classList.add('active');
+  };
+  if (currentGameMode === 'online' && targetOwner.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+    window.BRMatchedOnline.peekOpponentHand(customTitle).then(realHand => {
+      renderInspectCards(Array.isArray(realHand) && realHand.length ? realHand : targetOwner.hand);
+    }).catch(() => renderInspectCards(targetOwner.hand));
+    return;
+  }
+  renderInspectCards(targetOwner.hand);
 }
 function brm3RevealOpponentHand(viewerPlayer, targetOwner, title, done) {
   const human = currentGameMode === 'multi' || currentGameMode === 'online' || viewerPlayer === 1;
@@ -1265,21 +1274,36 @@ function openSnickerSnackModal(targetOwner) {
   if (ensureLocalPrivateEffectViewer(activePlayer, () => openSnickerSnackModal(targetOwner))) return;
   const modal = document.getElementById('opponent-hand-modal'); const grid = document.getElementById('opponent-hand-grid');
   if (!modal || !grid || targetOwner.hand.length === 0) {
-    if (targetOwner.hand.length > 0) { let discarded = targetOwner.hand.splice(Math.floor(Math.random() * targetOwner.hand.length), 1)[0]; targetOwner.discard.push(discarded); window.BRMatchedFX?.forcedDiscard?.(targetOwner, fighter1, fighter2); addBattleLog(`🗡️ Snicker-Snack: Oponente descartou [${discarded.name}].`, 'sys'); }
+    if (targetOwner.hand.length > 0) { let discarded = brmDiscardRandomFromVictim(targetOwner); window.BRMatchedFX?.forcedDiscard?.(targetOwner, fighter1, fighter2); addBattleLog(`🗡️ Snicker-Snack: Oponente descartou [${discarded?.name || '1 carta'}].`, 'sys'); }
     processNextPostCombatMove(); return;
   }
-  grid.innerHTML = '';
-  targetOwner.hand.forEach((card, idx) => {
-    const cardEl = document.createElement('div'); cardEl.className = `deck-card ${card.type} discard-card-item`;
-    if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
-    cardEl.innerHTML = renderCardHTML(card, targetOwner.id);
-    cardEl.onclick = () => {
-      let discarded = targetOwner.hand.splice(idx, 1)[0]; targetOwner.discard.push(discarded); window.BRMatchedFX?.forcedDiscard?.(targetOwner, fighter1, fighter2); playSoundEffect('discard.mp3', 300, 'square', 0.15); addBattleLog(`🗡️ Snicker-Snack: Você escolheu e descartou [${discarded.name}] da mão do oponente!`, activePlayer === 1 ? 'p1' : 'p2');
-      modal.classList.remove('active'); releaseLocalPrivateEffectViewer(); updateArenaUI(); processNextPostCombatMove();
-    };
-    grid.appendChild(cardEl);
-  });
-  modal.classList.add('active');
+  const renderChoiceCards = (cardsList, isOnlinePeek = false) => {
+    grid.innerHTML = '';
+    cardsList.forEach((card, idx) => {
+      const cardEl = document.createElement('div'); cardEl.className = `deck-card ${card.type} discard-card-item`;
+      if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
+      cardEl.innerHTML = renderCardHTML(card, targetOwner.id);
+      cardEl.onclick = () => {
+        const localRemoved = targetOwner.hand.splice(idx, 1)[0];
+        if (isOnlinePeek || (currentGameMode === 'online' && localRemoved?.hidden)) {
+          brmOnlineQueueOpponentOp({ type: 'discardIndex', index: idx });
+        } else {
+          targetOwner.discard.push(localRemoved || card);
+        }
+        window.BRMatchedFX?.forcedDiscard?.(targetOwner, fighter1, fighter2); playSoundEffect('discard.mp3', 300, 'square', 0.15); addBattleLog(`🗡️ Snicker-Snack: Você escolheu e descartou [${card.titlePt || card.name}] da mão do oponente!`, activePlayer === 1 ? 'p1' : 'p2');
+        modal.classList.remove('active'); releaseLocalPrivateEffectViewer(); updateArenaUI(); processNextPostCombatMove();
+      };
+      grid.appendChild(cardEl);
+    });
+    modal.classList.add('active');
+  };
+  if (currentGameMode === 'online' && targetOwner.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+    window.BRMatchedOnline.peekOpponentHand('Snicker-Snack').then(realHand => {
+      renderChoiceCards(Array.isArray(realHand) ? realHand : targetOwner.hand, true);
+    }).catch(() => renderChoiceCards(targetOwner.hand, false));
+    return;
+  }
+  renderChoiceCards(targetOwner.hand, false);
 }
 
 const AVAILABLE_COLORS = ['purple', 'gold', 'green', 'red', 'blue', 'pink', 'brown', 'white'];
@@ -3885,12 +3909,10 @@ function brm4ResolveScheme(owner, card, player) {
   if (owner.id === 'beowulf') {
     if (card.name === 'Vigor and Courage') {
       if (foe.hand.length > 0) {
-        const rIdx = Math.floor(Math.random() * foe.hand.length);
-        const discarded = foe.hand.splice(rIdx, 1)[0];
-        foe.discard.push(discarded);
+        const discarded = brmDiscardRandomFromVictim(foe);
         window.BRMatchedFX?.forcedDiscard?.(foe, fighter1, fighter2);
-        const boostGain = Number(discarded.boost) || 0;
-        addBattleLog(`🪓 Vigor e Coragem: ${foe.name} descartou [${discarded.titlePt || discarded.name}] (REFORÇO ${boostGain}).`, pTag);
+        const boostGain = Number(discarded?.boost) || 0;
+        addBattleLog(`🪓 Vigor e Coragem: ${foe.name} descartou [${discarded?.titlePt || discarded?.name || 'carta'}] (REFORÇO ${boostGain}).`, pTag);
         if (boostGain > 0) brm4GainRage(owner, boostGain, 'Vigor e Coragem');
       } else {
         addBattleLog(`🪓 Vigor e Coragem: ${foe.name} não tinha cartas na mão.`, pTag);
@@ -5206,11 +5228,10 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   if (defCardUsed && aliceSizeCombatBonus(enemyOwner, tempTarget, 'defense')) { defPower += 1; visualLogs.push("Defesa: +1 (Alice PEQUENA)"); }
   // Robin Hood: Emboscada acontece DURANTE o combate, antes do dano.
   if (card.isRobinAmbush && !atkFeinted && enemyOwner.hand.length) {
-    const index = Math.floor(Math.random()*enemyOwner.hand.length);
-    const discarded = enemyOwner.hand.splice(index,1)[0]; enemyOwner.discard.push(discarded);
-    const bonus = Number(discarded.boost)||0; atkPower += bonus;
-    atkEffectNotes.push(`descartou [${discarded.name}] (+${bonus})`);
-    visualLogs.push(`Emboscada: [${discarded.name}] descartada aleatoriamente (+${bonus} REFORÇO).`);
+    const discarded = brmDiscardRandomFromVictim(enemyOwner);
+    const bonus = Number(discarded?.boost) || 0; atkPower += bonus;
+    atkEffectNotes.push(`descartou [${discarded?.name || 'carta'}] (+${bonus})`);
+    visualLogs.push(`Emboscada: [${discarded?.name || 'carta'}] descartada aleatoriamente (+${bonus} REFORÇO).`);
   }
   // Beta 4.0 — Beowulf & Chapeuzinho (DURANTE O COMBATE — defensor antes do atacante)
   if (defCardUsed?.name === 'The War-King' && enemyOwner.id === 'beowulf' && !defFeinted && (defCardUsed.brm4WarKingSpent || 0) > 0) {
@@ -5268,12 +5289,11 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   if (card?.name === 'Stones in the Belly' && owner.id === 'littlered' && !atkFeinted) {
     if (brm4BasketMatches(owner, 'laminas', card)) {
       if (enemyOwner.hand.length > 0) {
-        const idxS = Math.floor(Math.random() * enemyOwner.hand.length);
-        const discS = enemyOwner.hand.splice(idxS, 1)[0]; enemyOwner.discard.push(discS);
-        const bVal = Number(discS.boost) || 0; atkPower += bVal;
+        const discS = brmDiscardRandomFromVictim(enemyOwner);
+        const bVal = Number(discS?.boost) || 0; atkPower += bVal;
         window.BRMatchedFX?.forcedDiscard?.(enemyOwner, fighter1, fighter2);
         globalThis.BRMatchedFX?.basketFX?.(owner.pos, 'laminas');
-        atkEffectNotes.push(`[⚔️ Lâminas] ${enemyOwner.name} descartou [${discS.titlePt || discS.name}] (+${bVal})`);
+        atkEffectNotes.push(`[⚔️ Lâminas] ${enemyOwner.name} descartou [${discS?.titlePt || discS?.name || 'carta'}] (+${bVal})`);
         visualLogs.push(`Ataque: Pedras no Estômago (+${bVal} REFORÇO)!`);
       } else {
         atkMissReason = 'oponente sem cartas na mão';
@@ -5348,6 +5368,33 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
 
   const combatWinner = brmCombatWinner(netDamage);
   let state = { owner, enemyOwner, card, defCardUsed, atkFeinted, defFeinted, atkPower, defPower, netDamage, attackerWonCombat: combatWinner === 'attacker', defenderWonCombat: combatWinner === 'defender', tempAttacker, tempTarget, boostApplied, visualLogs, atkEffectNotes, defEffectNotes, atkMissReason, defMissReason };
+  if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online') {
+    brmOnlineLastCombatReveal = {
+      id: ++brmOnlineRevealSeq + Date.now(),
+      actorSeat: onlineMySeat || activePlayer,
+      atkPlayer: tempAttacker?.player || activePlayer,
+      atkName: tempAttacker?.obj?.name || owner.name,
+      atkIsHero: tempAttacker?.isHero !== false,
+      atkCardBack: owner.cardBack || '',
+      atkCardImg: card?.img || '',
+      atkCardVal: Number(card?.val) || 0,
+      atkPower,
+      atkFeinted: !!atkFeinted,
+      defPlayer: tempTarget?.player || (activePlayer === 1 ? 2 : 1),
+      defName: tempTarget?.obj?.name || enemyOwner.name,
+      defIsHero: tempTarget?.isHero !== false,
+      defCardBack: enemyOwner.cardBack || '',
+      defCardImg: defCardUsed?.img || '',
+      defCardVal: defCardUsed ? (Number(defCardUsed.val) || 0) : 0,
+      hasDefCard: !!defCardUsed,
+      defPower,
+      defFeinted: !!defFeinted,
+      netDamage,
+      defenderWonCombat: !!state.defenderWonCombat,
+      visualLogs: [...visualLogs],
+    };
+    brmOnlineLastSeenRevealId = brmOnlineLastCombatReveal.id;
+  }
   pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null; updateArenaUI(); playCombatReveal(state);
 }
 
@@ -5745,12 +5792,10 @@ function finalizeCombatPhaseTwo(state) {
     }
     if (aCard.randomDiscardOpponent && state.enemyOwner.hand.length > 0) {
       const victim = state.enemyOwner;
-      const index = Math.floor(Math.random() * victim.hand.length);
-      const discarded = victim.hand.splice(index, 1)[0];
-      victim.discard.push(discarded);
-      brmMarkCardEffect(state, 'atk', `${victim.name} descartou [${discarded.name}]`);
+      const discarded = brmDiscardRandomFromVictim(victim);
+      brmMarkCardEffect(state, 'atk', `${victim.name} descartou [${discarded?.name || 'carta'}]`);
       window.BRMatchedFX?.forcedDiscard?.(victim, fighter1, fighter2);
-      combatLog += ` ${aCard.name}: ${victim.name} descartou aleatoriamente ${discarded.name}.`;
+      combatLog += ` ${aCard.name}: ${victim.name} descartou aleatoriamente ${discarded?.name || '1 carta'}.`;
     }
     if (aCard.damageOpposingFighter && state.tempTarget.obj.hp > 0) {
       brmMarkCardEffect(state, 'atk', `causa ${aCard.damageOpposingFighter} de dano em ${state.tempTarget.obj.name}`);
@@ -7383,8 +7428,135 @@ function updateArenaUI(forceInitNodes = false) {
 }
 
 // ==========================================
-// PONTE DO MULTIPLAYER ONLINE (v3.0 SALAS)
+// PONTE DO MULTIPLAYER ONLINE (v4.0 SALAS)
 // ==========================================
+let brmOnlineRevealSeq = 0;
+let brmOnlineLastCombatReveal = null;
+let brmOnlineLastSeenRevealId = 0;
+let brmOnlineWasWaiting = false;
+let brmOnlineLastAlertSig = '';
+const brmOnlinePendingOpponentOps = [];
+
+function brmOnlineQueueOpponentOp(op) {
+  if (currentGameMode === 'online' && op) brmOnlinePendingOpponentOps.push(op);
+}
+function brmOnlineDrainOpponentOps() {
+  return brmOnlinePendingOpponentOps.splice(0, brmOnlinePendingOpponentOps.length);
+}
+function brmDiscardRandomFromVictim(victim) {
+  if (!victim || !Array.isArray(victim.hand) || !victim.hand.length) return null;
+  const idx = Math.floor(Math.random() * victim.hand.length);
+  const removed = victim.hand.splice(idx, 1)[0];
+  if (currentGameMode === 'online' && removed && removed.hidden) {
+    brmOnlineQueueOpponentOp({ type: 'discardRandom' });
+    return { ...removed, name: 'Carta aleatória', titlePt: 'Carta aleatória', boost: 2, onlinePendingServer: true };
+  }
+  victim.discard.push(removed);
+  return removed;
+}
+function brmOnlineShowTurnToast(text, kind = 'turn') {
+  if (typeof document === 'undefined' || !document.body) return;
+  let el = document.getElementById('brm-online-turn-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'brm-online-turn-toast';
+    el.className = 'brm-online-turn-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.dataset.kind = kind;
+  el.classList.remove('is-show');
+  void el.offsetWidth;
+  el.classList.add('is-show');
+  clearTimeout(el._hideTimer);
+  el._hideTimer = setTimeout(() => el.classList.remove('is-show'), 2600);
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('focus', () => {
+    if (typeof document !== 'undefined' && /^(🔔|🛡️)/.test(document.title || '')) {
+      document.title = 'BRMATCHED — Beta 4.0 (Salas Online 24h)';
+    }
+  });
+}
+function brmOnlineNotifyTurnIfNeeded() {
+  if (currentGameMode !== 'online' || isGameOver || !onlineMySeat) return;
+  const waitingNow = isOnlineWaitingOpponent();
+  const sig = `${activePlayer}:${interactionState}:${waitingNow}`;
+  if (!waitingNow && (brmOnlineWasWaiting || (interactionState === 'DEFEND_SELECT_CARD' && sig !== brmOnlineLastAlertSig))) {
+    brmOnlineLastAlertSig = sig;
+    if (interactionState === 'DEFEND_SELECT_CARD') {
+      playSoundEffect('target.mp3', 660, 'triangle', 0.22);
+      brmOnlineShowTurnToast('🛡️ VOCÊ ESTÁ SOB ATAQUE! Escolha sua defesa!', 'defense');
+      if (typeof document !== 'undefined' && document.hidden) document.title = '🛡️ DEFENDA-SE! — BRMATCHED';
+    } else if (interactionState === 'IDLE') {
+      playSoundEffect('confirm.mp3', 620, 'sine', 0.2);
+      brmOnlineShowTurnToast('⚔️ É A SUA VEZ!', 'turn');
+      if (typeof document !== 'undefined' && document.hidden) document.title = '🔔 SUA VEZ! — BRMATCHED';
+    } else if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_ALICE_SIZE') {
+      playSoundEffect('confirm.mp3', 560, 'sine', 0.16);
+      brmOnlineShowTurnToast('📍 SUA VEZ NA PREPARAÇÃO!', 'turn');
+    }
+  }
+  brmOnlineWasWaiting = waitingNow;
+}
+function brmOnlineReplayCombatReveal(rev) {
+  if (!rev || !rev.id || rev.id <= brmOnlineLastSeenRevealId) return;
+  brmOnlineLastSeenRevealId = rev.id;
+  if (rev.actorSeat === onlineMySeat) return;
+  const overlay = document.getElementById('combat-reveal-overlay');
+  if (!overlay) return;
+  overlay.style.display = 'flex';
+  const atkRef = { player: rev.atkPlayer, isHero: rev.atkIsHero, obj: { name: rev.atkName } };
+  const defRef = { player: rev.defPlayer, isHero: rev.defIsHero, obj: { name: rev.defName } };
+  brmRenderRevealFighterName(document.getElementById('rev-atk-name'), atkRef);
+  brmRenderRevealFighterName(document.getElementById('rev-def-name'), defRef);
+  const atkBox = document.getElementById('rev-atk-box');
+  const defBox = document.getElementById('rev-def-box');
+  const defWrapper = document.getElementById('rev-def-wrapper');
+  const atkCross = document.getElementById('rev-atk-cross');
+  const defCross = document.getElementById('rev-def-cross');
+  const atkPow = document.getElementById('rev-atk-pow');
+  const defPow = document.getElementById('rev-def-pow');
+  const logText = document.getElementById('rev-log-text');
+  if (atkBox) atkBox.classList.remove('flipped');
+  if (defBox) defBox.classList.remove('flipped');
+  const atkBack = document.getElementById('rev-atk-back'); if (atkBack) atkBack.style.backgroundImage = formatCardUrl(rev.atkCardBack);
+  const atkFront = document.getElementById('rev-atk-front'); if (atkFront) atkFront.style.backgroundImage = formatCardUrl(rev.atkCardImg);
+  if (atkCross) atkCross.style.opacity = 0;
+  if (atkPow) { atkPow.style.opacity = 0; atkPow.innerText = String(rev.atkCardVal); }
+  if (defCross) defCross.style.opacity = 0;
+  if (defPow) { defPow.style.opacity = 0; defPow.innerText = rev.hasDefCard ? String(rev.defCardVal) : '0'; }
+  if (defWrapper) defWrapper.style.opacity = rev.hasDefCard ? 1 : 0.4;
+  const defBack = document.getElementById('rev-def-back'); if (defBack) defBack.style.backgroundImage = rev.hasDefCard ? formatCardUrl(rev.defCardBack) : 'none';
+  const defFront = document.getElementById('rev-def-front'); if (defFront) defFront.style.backgroundImage = rev.hasDefCard ? formatCardUrl(rev.defCardImg) : 'none';
+  if (logText) { logText.innerText = `${rev.atkName} atacou ${rev.defName}!`; logText.style.color = '#e2e8f0'; }
+
+  let delay = 550;
+  trackTimeout(() => {
+    playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2);
+    if (atkBox && defBox) brmFlipCombatCardsTogether(atkBox, defBox, !!rev.hasDefCard);
+  }, delay);
+  delay += 650;
+  trackTimeout(() => {
+    if (atkPow) { atkPow.innerText = String(rev.atkPower); atkPow.style.opacity = 1; }
+    if (defPow && rev.hasDefCard) { defPow.innerText = String(rev.defPower); defPow.style.opacity = 1; }
+    if (rev.atkFeinted && atkCross) atkCross.style.opacity = 1;
+    if (rev.defFeinted && defCross) defCross.style.opacity = 1;
+    if (logText) {
+      if (rev.defenderWonCombat) {
+        playSoundEffect('block.mp3', 250, 'sawtooth', 0.35);
+        logText.style.color = 'var(--accent-cyan)';
+        logText.innerText = '🛡️ DEFESA SUCESSO! Dano anulado.';
+      } else {
+        playSoundEffect('sword_hit.mp3', 180, 'square', 0.35);
+        logText.style.color = 'var(--accent-red)';
+        logText.innerText = `💥 SUCESSO! Causou ${rev.netDamage} de dano!`;
+      }
+    }
+  }, delay);
+  delay += 1700;
+  trackTimeout(() => { overlay.style.display = 'none'; }, delay);
+}
 function brmOnlineCloneFighter(f) {
   if (!f) return null;
   const copy = Object.assign({}, f);
@@ -7437,6 +7609,7 @@ function onlineExportLocalState() {
     postCombatQueue: Array.isArray(postCombatQueue)
       ? postCombatQueue.map(q => ({ unit: brmOnlineSerializeUnitRef(q.unit), dist: q.dist, ignoreEnemies: !!q.ignoreEnemies, effect: q.effect || null, controllerPlayer: q.controllerPlayer || null }))
       : [],
+    lastCombatReveal: brmOnlineLastCombatReveal ? Object.assign({}, brmOnlineLastCombatReveal) : null,
     bannerText: document.getElementById('turn-banner')?.innerText || '',
   };
 }
@@ -7498,6 +7671,10 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     setBannerLog(remote.bannerText, activePlayer === 1 ? 'p1' : 'p2', true);
   }
   updateArenaUI(!!(forceInitNodes || arenaChanged));
+  if (remote.lastCombatReveal) {
+    brmOnlineReplayCombatReveal(remote.lastCombatReveal);
+  }
+  brmOnlineNotifyTurnIfNeeded();
   if (isGameOver) {
     checkGameWinner();
     return;
@@ -7545,6 +7722,11 @@ function onlineStartFromServer(room, mySeat) {
   p2Confirmed = true;
   currentGameMode = 'online';
   onlineMySeat = mySeat;
+  brmOnlineLastCombatReveal = null;
+  brmOnlineLastSeenRevealId = 0;
+  brmOnlineWasWaiting = false;
+  brmOnlineLastAlertSig = '';
+  brmOnlinePendingOpponentOps.length = 0;
   initAudio();
   hideCardPreview();
   window.BRMatchedFinalFX?.reset();
@@ -7572,4 +7754,5 @@ if (typeof window !== 'undefined') {
   window.onlineApplyServerState = onlineApplyServerState;
   window.onlineBuildInitialMatchState = onlineBuildInitialMatchState;
   window.onlineStartFromServer = onlineStartFromServer;
+  window.brmOnlineDrainOpponentOps = brmOnlineDrainOpponentOps;
 }

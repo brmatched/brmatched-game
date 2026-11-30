@@ -60,17 +60,38 @@
   function saveSession() {
     try {
       if (state.roomCode && state.token) {
-        sessionStorage.setItem(SESSION_ROOM_KEY, JSON.stringify({
+        const payload = JSON.stringify({
           serverUrl: state.serverUrl,
           roomCode: state.roomCode,
           seat: state.seat,
           token: state.token,
           playerName: state.playerName,
-        }));
+          savedAt: Date.now(),
+        });
+        sessionStorage.setItem(SESSION_ROOM_KEY, payload);
+        localStorage.setItem(SESSION_ROOM_KEY, payload);
       } else {
         sessionStorage.removeItem(SESSION_ROOM_KEY);
+        localStorage.removeItem(SESSION_ROOM_KEY);
       }
     } catch {}
+  }
+
+  function loadSavedSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_ROOM_KEY) || localStorage.getItem(SESSION_ROOM_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      if (!saved?.roomCode || !saved?.token) return null;
+      if (saved.savedAt && Date.now() - Number(saved.savedAt) > 1000 * 60 * 90) {
+        sessionStorage.removeItem(SESSION_ROOM_KEY);
+        localStorage.removeItem(SESSION_ROOM_KEY);
+        return null;
+      }
+      return saved;
+    } catch {
+      return null;
+    }
   }
 
   async function api(method, endpoint, body = null) {
@@ -326,6 +347,8 @@
     if (typeof window.onlineExportLocalState !== 'function') return;
     const exported = window.onlineExportLocalState();
     if (!exported) return;
+    const queuedOps = typeof window.brmOnlineDrainOpponentOps === 'function' ? window.brmOnlineDrainOpponentOps() : [];
+    const mergedOps = [...(Array.isArray(opponentOps) ? opponentOps : []), ...(Array.isArray(queuedOps) ? queuedOps : [])];
     const hash = JSON.stringify({
       ap: exported.activePlayer, al: exported.actionsLeft, is: exported.interactionState,
       cd: exported.closedDoors || [],
@@ -335,23 +358,29 @@
       sk2: (exported.fighter2?.sidekicks || []).map(s => [s.hp, s.pos]),
       pa: exported.pendingAttackCard?.name || null,
       pd: exported.pendingDefenseCard?.name || null,
+      rc: exported.lastCombatReveal?.id || 0,
       sq: exported.setupQueue?.length || 0,
       pq: exported.postCombatQueue?.length || 0,
       go: exported.isGameOver,
       ev: eventLabel,
-      ops: opponentOps.length,
+      ops: mergedOps.length,
     });
-    if (hash === state.lastSyncHash && !eventLabel && !opponentOps.length) return;
+    if (hash === state.lastSyncHash && !eventLabel && !mergedOps.length) return;
     state.lastSyncHash = hash;
     try {
       const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/sync`, {
         baseRevision: state.revision,
         eventLabel,
-        opponentOps,
+        opponentOps: mergedOps,
         state: exported,
       });
       if (res && Number.isInteger(res.revision)) state.revision = res.revision;
-      if (res?.room) state.room = res.room;
+      if (res?.room) {
+        state.room = res.room;
+        if (mergedOps.length && res.room.gameState) {
+          applyRemoteState(res.room.gameState);
+        }
+      }
     } catch (err) {
       if (err.status === 409 && err.data?.room) {
         state.room = err.data.room;
@@ -361,6 +390,12 @@
         console.warn('[BRMATCHED Online] Falha ao sincronizar:', err.message);
       }
     }
+  }
+
+  async function peekOpponentHand(reason = 'efeito de carta') {
+    if (!state.roomCode || !state.token) return [];
+    const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/peek`, { reason });
+    return Array.isArray(res?.hand) ? res.hand : [];
   }
 
   // ==================== AÇÕES DO LOBBY ====================
@@ -374,10 +409,10 @@
     renderLobbyUI();
     await checkServerHealth(true);
 
-    // Tenta restaurar sessão ativa caso o jogador tenha voltado ao lobby
+    // Reconexão automática persistente (funciona mesmo após fechar e reabrir o app!)
     if (!state.roomCode) {
       try {
-        const saved = JSON.parse(sessionStorage.getItem(SESSION_ROOM_KEY) || 'null');
+        const saved = loadSavedSession();
         if (saved?.roomCode && saved?.token && saved?.serverUrl === state.serverUrl) {
           state.roomCode = saved.roomCode;
           state.seat = saved.seat;
@@ -386,6 +421,7 @@
           if (res?.room) {
             connectStream();
             onRoomUpdate(res.room, 'room');
+            setStatus(`🔄 Reconectado automaticamente à sala ${state.roomCode}!`, 'ok');
           } else {
             leaveLocalState();
           }
@@ -1001,6 +1037,7 @@
     toggleArenaChat,
     scheduleSync,
     pushStateNow,
+    peekOpponentHand,
     isActive: () => state.inMatch && !!state.roomCode,
     getSeat: () => state.seat,
     isApplyingRemote: () => state.applyingRemote,
