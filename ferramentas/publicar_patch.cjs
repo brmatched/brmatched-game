@@ -29,6 +29,8 @@ for (let i = 0; i < args.length; i++) {
     requiresFullInstaller = true;
   } else if (args[i] === '--extra' && args[i + 1]) {
     extraFiles.push(args[++i].replace(/\\/g, '/').replace(/^\/+/, ''));
+  } else if (args[i] === '--notes') {
+    continue;
   } else {
     notes.push(args[i]);
   }

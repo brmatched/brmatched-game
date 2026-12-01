@@ -213,6 +213,7 @@ function onlineControllingSeat() {
     return currentSetupTask ? currentSetupTask.player : 1;
   if (interactionState === 'DEFEND_SELECT_CARD' && tempTarget) return tempTarget.player;
   if (interactionState === 'LOOKING_GLASS_TELEPORT' && pendingTeleportController) return pendingTeleportController;
+  if (interactionState === 'ONLINE_LOOKING_GLASS' && pendingLookingGlassPlayer) return pendingLookingGlassPlayer;
   if (interactionState === 'CHOOSE_COMBAT_MOVER' && pendingCombatMoveChoice) return pendingCombatMoveChoice.controllerPlayer;
   if (interactionState === 'BIGFOOT_ZONE_SELECT' && pendingBigfootZoneSelection) return pendingBigfootZoneSelection.ownerPlayer;
   return activePlayer;
@@ -306,6 +307,7 @@ let pendingLookingGlassOwner = null;
 let pendingTeleportUnit = null;
 let pendingBewildermentChoice = false;
 let pendingTeleportController = 0;
+let pendingLookingGlassPlayer = 0;
 let pendingBewildermentAfterEffect = null;
 let prophecySelected = [];
 let prophecyAvailable = [];
@@ -1228,7 +1230,7 @@ function openInspectHandModal(targetOwner, customTitle = '👁️ OLHAR A MÃO D
   renderInspectCards(targetOwner.hand);
 }
 function brm3RevealOpponentHand(viewerPlayer, targetOwner, title, done) {
-  const human = currentGameMode === 'multi' || currentGameMode === 'online' || viewerPlayer === 1;
+  const human = currentGameMode === 'multi' || (currentGameMode === 'online' ? (viewerPlayer === onlineMySeat) : (viewerPlayer === 1));
   if (human && v59CanUseDirectBoardPick(viewerPlayer)) {
     openInspectHandModal(targetOwner, `👁️ ${title}`, done, viewerPlayer);
     return;
@@ -1260,11 +1262,13 @@ function toggleLookingGlassChoice(choice) {
   const confirmBtn = document.getElementById('btn-confirm-lg'); if (confirmBtn) confirmBtn.style.display = lookingGlassChoices.length === 2 ? 'block' : 'none';
 }
 function confirmLookingGlassChoices() {
-  const modal = document.getElementById('looking-glass-modal'); modal.classList.remove('active');
+  const modal = document.getElementById('looking-glass-modal'); if (modal) modal.classList.remove('active');
   localPrivateEffectPlayer = 0; localPrivateEffectCallback = null;
+  pendingLookingGlassPlayer = 0;
+  if (interactionState === 'ONLINE_LOOKING_GLASS') interactionState = 'IDLE';
   const owner = pendingLookingGlassOwner || (activePlayer === 1 ? fighter2 : fighter1);
-  if (lookingGlassChoices.includes('draw')) { for(let i=0; i<2; i++) drawCard(owner); addBattleLog(`🪞 Looking Glass: ${owner.name} comprou 2 cartas.`, activePlayer === 1 ? 'p2' : 'p1'); }
-  if (lookingGlassChoices.includes('heal')) { const healed = Math.max(0, Math.min(owner.maxHp, owner.hp + 3) - owner.hp); owner.hp += healed; if (healed) { spawnFloatingText(owner.pos, `+${healed}`, '#2ed573'); triggerCellAnimation(owner.pos, 'heal-anim'); playSoundEffect('healing.mp3'); window.BRMatchedFX?.heal?.(owner.pos, healed); } addBattleLog(`🪞 Looking Glass: ${owner.name} recuperou ${healed} de vida.`, activePlayer === 1 ? 'p2' : 'p1'); }
+  if (lookingGlassChoices.includes('draw')) { for(let i=0; i<2; i++) drawCard(owner); addBattleLog(`🪞 Looking Glass: ${owner.name} comprou 2 cartas.`, owner === fighter1 ? 'p1' : 'p2'); }
+  if (lookingGlassChoices.includes('heal')) { const healed = Math.max(0, Math.min(owner.maxHp, owner.hp + 3) - owner.hp); owner.hp += healed; if (healed) { spawnFloatingText(owner.pos, `+${healed}`, '#2ed573'); triggerCellAnimation(owner.pos, 'heal-anim'); playSoundEffect('healing.mp3'); window.BRMatchedFX?.heal?.(owner.pos, healed); } addBattleLog(`🪞 Looking Glass: ${owner.name} recuperou ${healed} de vida.`, owner === fighter1 ? 'p1' : 'p2'); }
   if (lookingGlassChoices.includes('teleport')) {
     if (owner === fighter1 || currentGameMode === 'multi' || currentGameMode === 'online') {
       pendingBewildermentChoice = false; pendingTeleportController = (owner === fighter1 ? 1 : 2); pendingTeleportUnit = owner; interactionState = 'LOOKING_GLASS_TELEPORT'; setBannerLog(`🪞 Looking Glass: Clique em QUALQUER espaço vazio para posicionar ${owner.name}!`, 'sys', true); updateArenaUI(); return;
@@ -3618,6 +3622,12 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
       ];
       v59Choose(opts,enemyPlayer,'Confundir: escolha do oponente',choice=>{
         if(choice?.discard && opp.hand.length) {
+          if (currentGameMode === 'online' && opp.hand.some(c => c && c.hidden)) {
+            const rem = brmDiscardRandomFromVictim(opp);
+            addBattleLog(`🌫️ Confundir: ${opp.name} descartou [${rem?.titlePt || rem?.name || '1 carta'}].`,'sys');
+            updateArenaUI();done();
+            return;
+          }
           v59Choose(opp.hand.map((c,i)=>({label:`${c.titlePt||c.name} (BOOST ${c.boost||0})`,index:i,handPickOwner:opp,score:-(c.val||0)-(c.boost||0)})),
             enemyPlayer,'Confundir: escolha 1 carta para descartar',pick=>{
               if(pick && opp.hand[pick.index]) {
@@ -4449,16 +4459,40 @@ function playCardAction(idx) {
       const foe=activePlayer===1?fighter2:fighter1, opponent=activePlayer===1?2:1;
       const values=Array.from({length:10},(_,i)=>({label:`Anunciar valor ${i}`,value:i,score:1})); // IA não pode consultar a mão oculta para anunciar o valor
       v59Choose(values,activePlayer,'Confirmar Suspeita: nomeie um valor',chosen=>{
-        const matching=foe.hand.map((c,i)=>({...c,index:i})).filter(c=>c.val===chosen?.value && c.type!=='ESQUEMA');
-        if(!matching.length) {
-          brm3RevealOpponentHand(activePlayer, foe, `Confirmar Suspeita: ${foe.name} não possui valor ${chosen?.value}`, () => brmRobinResumeScheme());
-        } else {
-          v59Choose(matching.map(c=>({label:`Descartar ${c.titlePt||c.name} (REFORÇO ${c.boost||0})`,index:c.index,handPickOwner:foe,score:-(c.boost||0)})),
-            opponent,'Confirmar Suspeita: escolha a carta para descartar',pick=>{
-              if(pick && foe.hand[pick.index]) {const discarded=foe.hand.splice(pick.index,1)[0];foe.discard.push(discarded);globalThis.BRMatchedFX?.deduceFX?.(foe.pos,'SUSPEITA CONFIRMADA!','cyan');v59ApplyDamage(foe,discarded.boost||0,card.name);}
-              brmRobinResumeScheme();
-            },true);
+        const resolveConfirmWithHand = (sourceHand, isOnlinePeek) => {
+          const matching=(sourceHand||[]).map((c,i)=>({...c,index:i})).filter(c=>c.val===chosen?.value && c.type!=='ESQUEMA');
+          if(!matching.length) {
+            brm3RevealOpponentHand(activePlayer, foe, `Confirmar Suspeita: ${foe.name} não possui valor ${chosen?.value}`, () => brmRobinResumeScheme());
+          } else {
+            v59Choose(matching.map(c=>({label:`Descartar ${c.titlePt||c.name} (REFORÇO ${c.boost||0})`,index:c.index,realCard:c,handPickOwner:foe,score:-(c.boost||0)})),
+              opponent,'Confirmar Suspeita: escolha a carta para descartar',pick=>{
+                if(pick) {
+                  if (isOnlinePeek) {
+                    const realCard = pick.realCard || sourceHand[pick.index];
+                    if (foe.hand[pick.index]) foe.hand.splice(pick.index, 1);
+                    else if (foe.hand.length) foe.hand.pop();
+                    brmOnlineQueueOpponentOp({ type: 'discardIndex', index: pick.index });
+                    globalThis.BRMatchedFX?.deduceFX?.(foe.pos,'SUSPEITA CONFIRMADA!','cyan');
+                    v59ApplyDamage(foe, realCard?.boost || 0, card.name);
+                    addBattleLog(`🔎 Confirmar Suspeita: ${foe.name} descartou [${realCard?.titlePt || realCard?.name || 'carta'}] e sofreu ${realCard?.boost || 0} de dano!`, activePlayer === 1 ? 'p1' : 'p2');
+                  } else if (foe.hand[pick.index]) {
+                    const discarded=foe.hand.splice(pick.index,1)[0];
+                    foe.discard.push(discarded);
+                    globalThis.BRMatchedFX?.deduceFX?.(foe.pos,'SUSPEITA CONFIRMADA!','cyan');
+                    v59ApplyDamage(foe,discarded.boost||0,card.name);
+                  }
+                }
+                brmRobinResumeScheme();
+              },true);
+          }
+        };
+        if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+          window.BRMatchedOnline.peekOpponentHand('Confirmar Suspeita').then(realHand => {
+            resolveConfirmWithHand(Array.isArray(realHand) ? realHand : [], true);
+          }).catch(() => brmRobinResumeScheme());
+          return;
         }
+        resolveConfirmWithHand(foe.hand, false);
       });return;
     }
     if(owner.id==='jekyll' && card.name==='Calming Research') {
@@ -4490,11 +4524,32 @@ function playCardAction(idx) {
     if (owner.id==='sherlock' && card.name==='Eliminate the Impossible') {
       const foe=activePlayer===1?fighter2:fighter1;
       if(foe.hand.length) {
-        v59Choose(foe.hand.map((c,i)=>({label:`${c.name} (val ${c.val||0} / BOOST ${c.boost||0})`,card:c,revealBadge:`👁️ MÃO REVELADA DE ${String(foe.name||'OPONENTE').toUpperCase()}`,index:i,score:(c.val||0)+(c.boost||0)})),
-          activePlayer,'Eliminar o Impossível: escolha 1 carta adversária para descartar',pick=>{
-            if(pick && foe.hand[pick.index]){const rem=foe.hand.splice(pick.index,1)[0];foe.discard.push(rem);addBattleLog(`🔎 Eliminar o Impossível: ${foe.name} descartou [${rem.titlePt||rem.name}].`,'sys');}
-            brmRobinResumeScheme();
-          },true);
+        const resolveEliminateWithHand = (sourceHand, isOnlinePeek) => {
+          if (!sourceHand.length) { brmRobinResumeScheme(); return; }
+          v59Choose(sourceHand.map((c,i)=>({label:`${c.titlePt||c.name} (val ${c.val||0} / BOOST ${c.boost||0})`,card:c,revealBadge:`👁️ MÃO REVELADA DE ${String(foe.name||'OPONENTE').toUpperCase()}`,index:i,score:(c.val||0)+(c.boost||0)})),
+            activePlayer,'Eliminar o Impossível: escolha 1 carta adversária para descartar',pick=>{
+              if(pick) {
+                if (isOnlinePeek) {
+                  const realCard = pick.card || sourceHand[pick.index];
+                  if (foe.hand[pick.index]) foe.hand.splice(pick.index, 1);
+                  else if (foe.hand.length) foe.hand.pop();
+                  brmOnlineQueueOpponentOp({ type: 'discardIndex', index: pick.index });
+                  addBattleLog(`🔎 Eliminar o Impossível: ${foe.name} descartou [${realCard?.titlePt||realCard?.name||'carta'}].`,'sys');
+                } else if (foe.hand[pick.index]) {
+                  const rem=foe.hand.splice(pick.index,1)[0];foe.discard.push(rem);
+                  addBattleLog(`🔎 Eliminar o Impossível: ${foe.name} descartou [${rem.titlePt||rem.name}].`,'sys');
+                }
+              }
+              brmRobinResumeScheme();
+            },true);
+        };
+        if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+          window.BRMatchedOnline.peekOpponentHand('Eliminar o Impossível').then(realHand => {
+            resolveEliminateWithHand(Array.isArray(realHand) ? realHand : [], true);
+          }).catch(() => brmRobinResumeScheme());
+          return;
+        }
+        resolveEliminateWithHand(foe.hand, false);
         return;
       }
     }
@@ -5427,10 +5482,12 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
     };
     brmOnlineLastSeenRevealId = brmOnlineLastCombatReveal.id;
   }
+  brmOnlineCombatAnimating = true;
   pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null; updateArenaUI(); playCombatReveal(state);
 }
 
 function playCombatReveal(state) {
+  brmOnlineCombatAnimating = true;
   const overlay = document.getElementById('combat-reveal-overlay'); overlay.style.display = 'flex';
   brmRenderRevealFighterName(document.getElementById('rev-atk-name'), state.tempAttacker);
   brmRenderRevealFighterName(document.getElementById('rev-def-name'), state.tempTarget);
@@ -5460,7 +5517,7 @@ function playCombatReveal(state) {
   });
 
   trackTimeout(() => { if (state.defenderWonCombat) { playSoundEffect('block.mp3', 250, 'sawtooth', 0.4); logText.style.color = "var(--accent-cyan)"; logText.innerText = `🛡️ DEFESA SUCESSO! Dano anulado.`; } else { if(!window.BRMatchedAudio?.playAttack?.(state.tempAttacker,state.owner)) playSoundEffect('sword_hit.mp3', 180, 'square', 0.4); logText.style.color = "var(--accent-red)"; logText.innerText = `💥 SUCESSO! Causou ${state.netDamage} de dano!`; } }, delay);
-  delay += 1800; trackTimeout(() => { overlay.style.display = 'none'; finalizeCombatPhaseTwo(state); }, delay);
+  delay += 1800; trackTimeout(() => { overlay.style.display = 'none'; brmOnlineCombatAnimating = false; finalizeCombatPhaseTwo(state); }, delay);
 }
 
 // Desengajar: selecionar no próprio mapa, sem lista de casas.
@@ -5898,6 +5955,14 @@ function finalizeCombatPhaseTwo(state) {
     }
     if (state.defCardUsed.isLookingGlass) {
       tempAttacker = null; tempTarget = null; tempAttackCardIdx = -1; pendingArthurBoostCard = null;
+      if (currentGameMode === 'online' && state.tempTarget.player !== onlineMySeat) {
+        brmRobinScheduleAttackMove(state);
+        pendingLookingGlassPlayer = state.tempTarget.player;
+        interactionState = 'ONLINE_LOOKING_GLASS';
+        setBannerLog(`🪞 Looking Glass: Aguardando ${state.enemyOwner.name} escolher 2 efeitos (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
       if (state.tempTarget.player === 1 || currentGameMode === 'multi' || currentGameMode === 'online') { brmRobinScheduleAttackMove(state); openLookingGlassModal(state.enemyOwner); return; } 
       else { state.enemyOwner.hp = Math.min(state.enemyOwner.maxHp, state.enemyOwner.hp + 3); for(let i=0; i<2; i++) drawCard(state.enemyOwner); addBattleLog(`🪞 IA Alice curou 3 de vida e comprou 2 cartas!`, 'p2'); }
     }
@@ -7454,7 +7519,7 @@ function updateArenaUI(forceInitNodes = false) {
   });
   window.BRMatchedFX?.syncDiscard(fighter1, fighter2, currentFighter);
   refreshLocalHandoff();
-  if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
+  if (currentGameMode === 'online' && !brmOnlineCombatAnimating && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
     window.BRMatchedOnline.scheduleSync();
   }
 }
@@ -7465,6 +7530,7 @@ function updateArenaUI(forceInitNodes = false) {
 let brmOnlineRevealSeq = 0;
 let brmOnlineLastCombatReveal = null;
 let brmOnlineLastSeenRevealId = 0;
+let brmOnlineCombatAnimating = false;
 let brmOnlineWasWaiting = false;
 let brmOnlineLastAlertSig = '';
 const brmOnlinePendingOpponentOps = [];
@@ -7641,12 +7707,32 @@ function onlineExportLocalState() {
     postCombatQueue: Array.isArray(postCombatQueue)
       ? postCombatQueue.map(q => ({ unit: brmOnlineSerializeUnitRef(q.unit), dist: q.dist, ignoreEnemies: !!q.ignoreEnemies, effect: q.effect || null, controllerPlayer: q.controllerPlayer || null }))
       : [],
+    pendingTeleportController: pendingTeleportController || 0,
+    pendingBewildermentChoice: !!pendingBewildermentChoice,
+    pendingTeleportUnitRef: (() => {
+      if (!pendingTeleportUnit) return null;
+      if (pendingTeleportUnit === fighter1) return { player: 1, isHero: true, skIdx: -1 };
+      if (pendingTeleportUnit === fighter2) return { player: 2, isHero: true, skIdx: -1 };
+      const s1 = (fighter1.sidekicks || []).indexOf(pendingTeleportUnit);
+      if (s1 >= 0) return { player: 1, isHero: false, skIdx: s1 };
+      const s2 = (fighter2.sidekicks || []).indexOf(pendingTeleportUnit);
+      if (s2 >= 0) return { player: 2, isHero: false, skIdx: s2 };
+      return null;
+    })(),
+    pendingLookingGlassPlayer: pendingLookingGlassPlayer || 0,
+    pendingCombatMoveChoice: pendingCombatMoveChoice ? {
+      controllerPlayer: pendingCombatMoveChoice.controllerPlayer,
+      candidates: (pendingCombatMoveChoice.candidates || []).map(brmOnlineSerializeUnitRef).filter(Boolean),
+      dist: pendingCombatMoveChoice.dist,
+      cardLabel: pendingCombatMoveChoice.cardLabel || ''
+    } : null,
     lastCombatReveal: brmOnlineLastCombatReveal ? Object.assign({}, brmOnlineLastCombatReveal) : null,
     bannerText: document.getElementById('turn-banner')?.innerText || '',
   };
 }
 function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   if (!remote || !remote.fighter1 || !remote.fighter2) return;
+  if (brmOnlineCombatAnimating && !forceInitNodes) return;
   onlineMySeat = mySeat || onlineMySeat || 1;
   currentGameMode = 'online';
   const targetArena = (remote.activeArenaId && ARENAS_DATA[remote.activeArenaId]) ? remote.activeArenaId : activeArenaId;
@@ -7683,6 +7769,16 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   postCombatQueue = Array.isArray(remote.postCombatQueue)
     ? remote.postCombatQueue.map(q => ({ unit: brmOnlineHydrateUnitRef(q.unit), dist: q.dist, ignoreEnemies: !!q.ignoreEnemies, effect: q.effect || null, controllerPlayer: q.controllerPlayer || null })).filter(q => q.unit)
     : [];
+  pendingTeleportController = remote.pendingTeleportController || 0;
+  pendingBewildermentChoice = !!remote.pendingBewildermentChoice;
+  pendingTeleportUnit = brmOnlineHydrateUnitRef(remote.pendingTeleportUnitRef)?.obj || null;
+  pendingLookingGlassPlayer = remote.pendingLookingGlassPlayer || 0;
+  pendingCombatMoveChoice = remote.pendingCombatMoveChoice ? {
+    controllerPlayer: remote.pendingCombatMoveChoice.controllerPlayer,
+    candidates: (remote.pendingCombatMoveChoice.candidates || []).map(brmOnlineHydrateUnitRef).filter(Boolean),
+    dist: remote.pendingCombatMoveChoice.dist,
+    cardLabel: remote.pendingCombatMoveChoice.cardLabel || ''
+  } : null;
   pendingBoardPick = null;
   pendingHandPick = null;
   closeHandPickConfirmModal();
@@ -7711,17 +7807,24 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     checkGameWinner();
     return;
   }
+  if (interactionState === 'ONLINE_LOOKING_GLASS' && pendingLookingGlassPlayer === onlineMySeat) {
+    const lgOwner = pendingLookingGlassPlayer === 1 ? fighter1 : fighter2;
+    if (lgOwner) openLookingGlassModal(lgOwner);
+    return;
+  }
   // Quando o defensor envia sua carta de defesa no Online, o atacante recebe
   // interactionState === 'ONLINE_RESOLVE_COMBAT' já com a carta de ataque real desmascarada
   // pelo servidor e dispara o cálculo oficial do combate para ambos!
-  if (interactionState === 'ONLINE_RESOLVE_COMBAT' && activePlayer === onlineMySeat && pendingAttackCard && !pendingAttackCard.hidden) {
+  if (interactionState === 'ONLINE_RESOLVE_COMBAT' && activePlayer === onlineMySeat && pendingAttackCard && !pendingAttackCard.hidden && tempAttacker && tempTarget) {
     const atkCard = pendingAttackCard;
     const defCard = pendingDefenseCard || null;
     interactionState = 'IDLE';
+    pendingAttackCard = null;
+    pendingDefenseCard = null;
     setTimeout(() => {
-      if (isGameOver) return;
+      if (isGameOver || !tempAttacker || !tempTarget) return;
       checkAttackBoostPhase(atkCard, defCard);
-      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+      if (!brmOnlineCombatAnimating && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
         window.BRMatchedOnline.scheduleSync('combat-resolved');
       }
     }, 30);
@@ -7756,6 +7859,7 @@ function onlineStartFromServer(room, mySeat) {
   onlineMySeat = mySeat;
   brmOnlineLastCombatReveal = null;
   brmOnlineLastSeenRevealId = 0;
+  brmOnlineCombatAnimating = false;
   brmOnlineWasWaiting = false;
   brmOnlineLastAlertSig = '';
   brmOnlinePendingOpponentOps.length = 0;
