@@ -690,6 +690,73 @@ async function runTests() {
       assert(j1SawSurrender, 'Log de desistência não apareceu para J1');
       return 'Histórico sincronizou para J2 e desistência encerrou partida em ambos com log!';
     });
+
+    // 12. Placar de revanches na sala (0x0 -> 1x0 após vitória -> mantido após revanche)
+    await runCase('12. Placar de revanches na sala (incrementa na vitória e persiste após revanche)', async () => {
+      const { code, t1, t2, cli1, cli2, syncState } = await createMatch('medusa', 'sinbad', 'marmoreal');
+      // J2 desiste -> J1 vence e placar vira 1 x 0
+      cli2.eval(`exitToMenu()`);
+      await cli2.flushSync();
+      const afterWin = await api('GET', `/api/rooms/${code}`, null, t1);
+      assert(afterWin.json.room.score[1] === 1 && afterWin.json.room.score[2] === 0,
+        `Esperado placar 1x0, veio ${JSON.stringify(afterWin.json.room.score)}`);
+      // Ambos pedem revanche -> volta pro LOBBY mantendo placar 1 x 0
+      await api('POST', `/api/rooms/${code}/rematch`, {}, t1);
+      const rem = await api('POST', `/api/rooms/${code}/rematch`, {}, t2);
+      assert(rem.json.room.phase === 'LOBBY', 'Sala deveria voltar ao LOBBY após revanche bilateral');
+      assert(rem.json.room.score[1] === 1 && rem.json.room.score[2] === 0, 'Placar deveria ser preservado no lobby após revanche!');
+      return 'Placar 0×0 → 1×0 após vitória e mantido 1×0 após revanche bilateral!';
+    });
+
+    // 13. Modo Espectador (3º amigo assiste com ambas as mãos ocultas, barrado no /sync, pode conversar no chat)
+    await runCase('13. Modo Espectador (ambas mãos mascaradas, bloqueado de alterar jogo, chat liberado)', async () => {
+      const { code, t1, syncState } = await createMatch('sherlock', 'dracula', 'soho');
+      const specJoin = await api('POST', '/api/rooms/join', { roomCode: code, playerName: 'Lucas (Spec)', spectate: true });
+      assert(specJoin.ok && specJoin.json.seat === 0 && specJoin.json.role === 'spectator',
+        `Falha ao entrar como espectador: ${JSON.stringify(specJoin.json)}`);
+      const specTok = specJoin.json.token;
+      const specRoom = specJoin.json.room;
+      assert(specRoom.isSpectator === true && specRoom.spectatorsCount === 1, 'Contagem de espectadores incorreta');
+      assert(specRoom.gameState.fighter1.hand.every(c => c.hidden === true), 'Mão de J1 deveria estar mascarada para o espectador!');
+      assert(specRoom.gameState.fighter2.hand.every(c => c.hidden === true), 'Mão de J2 deveria estar mascarada para o espectador!');
+
+      // Espectador tenta dar /sync e /peek -> ambos devem retornar HTTP 403!
+      const badSync = await api('POST', `/api/rooms/${code}/sync`, { baseRevision: specRoom.revision, state: specRoom.gameState }, specTok);
+      assert(badSync.status === 403, `Espectador deveria receber 403 no /sync, veio ${badSync.status}`);
+      const badPeek = await api('POST', `/api/rooms/${code}/peek`, { reason: 'x' }, specTok);
+      assert(badPeek.status === 403, `Espectador deveria receber 403 no /peek, veio ${badPeek.status}`);
+
+      // Espectador envia chat e sai sem derrubar a partida
+      const chatRes = await api('POST', `/api/rooms/${code}/chat`, { text: 'Torcendo pelo duelo!' }, specTok);
+      assert(chatRes.ok, 'Espectador deveria poder mandar mensagem no chat');
+      const specCli = createClientEngine(0, 'SPEC', code, specTok, syncState);
+      specCli.ctx.onlineStartFromServer(specRoom, 0);
+      assert(specCli.eval('onlineMySeat === 0 && isOnlineWaitingOpponent() === true'), 'Motor deveria bloquear jogadas para espectador');
+      const leaveRes = await api('POST', `/api/rooms/${code}/leave`, {}, specTok);
+      assert(leaveRes.ok, 'Espectador deveria poder sair sem erro');
+      const roomAfter = await api('GET', `/api/rooms/${code}`, null, t1);
+      assert(roomAfter.json.room.phase === 'PLAYING' && roomAfter.json.room.spectatorsCount === 0, 'Saída do espectador não pode encerrar a partida');
+      return 'Ambas as mãos ocultas, /sync e /peek barrados (403), chat OK e saída limpa!';
+    });
+
+    // 14. Relógio de Turno Opcional no Lobby (60s configurado pelo J1 e propagado na partida)
+    await runCase('14. Relógio de Turno Opcional (60s configurado pelo J1 e propagado com turnStartedAt)', async () => {
+      const c1 = await api('POST', '/api/rooms', { playerName: 'HostTimer', heroId: 'alice', mapId: 'marmoreal' });
+      const code = c1.json.roomCode, t1 = c1.json.token;
+      const c2 = await api('POST', '/api/rooms/join', { roomCode: code, playerName: 'GuestTimer', heroId: 'arthur' });
+      const t2 = c2.json.token;
+      // J2 tenta trocar timer -> deve retornar 403
+      const j2Try = await api('POST', `/api/rooms/${code}/lobby`, { turnTimerSec: 60 }, t2);
+      assert(j2Try.status === 403, `J2 não deveria poder alterar relógio de turno (esperado 403, veio ${j2Try.status})`);
+      // J1 configura 60s e ambos ficam prontos
+      const j1Set = await api('POST', `/api/rooms/${code}/lobby`, { turnTimerSec: 60, ready: true }, t1);
+      assert(j1Set.ok && j1Set.json.room.turnTimerSec === 60, 'J1 deveria conseguir ativar timer de 60s');
+      await api('POST', `/api/rooms/${code}/lobby`, { ready: true }, t2);
+      const started = await api('POST', `/api/rooms/${code}/lobby`, { type: 'start', resolvedMapId: 'marmoreal', resolvedHeroes: { 1: 'alice', 2: 'arthur' } }, t1);
+      assert(started.ok && started.json.room.turnTimerSec === 60 && started.json.room.turnStartedAt > 0,
+        'Partida iniciada deveria conter turnTimerSec=60 e turnStartedAt válido');
+      return 'Timer 60s restrito ao anfitrião (403 p/ J2) e iniciado com turnStartedAt sincronizado!';
+    });
   } finally {
     srv.kill();
   }

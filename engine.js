@@ -219,7 +219,9 @@ function onlineControllingSeat() {
   return activePlayer;
 }
 function isOnlineWaitingOpponent() {
-  return currentGameMode === 'online' && onlineMySeat > 0 && onlineControllingSeat() !== onlineMySeat;
+  if (currentGameMode !== 'online') return false;
+  if (onlineMySeat === 0) return true; // Modo Espectador: somente leitura
+  return onlineMySeat > 0 && onlineControllingSeat() !== onlineMySeat;
 }
 function localHandLocked() {
   return currentGameMode === 'multi' && localHandViewer() !== localHandAuthorizedPlayer;
@@ -6789,17 +6791,23 @@ function checkGameWinner() {
 }
 
 function exitToMenu() {
-  if (currentGameMode === 'online' && !isGameOver && onlineMySeat && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
-    const me = onlineMySeat === 1 ? fighter1 : fighter2;
-    const ok = typeof window.confirm === 'function'
-      ? window.confirm('Deseja desistir desta partida online? A vitória será dada ao adversário e vocês poderão pedir Revanche.')
-      : true;
-    if (!ok) return;
-    if (me) me.hp = 0;
-    addBattleLog(`🏳️ ${me?.name || 'Jogador ' + onlineMySeat} desistiu da partida online!`, onlineMySeat === 1 ? 'p1' : 'p2');
-    checkGameWinner();
-    window.BRMatchedOnline.scheduleSync('surrender');
-    return;
+  if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+    if (onlineMySeat === 0) {
+      window.BRMatchedOnline.leaveRoom(true);
+      return;
+    }
+    if (!isGameOver && onlineMySeat > 0) {
+      const me = onlineMySeat === 1 ? fighter1 : fighter2;
+      const ok = typeof window.confirm === 'function'
+        ? window.confirm('Deseja desistir desta partida online? A vitória será dada ao adversário e vocês poderão pedir Revanche.')
+        : true;
+      if (!ok) return;
+      if (me) me.hp = 0;
+      addBattleLog(`🏳️ ${me?.name || 'Jogador ' + onlineMySeat} desistiu da partida online!`, onlineMySeat === 1 ? 'p1' : 'p2');
+      checkGameWinner();
+      window.BRMatchedOnline.scheduleSync('surrender');
+      return;
+    }
   }
   window.BRMatchedFinalFX?.reset();
   gameOverImageRequest++;
@@ -7531,7 +7539,7 @@ function updateArenaUI(forceInitNodes = false) {
   });
   window.BRMatchedFX?.syncDiscard(fighter1, fighter2, currentFighter);
   refreshLocalHandoff();
-  if (currentGameMode === 'online' && !brmOnlineCombatAnimating && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
+  if (currentGameMode === 'online' && onlineMySeat > 0 && !brmOnlineCombatAnimating && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
     window.BRMatchedOnline.scheduleSync();
   }
 }
@@ -7753,7 +7761,7 @@ function onlineExportLocalState() {
 function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   if (!remote || !remote.fighter1 || !remote.fighter2) return;
   if (brmOnlineCombatAnimating && !forceInitNodes) return;
-  onlineMySeat = mySeat || onlineMySeat || 1;
+  onlineMySeat = (mySeat === 0) ? 0 : (mySeat || onlineMySeat || 1);
   currentGameMode = 'online';
   const targetArena = (remote.activeArenaId && ARENAS_DATA[remote.activeArenaId]) ? remote.activeArenaId : activeArenaId;
   const arenaChanged = !!(targetArena && targetArena !== activeArenaId);
@@ -7812,7 +7820,9 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
       aliceModal.classList.remove('active');
     }
   }
-  if (isOnlineWaitingOpponent()) {
+  if (onlineMySeat === 0) {
+    setBannerLog(`👁️ Modo Espectador — Assistindo ao duelo ao vivo (${fighter1.name} × ${fighter2.name})!`, 'sys', true);
+  } else if (isOnlineWaitingOpponent()) {
     const opp = onlineMySeat === 1 ? fighter2 : fighter1;
     setBannerLog(`⏳ Aguardando jogada de ${opp.name} (Online)...`, 'sys', true);
   } else if (remote.bannerText) {

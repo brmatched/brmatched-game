@@ -30,12 +30,7 @@ body {
    ========================================================= */
 #main-menu { 
   background-color: #0b0f19;
-  background-image: 
-    url('LAYOUT/fundo_menu.png'), 
-    url('LAYOUT/fundo_menu.jpg'), 
-    url('LAYOUT/bg_main.png'), 
-    url('LAYOUT/bg_main.jpg'), 
-    url('LAYOUT/menu_bg.png');
+  background-image: url('LAYOUT/fundo_menu.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -185,9 +180,6 @@ body {
   background-color: #1a103c;
   background-image: 
     url("LAYOUT/fundo_seleção.png"), 
-    url("LAYOUT/fundo_sele%C3%A7%C3%A3o.png"), 
-    url("LAYOUT/fundo_seleção.jpg"), 
-    url("LAYOUT/fundo_selecao.png"), 
     radial-gradient(circle at 50% 35%, #4c1d95 0%, #1e1b4b 55%, #090d16 100%);
   background-size: cover;
   background-position: center;
@@ -227,7 +219,7 @@ body {
   transform: translateX(-50%);
   width: 320px;
   height: 110px;
-  background-image: url("LAYOUT/titulo_menu.png"), url("LAYOUT/titulo_menu.jpg");
+  background-image: url("LAYOUT/titulo_menu.png");
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -410,7 +402,7 @@ body {
 .map-mini-board { 
   width: 100%; 
   height: 100%; 
-  background-image: url('LAYOUT/MAPAS/MARMOREAL.png'), url('LAYOUT/MARMOREAL.png'); 
+  background-image: url('LAYOUT/MAPAS/MARMOREAL.png'); 
   background-size: cover;
   background-position: center;
   filter: saturate(1.15); 
@@ -439,11 +431,7 @@ body {
    Camadas de fallback para extensões comuns; só o arquivo existente aparece. */
 #arena-screen {
   background-color: #0c111d;
-  background-image:
-    url('LAYOUT/MAPAS/fundo_marmoreal.png'),
-    url('LAYOUT/MAPAS/fundo_marmoreal.jpg'),
-    url('LAYOUT/MAPAS/fundo_marmoreal.jpeg'),
-    url('LAYOUT/MAPAS/fundo_marmoreal.webp');
+  background-image: url('LAYOUT/MAPAS/fundo_marmoreal.png');
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;

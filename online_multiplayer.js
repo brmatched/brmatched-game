@@ -29,6 +29,7 @@
     playerName: '',
     roomCode: '',
     seat: 0,
+    isSpectator: false,
     token: '',
     revision: 0,
     room: null,
@@ -39,6 +40,9 @@
     pingMs: null,
     pingTimer: null,
     pollTimer: null,
+    turnTimerLoop: null,
+    lastTimerWarnAt: 0,
+    lastTimerAutoEndAt: 0,
     inMatch: false,
     chatOpen: false,
     unreadChat: 0,
@@ -64,6 +68,7 @@
           serverUrl: state.serverUrl,
           roomCode: state.roomCode,
           seat: state.seat,
+          isSpectator: !!state.isSpectator,
           token: state.token,
           playerName: state.playerName,
           savedAt: Date.now(),
@@ -177,6 +182,10 @@
       clearInterval(state.pollTimer);
       state.pollTimer = null;
     }
+    if (state.turnTimerLoop) {
+      clearInterval(state.turnTimerLoop);
+      state.turnTimerLoop = null;
+    }
   }
 
   let pollInFlight = false;
@@ -240,6 +249,32 @@
     state.pingTimer = setInterval(() => checkServerHealth(true), 15000);
     // Polling de segurança a cada 2,5s para garantir início/sincronia mesmo se SSE for bloqueado por antivírus/proxy
     state.pollTimer = setInterval(pollRoomState, 2500);
+    state.turnTimerLoop = setInterval(updateTurnTimerUI, 500);
+  }
+
+  function updateTurnTimerUI() {
+    const el = $('ol-hud-timer');
+    if (!el) return;
+    const sec = Number(state.room?.turnTimerSec || 0);
+    const startedAt = Number(state.room?.turnStartedAt || 0);
+    const active = state.inMatch && state.room?.phase === 'PLAYING' && sec > 0 && startedAt > 0 && !(typeof isGameOver !== 'undefined' && isGameOver);
+    el.hidden = !active;
+    if (!active) return;
+    const rem = Math.max(0, Math.ceil((startedAt + sec * 1000 - Date.now()) / 1000));
+    el.textContent = `⏱️ ${rem}s`;
+    el.dataset.level = rem <= 5 ? 'crit' : (rem <= 15 ? 'warn' : 'ok');
+    const isMyControl = !state.isSpectator && state.seat > 0 && typeof onlineControllingSeat === 'function' && onlineControllingSeat() === state.seat;
+    if (isMyControl && rem <= 5 && rem > 0 && state.lastTimerWarnAt !== startedAt) {
+      state.lastTimerWarnAt = startedAt;
+      if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 920, 'triangle', 0.16);
+    }
+    if (isMyControl && rem === 0 && state.lastTimerAutoEndAt !== startedAt) {
+      if (typeof interactionState !== 'undefined' && interactionState === 'IDLE' && typeof endTurn === 'function') {
+        state.lastTimerAutoEndAt = startedAt;
+        if (typeof brmOnlineShowTurnToast === 'function') brmOnlineShowTurnToast('⏱️ Tempo esgotado! Turno encerrado.', 'turn');
+        endTurn();
+      }
+    }
   }
 
   function leaveLocalState() {
@@ -247,6 +282,7 @@
     clearTimeout(state.syncTimer);
     state.roomCode = '';
     state.seat = 0;
+    state.isSpectator = false;
     state.token = '';
     state.room = null;
     state.revision = 0;
@@ -267,7 +303,8 @@
     const prevBoth = hasBothPlayers(state.room);
     const prevChatLen = state.room?.chat?.length || 0;
     state.room = room;
-    state.seat = room.yourSeat || state.seat;
+    state.seat = (room.yourSeat === 0) ? 0 : (room.yourSeat || state.seat);
+    state.isSpectator = !!room.isSpectator || state.seat === 0;
     state.revision = room.revision || state.revision;
 
     if (!prevBoth && hasBothPlayers(room) && room.phase === 'LOBBY') {
@@ -341,14 +378,14 @@
   }
 
   function scheduleSync(eventLabel = '', opponentOps = []) {
-    if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token) return;
+    if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
     if (typeof window.onlineExportLocalState !== 'function') return;
     clearTimeout(state.syncTimer);
     state.syncTimer = setTimeout(() => pushStateNow(eventLabel, opponentOps), 75);
   }
 
   async function pushStateNow(eventLabel = '', opponentOps = []) {
-    if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token) return;
+    if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
     if (typeof window.onlineExportLocalState !== 'function') return;
     const exported = window.onlineExportLocalState();
     if (!exported) return;
@@ -468,12 +505,12 @@
     }
   }
 
-  async function joinRoom() {
+  async function joinRoom(asSpectator = false) {
     const urlInput = $('ol-server-url');
     const nameInput = $('ol-player-name');
     const codeInput = $('ol-room-code');
     state.serverUrl = normalizeServerUrl(urlInput?.value || state.serverUrl);
-    state.playerName = String(nameInput?.value || '').trim() || 'Jogador 2';
+    state.playerName = String(nameInput?.value || '').trim() || (asSpectator ? 'Espectador' : 'Jogador 2');
     const code = String(codeInput?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 6) {
       setStatus('Digite um código de sala válido com 6 letras/números.', 'err');
@@ -483,21 +520,35 @@
       localStorage.setItem(STORAGE_SERVER_KEY, state.serverUrl);
       localStorage.setItem(STORAGE_NAME_KEY, state.playerName);
     } catch {}
-    setStatus(`Entrando na sala ${code}...`, 'info');
+    setStatus(asSpectator ? `Entrando como espectador na sala ${code}...` : `Entrando na sala ${code}...`, 'info');
     const slowTimer = setTimeout(() => {
       setStatus(`⏳ Acordando servidor oficial 24h para entrar na sala ${code} (~20s)...`, 'info');
     }, 3000);
     try {
-      const res = await api('POST', '/api/rooms/join', { roomCode: code, playerName: state.playerName });
+      const res = await api('POST', '/api/rooms/join', {
+        roomCode: code,
+        playerName: state.playerName,
+        spectate: !!asSpectator,
+      });
       state.roomCode = res.roomCode;
       state.seat = res.seat;
+      state.isSpectator = !!asSpectator || res.seat === 0;
       state.token = res.token;
       state.room = res.room;
       state.revision = res.room.revision || 0;
       saveSession();
       connectStream();
-      renderLobbyUI();
-      setStatus(`Conectado na sala ${state.roomCode} como Jogador 2! Escolha seu herói e clique em PRONTO.`, 'ok');
+      if ((res.room.phase === 'PLAYING' || res.room.phase === 'FINISHED') && res.room.gameState) {
+        enterOnlineArenaFromRoom(res.room);
+      } else {
+        renderLobbyUI();
+      }
+      setStatus(
+        state.isSpectator
+          ? `👁️ Conectado na sala ${state.roomCode} como Espectador! As mãos ficam ocultas para evitar spoilers.`
+          : `Conectado na sala ${state.roomCode} como Jogador 2! Escolha seu herói e clique em PRONTO.`,
+        'ok'
+      );
     } catch (err) {
       setStatus(`Não foi possível entrar: ${err.message}`, 'err');
     } finally {
@@ -529,6 +580,17 @@
     if (!state.roomCode || !state.token || state.seat !== 1 || !hasBothPlayers()) return;
     try {
       const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/lobby`, { mapId });
+      if (res?.room) onRoomUpdate(res.room, 'room');
+    } catch (err) {
+      setStatus(err.message, 'err');
+    }
+  }
+
+  async function selectTurnTimer(sec) {
+    if (!state.roomCode || !state.token || state.seat !== 1) return;
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 520, 'sine', 0.08);
+    try {
+      const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/lobby`, { turnTimerSec: Number(sec) || 0 });
       if (res?.room) onRoomUpdate(res.room, 'room');
     } catch (err) {
       setStatus(err.message, 'err');
@@ -889,7 +951,33 @@
     const codeEl = $('ol-display-code');
     if (codeEl) codeEl.textContent = state.room.code;
     const seatEl = $('ol-display-seat');
-    if (seatEl) seatEl.textContent = state.seat === 1 ? 'Jogador 1 (Anfitrião)' : 'Jogador 2 (Convidado)';
+    if (seatEl) {
+      seatEl.textContent = state.isSpectator
+        ? '👁️ Modo Espectador (somente visualização)'
+        : (state.seat === 1 ? 'Jogador 1 (Anfitrião)' : 'Jogador 2 (Convidado)');
+    }
+    const scoreLobby = $('ol-lobby-score');
+    if (scoreLobby) {
+      const s1 = Number(state.room.score?.[1] || 0);
+      const s2 = Number(state.room.score?.[2] || 0);
+      scoreLobby.hidden = (s1 + s2) === 0;
+      if (!scoreLobby.hidden) scoreLobby.textContent = `🏆 PLACAR: ${s1} × ${s2}`;
+    }
+    const specsLobby = $('ol-lobby-specs');
+    if (specsLobby) {
+      const sc = Number(state.room.spectatorsCount || 0);
+      specsLobby.hidden = sc <= 0;
+      if (sc > 0) specsLobby.textContent = `👁️ ${sc} assistindo`;
+    }
+    const timerPicker = $('ol-timer-picker');
+    if (timerPicker) {
+      const activeTimer = Number(state.room.turnTimerSec || 0);
+      timerPicker.querySelectorAll('.ol-timer-opt').forEach((btn) => {
+        const val = Number(btn.dataset.timer || 0);
+        btn.classList.toggle('is-active', val === activeTimer);
+        btn.disabled = state.seat !== 1;
+      });
+    }
 
     const [p1, p2] = state.room.players || [null, null];
     const bothJoined = !!(p1 && p2);
@@ -1012,27 +1100,52 @@
     bar.hidden = !state.inMatch;
     if (!state.inMatch || !state.room) return;
     const codeSpan = $('ol-hud-room');
-    if (codeSpan) codeSpan.textContent = `SALA ${state.room.code} · J${state.seat}`;
+    if (codeSpan) codeSpan.textContent = state.isSpectator ? `SALA ${state.room.code} · 👁️ ESPECTADOR` : `SALA ${state.room.code} · J${state.seat}`;
+    const scoreSpan = $('ol-hud-score');
+    if (scoreSpan) {
+      const s1 = Number(state.room.score?.[1] || 0);
+      const s2 = Number(state.room.score?.[2] || 0);
+      scoreSpan.hidden = (s1 + s2) === 0;
+      if (!scoreSpan.hidden) scoreSpan.textContent = `🏆 ${s1} × ${s2}`;
+    }
+    const specsSpan = $('ol-hud-specs');
+    if (specsSpan) {
+      const sc = Number(state.room.spectatorsCount || 0);
+      specsSpan.hidden = sc <= 0;
+      if (sc > 0) {
+        specsSpan.textContent = `👁️ ${sc}`;
+        specsSpan.title = `${sc} espectador(es) assistindo ao vivo`;
+      }
+    }
+    updateTurnTimerUI();
     const peerSpan = $('ol-hud-peer');
     if (peerSpan) {
-      const oppSeat = state.seat === 1 ? 2 : 1;
-      const opp = state.room.players?.[oppSeat - 1];
-      const oppName = opp?.name || `Jogador ${oppSeat}`;
-      if (opp?.connected) {
-        peerSpan.textContent = `🟢 ${oppName}`;
+      if (state.isSpectator) {
+        const p1 = state.room.players?.[0];
+        const p2 = state.room.players?.[1];
+        peerSpan.textContent = `⚔️ ${p1?.name || 'J1'} × ${p2?.name || 'J2'}`;
         peerSpan.dataset.peer = 'on';
-        peerSpan.title = `${oppName} está conectado em tempo real`;
+        peerSpan.title = 'Assistindo ao duelo ao vivo';
       } else {
-        peerSpan.textContent = `🟡 ${oppName} (reconectando...)`;
-        peerSpan.dataset.peer = 'off';
-        peerSpan.title = `${oppName} está reconectando ou em modo polling`;
+        const oppSeat = state.seat === 1 ? 2 : 1;
+        const opp = state.room.players?.[oppSeat - 1];
+        const oppName = opp?.name || `Jogador ${oppSeat}`;
+        if (opp?.connected) {
+          peerSpan.textContent = `🟢 ${oppName}`;
+          peerSpan.dataset.peer = 'on';
+          peerSpan.title = `${oppName} está conectado em tempo real`;
+        } else {
+          peerSpan.textContent = `🟡 ${oppName} (reconectando...)`;
+          peerSpan.dataset.peer = 'off';
+          peerSpan.title = `${oppName} está reconectando ou em modo polling`;
+        }
       }
     }
     const chatBtn = $('ol-hud-chat-btn');
     if (chatBtn) chatBtn.textContent = state.unreadChat > 0 ? `💬 Chat (${state.unreadChat})` : '💬 Chat';
     const rematchBtn = $('ol-hud-rematch-btn');
     if (rematchBtn) {
-      const over = state.room.phase === 'FINISHED' || (typeof isGameOver !== 'undefined' && isGameOver);
+      const over = !state.isSpectator && (state.room.phase === 'FINISHED' || (typeof isGameOver !== 'undefined' && isGameOver));
       rematchBtn.hidden = !over;
     }
   }
@@ -1082,6 +1195,7 @@
     joinRoom,
     selectHero,
     selectMap,
+    selectTurnTimer,
     cycleHero,
     cycleMap,
     toggleRandomHero,
@@ -1101,6 +1215,7 @@
     pushStateNow,
     peekOpponentHand,
     isActive: () => state.inMatch && !!state.roomCode,
+    isSpectator: () => !!state.isSpectator,
     getSeat: () => state.seat,
     isApplyingRemote: () => state.applyingRemote,
     getRoom: () => state.room,

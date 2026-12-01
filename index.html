@@ -23,7 +23,7 @@
 
   <!-- ÁUDIO BACKGROUND -->
   <audio id="bgm-menu" src="SONS/BGM/menu_theme.mp3" loop></audio>
-  <audio id="bgm-battle" src="SONS/BGM/battle_theme.mp3" loop></audio>
+  <audio id="bgm-battle" loop></audio>
 
   <!-- ECRÃ 1: MENU PRINCIPAL (MODELO CLÁSSICO ORIGINAL + COLEÇÃO DE BARALHOS) -->
   <div id="main-menu" class="screen active">
@@ -32,7 +32,7 @@
     <div class="menu-corner top-right"></div>
 
     <div class="menu-box">
-      <img src="LAYOUT/titulo_menu.png" alt="BRMatched - A Batalha de Mitos" class="menu-logo-img" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='LAYOUT/titulo_menu.jpg';}else{this.hidden=true;document.getElementById('fallback-menu-title').style.display='block';}">
+      <img src="LAYOUT/titulo_menu.png" alt="BRMatched - A Batalha de Mitos" class="menu-logo-img" onerror="this.hidden=true;document.getElementById('fallback-menu-title').style.display='block';">
       <div id="fallback-menu-title" class="menu-title" style="display:none;">BRMATCHED<br><span>A BATALHA DE MITOS</span></div>
       
       <div class="menu-buttons-list">
@@ -1042,10 +1042,13 @@
             <label for="ol-room-code">CÓDIGO DA SALA (6 CARACTERES)</label>
             <input type="text" id="ol-room-code" maxlength="6" placeholder="EX: K7M4P2" class="ol-code-input" autocomplete="off" onkeydown="if(event.key==='Enter')BRMatchedOnline.joinRoom()">
           </div>
-          <button type="button" class="ol-pill-btn ol-pill-cyan" onclick="BRMatchedOnline.joinRoom()">
+          <button type="button" class="ol-pill-btn ol-pill-cyan" onclick="BRMatchedOnline.joinRoom(false)">
             <span>🚀</span> ENTRAR NA SALA
           </button>
-          <p class="ol-panel-hint">Peça o código ao seu amigo.</p>
+          <button type="button" class="ol-spectate-btn" onclick="BRMatchedOnline.joinRoom(true)" title="Assistir à partida ao vivo com as mãos dos jogadores ocultas">
+            <span>👁️</span> ASSISTIR COMO ESPECTADOR
+          </button>
+          <p class="ol-panel-hint">Peça o código ao seu amigo para jogar ou assistir.</p>
         </div>
       </div>
 
@@ -1066,6 +1069,10 @@
             <div style="font-size:11px; color:#94a3b8; font-weight:800; letter-spacing:0.08em;">CÓDIGO DA SALA</div>
             <div id="ol-display-code" class="ol-code-big">------</div>
             <div id="ol-display-seat" style="font-size:12px; color:#bae6fd; font-weight:700;"></div>
+            <div class="ol-banner-meta-pills">
+              <span id="ol-lobby-score" class="ol-score-pill" hidden>🏆 PLACAR: 0 × 0</span>
+              <span id="ol-lobby-specs" class="ol-spec-pill" hidden>👁️ 0 assistindo</span>
+            </div>
           </div>
           <div class="ol-row">
             <button type="button" class="ol-btn ol-btn-gold" onclick="BRMatchedOnline.copyRoomCode()">📋 Copiar Código</button>
@@ -1120,6 +1127,12 @@
                 <button type="button" class="btn-random-select" id="ol-btn-random-hero" onclick="BRMatchedOnline.toggleRandomHero()" title="Deixar seu herói no modo Aleatório (sorteado ao iniciar)">🎲 HERÓI ALEATÓRIO</button>
                 <button type="button" class="btn-random-select btn-random-map" id="ol-btn-random-map" onclick="BRMatchedOnline.toggleRandomMap()" title="Deixar a arena no modo Aleatório (sorteada ao iniciar)">🎲 MAPA ALEATÓRIO</button>
               </div>
+              <div class="ol-timer-picker" id="ol-timer-picker" role="group" aria-label="Relógio de turno opcional">
+                <span class="ol-timer-label">⏱️ TURNO:</span>
+                <button type="button" class="ol-timer-opt is-active" data-timer="0" onclick="BRMatchedOnline.selectTurnTimer(0)">Sem limite</button>
+                <button type="button" class="ol-timer-opt" data-timer="60" onclick="BRMatchedOnline.selectTurnTimer(60)">60s</button>
+                <button type="button" class="ol-timer-opt" data-timer="90" onclick="BRMatchedOnline.selectTurnTimer(90)">90s</button>
+              </div>
               <div class="selection-random-status" id="ol-random-status" role="status" aria-live="polite"></div>
               <button type="button" class="btn-start" id="ol-btn-start" onclick="BRMatchedOnline.startMatch()" hidden disabled>⚔️ INICIAR BATALHA!</button>
               <div id="ol-ready-hint" class="selection-ready-hint" aria-live="polite">Confirme seu herói para iniciar a batalha online.</div>
@@ -1159,6 +1172,9 @@
   <!-- Barra Flutuante Online durante a Partida -->
   <div id="online-arena-bar" hidden>
     <span id="ol-hud-room">SALA ------</span>
+    <span id="ol-hud-score" class="ol-hud-score" hidden>🏆 0 × 0</span>
+    <span id="ol-hud-timer" class="ol-hud-timer" hidden>⏱️ 60s</span>
+    <span id="ol-hud-specs" class="ol-hud-specs" hidden>👁️ 0</span>
     <span id="ol-hud-peer" class="ol-hud-peer" title="Status de conexão do adversário">🟢 Adversário</span>
     <span id="ol-hud-ping">🟢 --ms</span>
     <button type="button" id="ol-hud-sync-btn" onclick="BRMatchedOnline.forceSyncNow()" title="Ressincronizar estado da sala com o servidor">🔄 Sincronizar</button>
