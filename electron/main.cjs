@@ -145,8 +145,8 @@ if (!app.requestSingleInstanceLock()) {
     const win = new BrowserWindow({
       width: 1600,
       height: 900,
-      minWidth: 980,
-      minHeight: 650,
+      minWidth: 960,
+      minHeight: 600,
       show: false,
       autoHideMenuBar: true,
       backgroundColor: '#090d16',

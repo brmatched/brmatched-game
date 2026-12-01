@@ -6,8 +6,16 @@
   const KEY = 'brmatched_graphics_v3';
   const OLD_KEY = 'brmatched_graphics_v2';
   const DEFAULTS = {
-    display:'window', mode:'auto', scale:100, text:100, quality:'high',
+    display:'window', mode:'auto', uiScale:'auto', scale:100, text:100, quality:'high',
     motion:true, brightness:100, contrast:100
+  };
+  const UI_SCALE_LABELS = {
+    auto: 'Automático',
+    xs: 'Ultra-compacto (1024×768)',
+    sm: 'Notebook HD (1280×720 / 1366×768)',
+    md: 'Médio (1440×900 / 1600×900)',
+    lg: 'Padrão Full HD (1920×1080)',
+    xl: 'Grande / 2K / 4K (2560×1440+)',
   };
   const state = {...DEFAULTS};
   const $ = id => document.getElementById(id);
@@ -20,6 +28,7 @@
       const saved = JSON.parse(newer || localStorage.getItem(OLD_KEY) || localStorage.getItem('brmatched_graphics_v1') || '{}');
       if (saved && typeof saved === 'object') {
         state.mode = choices(saved.mode, ['auto','manual'], 'auto');
+        state.uiScale = choices(saved.uiScale, ['auto','xs','sm','md','lg','xl'], 'auto');
         state.scale = clamp(saved.scale ?? 100, 50, 150);
         state.quality = choices(saved.quality, ['high','medium','low'], 'high');
         if (typeof saved.motion === 'boolean') state.motion = saved.motion;
@@ -39,6 +48,7 @@
   function controls() {
     const vals = {
       'cfg-graphics-display':state.display,'cfg-graphics-mode':state.mode,
+      'cfg-graphics-uiscale':state.uiScale,
       'cfg-graphics-scale':state.scale,'cfg-graphics-text':state.text,
       'cfg-graphics-quality':state.quality,
       'cfg-graphics-brightness':state.brightness,'cfg-graphics-contrast':state.contrast
@@ -51,28 +61,48 @@
     pct('lbl-graphics-text',state.text);
     for (const k of ['brightness','contrast']) pct('lbl-graphics-'+k,state[k]);
   }
+  function computeResolutionTier() {
+    if (state.uiScale && state.uiScale !== 'auto') return state.uiScale;
+    const w = window.innerWidth || 1366;
+    const h = window.innerHeight || 768;
+    if (w <= 1160 || h <= 680) return 'xs';
+    if (w <= 1390 || h <= 790) return 'sm';
+    if (w <= 1660 || h <= 920) return 'md';
+    if (w > 2200 && h > 1020) return 'xl';
+    return 'lg';
+  }
   function applyAutoViewport() {
-    const compact = window.innerWidth < 1560 || window.innerHeight < 840;
-    document.body.classList.toggle('brm-viewport-compact', compact);
+    const prevTier = document.body.dataset.brmRes || '';
+    const tier = computeResolutionTier();
+    document.body.dataset.brmRes = tier;
+    document.body.classList.toggle('brm-viewport-compact', tier === 'xs' || tier === 'sm' || tier === 'md');
+    document.body.classList.toggle('brm-viewport-small', tier === 'xs' || tier === 'sm');
+    document.body.classList.toggle('brm-viewport-xs', tier === 'xs');
+    document.body.classList.toggle('brm-viewport-xl', tier === 'xl');
+    if (prevTier && prevTier !== tier) {
+      requestAnimationFrame(() => { boardScale(); handLayout(); });
+    }
+    return tier;
   }
   function boardScale() {
-    applyAutoViewport();
+    const tier = applyAutoViewport();
     const board = $('board-nodes-container');
     const wrapper = board?.closest('.board-wrapper');
     if (!wrapper || !wrapper.clientWidth || !wrapper.clientHeight) return;
     // Reserva automaticamente as laterais ocupadas pelas fichas dos heróis (e acessórios laterais)
     // para que o tabuleiro nunca fique por baixo das fichas ou do painel de manobra em monitores menores.
-    let safeSide = 20;
+    let safeSide = tier === 'xs' ? 10 : (tier === 'sm' ? 14 : 20);
+    const padExtra = tier === 'xs' ? 8 : (tier === 'sm' ? 12 : 18);
     const leftSide = $('hero-side-p1');
     const rightSide = $('hero-side-p2');
     const wRect = wrapper.getBoundingClientRect();
     const accSel = '.brm4-rage-marker, .brm4-basket-marker, .alice-marker, .jekyll-form-marker';
     const checkSide = (el, isLeft) => {
-      if (!el) return 20;
+      if (!el) return safeSide;
       const cs = getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden') return 20;
+      if (cs.display === 'none' || cs.visibility === 'hidden') return safeSide;
       const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return 20;
+      if (!r.width || !r.height) return safeSide;
       let gutter = isLeft ? Math.max(0, r.right - wRect.left) : Math.max(0, wRect.right - r.left);
       const acc = el.querySelector(accSel);
       if (acc && getComputedStyle(acc).display !== 'none') {
@@ -81,20 +111,23 @@
           gutter = Math.max(gutter, isLeft ? Math.max(0, ar.right - wRect.left) : Math.max(0, wRect.right - ar.left));
         }
       }
-      return gutter + 18;
+      return gutter + padExtra;
     };
     const leftGutter = checkSide(leftSide, true);
     const rightGutter = checkSide(rightSide, false);
-    // Só aplica a reserva simétrica se ainda sobrar largura mínima saudável para o tabuleiro
-    const candidateSide = Math.max(leftGutter, rightGutter, 20);
-    if (wrapper.clientWidth - candidateSide * 2 >= 360) {
+    const candidateSide = Math.max(leftGutter, rightGutter, safeSide);
+    if (wrapper.clientWidth - candidateSide * 2 >= 340) {
       safeSide = candidateSide;
+    } else {
+      safeSide = Math.max(10, Math.min(candidateSide, (wrapper.clientWidth - 340) / 2));
     }
-    const usableW = Math.max(300, wrapper.clientWidth - safeSide * 2);
-    const usableH = Math.max(220, wrapper.clientHeight - 36);
+    const vertPad = tier === 'xs' ? 16 : (tier === 'sm' ? 24 : 36);
+    const usableW = Math.max(280, wrapper.clientWidth - safeSide * 2);
+    const usableH = Math.max(200, wrapper.clientHeight - vertPad);
     const fit = Math.min(usableW / 900, usableH / 520);
-    const auto = Math.min(1.35, fit);
-    const scale = state.mode === 'manual' ? Math.min(fit, auto * state.scale / 100) : auto;
+    const maxAuto = tier === 'xl' ? 1.55 : 1.35;
+    const auto = Math.min(maxAuto, fit);
+    const scale = state.mode === 'manual' ? Math.min(fit * 1.15, auto * state.scale / 100) : auto;
     board.style.setProperty('--board-scale', String(Math.max(0.1, scale)));
   }
   // Ajusta somente o leque da mão. Cartas em modais não são afetadas.
@@ -135,8 +168,10 @@
     const info = $('gfx-display-info'); if (!info) return;
     const scr = window.screen;
     const dpr = window.devicePixelRatio || 1;
-    const modeTag = document.body.classList.contains('brm-viewport-compact') ? 'Compacto (Auto)' : 'Padrão (Auto)';
-    info.textContent = `Tela: ${scr.width} × ${scr.height} · Janela: ${window.innerWidth} × ${window.innerHeight} · Densidade: ${dpr.toFixed(2)}× · Auto-ajuste: ${modeTag}`;
+    const tier = document.body.dataset.brmRes || computeResolutionTier();
+    const tierLabel = UI_SCALE_LABELS[tier] || 'Padrão';
+    const suffix = state.uiScale === 'auto' ? 'Auto' : 'Manual';
+    info.textContent = `Tela: ${scr.width} × ${scr.height} · Janela: ${window.innerWidth} × ${window.innerHeight} · Densidade: ${dpr.toFixed(2)}× · Perfil: ${tierLabel} (${suffix})`;
   }
   function change(key, value) {
     state[key]=value;
@@ -164,6 +199,9 @@
     });
     $('cfg-graphics-display').addEventListener('change',e => setFullscreen(e.target.value));
     $('cfg-graphics-mode').addEventListener('change',e => change('mode',e.target.value));
+    if ($('cfg-graphics-uiscale')) {
+      $('cfg-graphics-uiscale').addEventListener('change', e => change('uiScale', e.target.value));
+    }
     for (const k of ['scale','text','brightness','contrast'])
       $('cfg-graphics-'+k).addEventListener('input',e => change(k,Number(e.target.value)));
     $('cfg-graphics-quality').addEventListener('change',e => {
