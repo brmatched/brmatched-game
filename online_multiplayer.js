@@ -275,7 +275,12 @@
     }
 
     if ((kind === 'chat' || kind === 'poll') && state.inMatch && !state.chatOpen && (room.chat?.length || 0) > prevChatLen) {
-      state.unreadChat += ((room.chat?.length || 0) - prevChatLen);
+      const added = (room.chat || []).slice(prevChatLen);
+      const fromOther = added.filter((m) => m && m.seat !== state.seat && m.seat !== 0);
+      state.unreadChat += added.length;
+      if (fromOther.length && typeof playSoundEffect === 'function') {
+        playSoundEffect('click.mp3', 780, 'sine', 0.14);
+      }
     }
 
     renderLobbyUI();
@@ -442,6 +447,9 @@
       localStorage.setItem(STORAGE_NAME_KEY, state.playerName);
     } catch {}
     setStatus('Criando sala online...', 'info');
+    const slowTimer = setTimeout(() => {
+      setStatus('⏳ Acordando servidor oficial 24h (na primeira conexão do dia leva ~20s)...', 'info');
+    }, 3000);
     try {
       const res = await api('POST', '/api/rooms', { playerName: state.playerName });
       state.roomCode = res.roomCode;
@@ -455,6 +463,8 @@
       setStatus(`Sala ${state.roomCode} criada! Envie este código para seu amigo entrar.`, 'ok');
     } catch (err) {
       setStatus(`Erro ao criar sala: ${err.message}`, 'err');
+    } finally {
+      clearTimeout(slowTimer);
     }
   }
 
@@ -474,6 +484,9 @@
       localStorage.setItem(STORAGE_NAME_KEY, state.playerName);
     } catch {}
     setStatus(`Entrando na sala ${code}...`, 'info');
+    const slowTimer = setTimeout(() => {
+      setStatus(`⏳ Acordando servidor oficial 24h para entrar na sala ${code} (~20s)...`, 'info');
+    }, 3000);
     try {
       const res = await api('POST', '/api/rooms/join', { roomCode: code, playerName: state.playerName });
       state.roomCode = res.roomCode;
@@ -487,6 +500,8 @@
       setStatus(`Conectado na sala ${state.roomCode} como Jogador 2! Escolha seu herói e clique em PRONTO.`, 'ok');
     } catch (err) {
       setStatus(`Não foi possível entrar: ${err.message}`, 'err');
+    } finally {
+      clearTimeout(slowTimer);
     }
   }
 
@@ -661,6 +676,36 @@
     try {
       await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/chat`, { text });
     } catch {}
+  }
+
+  async function sendQuickChat(text) {
+    const msg = String(text || '').trim();
+    if (!msg || !state.roomCode || !state.token) return;
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 620, 'sine', 0.1);
+    try {
+      await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/chat`, { text: msg });
+    } catch {}
+  }
+
+  async function forceSyncNow() {
+    if (!state.roomCode || !state.token) return;
+    const btn = $('ol-hud-sync-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Sync...'; }
+    try {
+      const res = await api('GET', `/api/rooms/${encodeURIComponent(state.roomCode)}`);
+      if (res?.room) {
+        state.room = res.room;
+        state.revision = res.room.revision || state.revision;
+        if (res.room.gameState) applyRemoteState(res.room.gameState);
+        renderArenaBar();
+        renderChatMessages();
+      }
+      if (typeof playSoundEffect === 'function') playSoundEffect('confirm.mp3', 640, 'sine', 0.12);
+    } catch (err) {
+      setStatus(`Falha ao ressincronizar: ${err?.message || err}`, 'err');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 Sincronizar'; }
+    }
   }
 
   async function requestRematch() {
@@ -968,6 +1013,21 @@
     if (!state.inMatch || !state.room) return;
     const codeSpan = $('ol-hud-room');
     if (codeSpan) codeSpan.textContent = `SALA ${state.room.code} · J${state.seat}`;
+    const peerSpan = $('ol-hud-peer');
+    if (peerSpan) {
+      const oppSeat = state.seat === 1 ? 2 : 1;
+      const opp = state.room.players?.[oppSeat - 1];
+      const oppName = opp?.name || `Jogador ${oppSeat}`;
+      if (opp?.connected) {
+        peerSpan.textContent = `🟢 ${oppName}`;
+        peerSpan.dataset.peer = 'on';
+        peerSpan.title = `${oppName} está conectado em tempo real`;
+      } else {
+        peerSpan.textContent = `🟡 ${oppName} (reconectando...)`;
+        peerSpan.dataset.peer = 'off';
+        peerSpan.title = `${oppName} está reconectando ou em modo polling`;
+      }
+    }
     const chatBtn = $('ol-hud-chat-btn');
     if (chatBtn) chatBtn.textContent = state.unreadChat > 0 ? `💬 Chat (${state.unreadChat})` : '💬 Chat';
     const rematchBtn = $('ol-hud-rematch-btn');
@@ -1031,6 +1091,8 @@
     inspectHero,
     startMatch,
     sendChat,
+    sendQuickChat,
+    forceSyncNow,
     requestRematch,
     leaveRoom,
     copyRoomCode,
@@ -1043,4 +1105,13 @@
     isApplyingRemote: () => state.applyingRemote,
     getRoom: () => state.room,
   };
+
+  // Warm-up silencioso do servidor 24h assim que o app abre no Menu Principal
+  if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    setTimeout(() => {
+      if (!state.roomCode && state.serverUrl) {
+        checkServerHealth(true).catch(() => {});
+      }
+    }, 1500);
+  }
 })();

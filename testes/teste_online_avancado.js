@@ -30,7 +30,9 @@ function makeFakeDom() {
       id,
       innerText: '',
       textContent: '',
-      innerHTML: '',
+      _innerHTML: '',
+      get innerHTML() { return this._innerHTML; },
+      set innerHTML(v) { this._innerHTML = String(v || ''); this.textContent = this._innerHTML.replace(/<[^>]+>/g, ''); },
       value: '',
       style: { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } },
       dataset: {},
@@ -668,6 +670,25 @@ async function runTests() {
       assert(JSON.stringify(reconHand) === JSON.stringify(expectedHandJ2), 'Mão real do J2 não restaurada intacta');
       assert(oppMasked, 'Mão do J1 deveria continuar mascarada para J2 após reconexão');
       return `Heorot, portas, HP (11/9) e mão privada real (${reconHand.length} cartas) 100% restaurados!`;
+    });
+
+    // 11. Histórico de Batalha sincronizado + Desistência online (surrender -> Game Over para ambos)
+    await runCase('11. Histórico de Batalha sincronizado + Desistência online (Game Over bilateral)', async () => {
+      const { cli1, cli2, syncState } = await createMatch('beowulf', 'littlered', 'heorot');
+      cli1.eval(`addBattleLog('🔥 Teste de log sincronizado: Beowulf rugiu em Heorot!', 'p1');`);
+      await syncState.pushFrom(1, 'log-sync');
+      const j2SawLog = cli2.eval(`brmBattleHistory.some(e => e.text.includes('Beowulf rugiu em Heorot'))`);
+      assert(j2SawLog, 'Histórico de batalha não sincronizou de J1 para J2!');
+
+      // J2 desiste via exitToMenu() -> deve marcar isGameOver = true para ambos sem sair abruptamente
+      cli2.eval(`exitToMenu()`);
+      await cli2.flushSync();
+      await syncState.pullTo(1);
+      assert(cli2.eval('isGameOver') === true && cli1.eval('isGameOver') === true, 'Desistência online deveria finalizar a partida para ambos');
+      assert(cli1.eval('fighter2.hp') === 0 && cli2.eval('fighter2.hp') === 0, 'HP do desistente deveria zerar em ambos');
+      const j1SawSurrender = cli1.eval(`brmBattleHistory.some(e => e.text.includes('desistiu da partida online'))`);
+      assert(j1SawSurrender, 'Log de desistência não apareceu para J1');
+      return 'Histórico sincronizou para J2 e desistência encerrou partida em ambos com log!';
     });
   } finally {
     srv.kill();

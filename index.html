@@ -1159,7 +1159,9 @@
   <!-- Barra Flutuante Online durante a Partida -->
   <div id="online-arena-bar" hidden>
     <span id="ol-hud-room">SALA ------</span>
+    <span id="ol-hud-peer" class="ol-hud-peer" title="Status de conexão do adversário">🟢 Adversário</span>
     <span id="ol-hud-ping">🟢 --ms</span>
+    <button type="button" id="ol-hud-sync-btn" onclick="BRMatchedOnline.forceSyncNow()" title="Ressincronizar estado da sala com o servidor">🔄 Sincronizar</button>
     <button type="button" id="ol-hud-chat-btn" onclick="BRMatchedOnline.toggleArenaChat()">💬 Chat</button>
     <button type="button" id="ol-hud-rematch-btn" onclick="BRMatchedOnline.requestRematch()" hidden>🔁 Revanche</button>
     <button type="button" onclick="BRMatchedOnline.leaveRoom(true)">🚪 Sair</button>
@@ -1170,6 +1172,12 @@
       <button type="button" onclick="BRMatchedOnline.toggleArenaChat()" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-weight:900;">✕</button>
     </div>
     <div id="ol-arena-chat-list" class="ol-chat-list"></div>
+    <div class="ol-quick-emotes">
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('👏 Boa jogada!')">👏 Boa!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🤔 Pensando...')">🤔 Pensando</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('😱 Eita!')">😱 Eita!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🤝 GG! Boa partida!')">🤝 GG!</button>
+    </div>
     <div class="ol-row">
       <input type="text" id="ol-arena-chat-input" maxlength="200" placeholder="Mensagem..." style="flex:1; padding:7px 10px; border-radius:8px; background:#020617; color:#f8fafc; border:1px solid rgba(148,163,184,0.35);" onkeydown="if(event.key==='Enter')BRMatchedOnline.sendChat(true)">
       <button type="button" class="ol-btn ol-btn-cyan" style="padding:7px 12px;" onclick="BRMatchedOnline.sendChat(true)">Enviar</button>

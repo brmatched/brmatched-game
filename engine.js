@@ -6788,7 +6788,19 @@ function checkGameWinner() {
   return false;
 }
 
-function exitToMenu() { 
+function exitToMenu() {
+  if (currentGameMode === 'online' && !isGameOver && onlineMySeat && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+    const me = onlineMySeat === 1 ? fighter1 : fighter2;
+    const ok = typeof window.confirm === 'function'
+      ? window.confirm('Deseja desistir desta partida online? A vitória será dada ao adversário e vocês poderão pedir Revanche.')
+      : true;
+    if (!ok) return;
+    if (me) me.hp = 0;
+    addBattleLog(`🏳️ ${me?.name || 'Jogador ' + onlineMySeat} desistiu da partida online!`, onlineMySeat === 1 ? 'p1' : 'p2');
+    checkGameWinner();
+    window.BRMatchedOnline.scheduleSync('surrender');
+    return;
+  }
   window.BRMatchedFinalFX?.reset();
   gameOverImageRequest++;
   clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearTimeout(gameOverTimer); clearCombatTimers(); hideCardPreview();
@@ -7727,6 +7739,14 @@ function onlineExportLocalState() {
       cardLabel: pendingCombatMoveChoice.cardLabel || ''
     } : null,
     lastCombatReveal: brmOnlineLastCombatReveal ? Object.assign({}, brmOnlineLastCombatReveal) : null,
+    battleHistory: Array.isArray(brmBattleHistory)
+      ? brmBattleHistory.slice(-60).map(e => ({
+          time: String(e.time || '').slice(0, 20),
+          round: Math.max(1, Number(e.round) || 1),
+          player: ['p1', 'p2'].includes(e.player) ? e.player : 'sys',
+          text: String(e.text || '').slice(0, 280),
+        }))
+      : [],
     bannerText: document.getElementById('turn-banner')?.innerText || '',
   };
 }
@@ -7801,6 +7821,9 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   updateArenaUI(!!(forceInitNodes || arenaChanged));
   if (remote.lastCombatReveal) {
     brmOnlineReplayCombatReveal(remote.lastCombatReveal);
+  }
+  if (Array.isArray(remote.battleHistory) && remote.battleHistory.length) {
+    brmHistoryRestore({ round: remote.brmBattleRound || brmBattleRound, events: remote.battleHistory });
   }
   brmOnlineNotifyTurnIfNeeded();
   if (isGameOver) {
