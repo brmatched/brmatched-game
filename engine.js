@@ -2632,7 +2632,16 @@ function executeRestlessSpiritsOnNode(owner, cellId, adjacentId) {
 let combatPointerDrag = null;
 let combatPointerSuppressClickUntil = 0;
 function getDraggableCombatActor() {
-  if (isMapEditorActive || isGameOver || localHandLocked()) return null;
+  if (isMapEditorActive || isGameOver || localHandLocked() || isOnlineWaitingOpponent()) return null;
+  if (interactionState === 'CHOOSE_COMBAT_MOVER' && pendingCombatMoveChoice) {
+    if (currentGameMode === 'solo' && pendingCombatMoveChoice.controllerPlayer === 2) return null;
+    const cands = (pendingCombatMoveChoice.candidates || []).filter(c => c?.obj?.hp > 0 && c.obj.pos >= 0);
+    return cands.map(c => ({
+      unit: c.obj,
+      player: c.player,
+      valid: getValidMoves(c.obj, pendingCombatMoveChoice.dist, c.player)
+    }));
+  }
   if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) {
     if (currentGameMode === 'solo' && pendingBoardPick.controller === 2) return null;
     if (pendingBoardPick.kind === 'SPACE' && pendingBoardPick.dragUnit?.obj?.pos >= 0) {
@@ -2787,6 +2796,14 @@ function initCombatTokenDragging() {
         setBannerLog('🌫️ Movimento da névoa cancelado: solte em uma casa verde disponível.', 'sys', true);
       }
       return;
+    }
+    if (wasAllowed && interactionState === 'CHOOSE_COMBAT_MOVER' && pendingCombatMoveChoice) {
+      const cand = pendingCombatMoveChoice.candidates.find(c => c.obj === actor);
+      if (cand) {
+        onCellClicked(cand.obj.pos);
+        if (interactionState === 'POST_COMBAT_MOVE') onCellClicked(id);
+        return;
+      }
     }
     if (wasAllowed && (interactionState === 'MANEUVER_QUEUE'
       ? selectManeuverActor(actor)
@@ -5721,7 +5738,8 @@ function resolveCombatMoverSelection(controllerPlayer, unitA, unitB, dist, cardL
       cardLabel: cardLabel
     };
     interactionState = 'CHOOSE_COMBAT_MOVER';
-    setBannerLog(`👣 ${cardLabel}: Clique no combatente envolvido (Destacado em DOURADO) que deseja mover em até ${dist} espaços!`, 'sys', true);
+    const namesLabel = candidates.map(c => c.obj.name).join(' ou ');
+    setBannerLog(`👣 ${cardLabel}: Clique (ou arraste) ${namesLabel} (destacados em DOURADO) para mover em até ${dist} espaços!`, 'sys', true);
     updateArenaUI();
     return true;
   } else {
@@ -5933,7 +5951,8 @@ function finalizeCombatPhaseTwo(state) {
   brmLogCombatEffectsOutcome(state);
   if (checkGameWinner()) return;
   
-  setBannerLog(combatLog, 'sys'); updateArenaUI();
+  setBannerLog(combatLog, 'sys');
+  if (!pendingChoiceAfterModals && !v59AfterCombatChoices.length) updateArenaUI();
   
   if (state.defCardUsed && !state.defFeinted) {
     if ((state.defCardUsed.isBewildermentNew || state.defCardUsed.isBewilderment) && state.tempTarget.obj.hp > 0) {
@@ -7353,8 +7372,9 @@ function updateArenaUI(forceInitNodes = false) {
     if (isAtkBoostState && tempAttacker && tempAttacker.obj.pos === n.id) div.classList.add('selected-actor');
     
     // Destaque de lutadores válidos para mover
-    if (interactionState === 'CHOOSE_COMBAT_MOVER' && pendingCombatMoveChoice && pendingCombatMoveChoice.candidates.some(c => c.obj.pos === n.id)) {
-      div.classList.add('selected-actor');
+    const isCombatMoverCandidate = interactionState === 'CHOOSE_COMBAT_MOVER' && pendingCombatMoveChoice && pendingCombatMoveChoice.candidates.some(c => c.obj.pos === n.id);
+    if (isCombatMoverCandidate) {
+      div.classList.add('selected-actor', 'selectable-attacker', 'brm-choice-valid');
     }
     
     if (interactionState === 'RESTLESS_SPIRITS_SELECT') {
@@ -7387,7 +7407,7 @@ function updateArenaUI(forceInitNodes = false) {
     if (piece && div.classList.contains('brm3-fog-cell')) div.classList.add('brm3-fog-occupied');
     // Destaques V21: derivados das mesmas condições usadas pelo clique na casa.
     // Não altera caminho, alcance, ação ou validação de ataque.
-    if (!isMapEditorActive && piece && (isMoving || interactionState === 'SETUP_SIDEKICKS' || interactionState === 'ATTACK_SELECT_TARGET')) {
+    if (!isMapEditorActive && piece && !isCombatMoverCandidate && (isMoving || interactionState === 'SETUP_SIDEKICKS' || interactionState === 'ATTACK_SELECT_TARGET')) {
       div.classList.add('blocked-space');
     }
     if (!isMapEditorActive && piece && interactionState === 'ATTACK_SELECT_TARGET' &&
@@ -7693,7 +7713,12 @@ function brmOnlineCloneFighter(f) {
 function brmOnlineSerializeUnitRef(ref) {
   if (!ref || !ref.obj) return null;
   const owner = ref.player === 1 ? fighter1 : fighter2;
-  const skIdx = ref.isHero ? -1 : (owner?.sidekicks || []).indexOf(ref.obj);
+  let skIdx = -1;
+  if (!ref.isHero) {
+    const sks = owner?.sidekicks || [];
+    skIdx = sks.indexOf(ref.obj);
+    if (skIdx < 0) skIdx = sks.findIndex(s => s && s.pos === ref.obj.pos && s.name === ref.obj.name);
+  }
   return { player: ref.player, isHero: !!ref.isHero, skIdx };
 }
 function brmOnlineHydrateUnitRef(raw) {

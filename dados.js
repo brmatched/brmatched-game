@@ -385,7 +385,7 @@ const ARENAS_DATA = {
   mansao_baskerville: {
     id: 'mansao_baskerville', name: 'Mansão Baskerville',
     image: 'LAYOUT/MAPAS/MANSÃO_BASKERVILLE.png', width: 900, height: 520,
-    calibrationVersion: 2,
+    calibrationVersion: 3,
     secretPassages: [11, 16, 21, 25],
     nodes: [
       { id: 0,  x: 704, y: 305, zones: ['purple'], colors: ['purple'], divisions: 1, diameter: 8.4 },
@@ -422,7 +422,7 @@ const ARENAS_DATA = {
       { id: 31, x: 277, y: 227, zones: ['blue', 'dark_blue'], colors: ['blue', 'dark_blue'], divisions: 2, diameter: 8.4 }
     ],
     edges: [
-      [0,1],[0,2],[0,29],[1,2],[1,29],[2,3],[3,4],[3,5],[4,5],[5,6],[5,29],[6,7],[6,8],[6,29],
+      [0,2],[0,29],[1,2],[1,24],[1,29],[2,3],[3,4],[3,5],[4,5],[5,6],[5,29],[6,7],[6,8],[6,29],
       [7,8],[7,9],[8,9],[8,22],[9,10],[10,11],[11,26],[12,13],[12,15],[12,26],[13,31],[14,15],
       [14,28],[14,31],[15,16],[16,17],[17,28],[18,19],[18,20],[18,28],[19,20],[19,30],[20,30],
       [21,22],[21,29],[22,27],[23,24],[23,25],[23,30],[24,25],[24,30],[26,27],[28,31],[29,30]

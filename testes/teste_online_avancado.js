@@ -757,6 +757,53 @@ async function runTests() {
         'Partida iniciada deveria conter turnTimerSec=60 e turnStartedAt válido');
       return 'Timer 60s restrito ao anfitrião (403 p/ J2) e iniciado com turnStartedAt sincronizado!';
     });
+
+    // 15. Wiglaf (J2, Beowulf) defendendo com Escaramuça e vencendo -> permite mover Wiglaf (e não apenas Beowulf)
+    await runCase('15. Wiglaf (J2) defendendo com Escaramuça e vencendo (permite mover Wiglaf até 2 espaços)', async () => {
+      const { cli1, cli2, syncState } = await createMatch('littlered', 'beowulf', 'mansao_baskerville');
+      // Confirma também que a nova conexão [1, 24] da Mansão Baskerville está ativa e [0, 1] removida
+      assert(cli1.eval('calcDistance(1, 24) === 1 && calcDistance(0, 1) > 1'), 'Aresta [1, 24] da Mansão Baskerville não aplicada!');
+      cli2.eval(`
+        fighter2.pos = 10;
+        const wPos = BOARD_NODES.find(n => n.id !== fighter1.pos && n.id !== fighter2.pos && calcDistance(fighter1.pos, n.id) === 1).id;
+        fighter2.sidekicks = [{ name: 'Wiglaf', hp: 9, maxHp: 9, pos: wPos, range: 1, isHero: false, owner: fighter2 }];
+        const sk = HEROES_DATA.find(h => h.id === 'beowulf').cards.find(c => c.isSkirmish);
+        fighter2.hand[0] = Object.assign({}, sk);
+      `);
+      await syncState.pushFrom(2, 'prep-wiglaf-skirmish');
+      cli1.eval(`
+        const atk = { name: 'WeakAtk', type: 'ATAQUE', val: 2, boost: 1, who: 'ANY' };
+        fighter1.hand[0] = atk;
+        tempAttacker = { player: 1, obj: fighter1, isHero: true, owner: fighter1 };
+        tempTarget = { player: 2, obj: fighter2.sidekicks[0], isHero: false, owner: fighter2 };
+        pendingAttackCard = fighter1.hand.splice(0, 1)[0];
+        fighter1.discard.push(pendingAttackCard);
+        interactionState = 'DEFEND_SELECT_CARD';
+      `);
+      await syncState.pushFrom(1, 'j1-atk-wiglaf');
+      cli2.eval(`onHumanDefenseSelected(0)`);
+      await cli2.flushSync();
+      await sleep(240);
+      await cli1.flushSync();
+      await syncState.pullTo(2);
+
+      assert(cli2.eval('interactionState') === 'CHOOSE_COMBAT_MOVER', `Esperado CHOOSE_COMBAT_MOVER no J2, veio ${cli2.eval('interactionState')}`);
+      const candNames = cli2.eval(`pendingCombatMoveChoice.candidates.map(c => c.obj.name)`);
+      assert(candNames.includes('Wiglaf') && !candNames.includes('Beowulf'),
+        `Candidatos de Escaramuça deveriam incluir Wiglaf e não Beowulf, veio ${JSON.stringify(candNames)}`);
+
+      const wPosBefore = cli2.eval('fighter2.sidekicks[0].pos');
+      cli2.eval(`onCellClicked(${wPosBefore})`);
+      assert(cli2.eval('interactionState') === 'POST_COMBAT_MOVE', 'Clicar em Wiglaf deveria entrar em POST_COMBAT_MOVE');
+      const wDest = cli2.eval(`getValidMoves(fighter2.sidekicks[0], 2, 2).find(id => id !== fighter2.sidekicks[0].pos)`);
+      cli2.eval(`onCellClicked(${wDest})`);
+      await cli2.flushSync();
+      await syncState.pullTo(1);
+
+      assert(cli2.eval('fighter2.sidekicks[0].pos') === wDest && cli1.eval('fighter2.sidekicks[0].pos') === wDest,
+        'Nova posição de Wiglaf não sincronizou após Escaramuça!');
+      return `Wiglaf selecionado e movido (#${wPosBefore+1} → #${wDest+1}) sincronizado + Baskerville [1-24] OK!`;
+    });
   } finally {
     srv.kill();
   }
