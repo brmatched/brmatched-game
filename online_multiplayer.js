@@ -153,7 +153,7 @@
       }
       const hudPing = $('ol-hud-ping');
       if (hudPing) hudPing.textContent = `🟢 ${ms}ms`;
-      if (!silent) setStatus('Servidor oficial pronto! Crie uma sala ou entre com um código de 6 letras.', 'ok');
+      if (!silent) setStatus('Servidor oficial pronto! Crie uma sala ou entre com um código de 6 números.', 'ok');
       return true;
     } catch {
       state.pingMs = null;
@@ -511,9 +511,9 @@
     const codeInput = $('ol-room-code');
     state.serverUrl = normalizeServerUrl(urlInput?.value || state.serverUrl);
     state.playerName = String(nameInput?.value || '').trim() || (asSpectator ? 'Espectador' : 'Jogador 2');
-    const code = String(codeInput?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const code = String(codeInput?.value || '').replace(/\D/g, '');
     if (code.length !== 6) {
-      setStatus('Digite um código de sala válido com 6 letras/números.', 'err');
+      setStatus('Digite um código de sala válido com 6 números.', 'err');
       return;
     }
     try {

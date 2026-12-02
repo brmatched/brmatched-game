@@ -1049,8 +1049,8 @@
         <div class="ol-panel ol-panel-cyan">
           <h2 class="ol-panel-title cyan"><span class="ol-panel-ico">🔑</span> ENTRAR COM CÓDIGO</h2>
           <div class="ol-field">
-            <label for="ol-room-code">CÓDIGO DA SALA (6 CARACTERES)</label>
-            <input type="text" id="ol-room-code" maxlength="6" placeholder="EX: K7M4P2" class="ol-code-input" autocomplete="off" onkeydown="if(event.key==='Enter')BRMatchedOnline.joinRoom()">
+            <label for="ol-room-code">CÓDIGO DA SALA (6 NÚMEROS)</label>
+            <input type="text" id="ol-room-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="EX: 482915" class="ol-code-input" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" onkeydown="if(event.key==='Enter')BRMatchedOnline.joinRoom()">
           </div>
           <button type="button" class="ol-pill-btn ol-pill-cyan" onclick="BRMatchedOnline.joinRoom(false)">
             <span>🚀</span> ENTRAR NA SALA
