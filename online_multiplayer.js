@@ -377,14 +377,21 @@
     }
   }
 
+  let syncChain = Promise.resolve();
   function scheduleSync(eventLabel = '', opponentOps = []) {
     if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
     if (typeof window.onlineExportLocalState !== 'function') return;
     clearTimeout(state.syncTimer);
-    state.syncTimer = setTimeout(() => pushStateNow(eventLabel, opponentOps), 75);
+    state.syncTimer = setTimeout(() => pushStateNow(eventLabel, opponentOps), 45);
   }
 
-  async function pushStateNow(eventLabel = '', opponentOps = []) {
+  function pushStateNow(eventLabel = '', opponentOps = []) {
+    clearTimeout(state.syncTimer);
+    syncChain = syncChain.then(() => doPushStateNow(eventLabel, opponentOps)).catch(() => {});
+    return syncChain;
+  }
+
+  async function doPushStateNow(eventLabel = '', opponentOps = []) {
     if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
     if (typeof window.onlineExportLocalState !== 'function') return;
     const exported = window.onlineExportLocalState();

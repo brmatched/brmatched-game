@@ -5195,8 +5195,11 @@ function onHumanDefenseSelected(handIdx) {
     const sendOnlineDefense = () => {
       pendingDefenseCard = defCardUsed || null;
       interactionState = 'ONLINE_RESOLVE_COMBAT';
-      setBannerLog(`⚔️ Defesa enviada! Aguardando revelação do combate...`, 'sys', true);
+      setBannerLog(`⚔️ Defesa enviada! Revelando combate...`, 'sys', true);
       updateArenaUI();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && typeof window.BRMatchedOnline.pushStateNow === 'function') {
+        window.BRMatchedOnline.pushStateNow('defense-selected');
+      }
     };
     if (defCardUsed?.name === 'Elementary' && enemyOwner.id === 'sherlock' && !defCardUsed.brm3ElementaryResolved) {
       brm3ResolveElementaryDefense(defCardUsed, attackerOwner, enemyOwner, sendOnlineDefense);
@@ -5526,7 +5529,12 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
     brmOnlineLastSeenRevealId = brmOnlineLastCombatReveal.id;
   }
   brmOnlineCombatAnimating = true;
-  pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null; updateArenaUI(); playCombatReveal(state);
+  pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null;
+  if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && typeof window.BRMatchedOnline.pushStateNow === 'function') {
+    // Envia a revelação imediatamente ao iniciar o combate para ambos verem as cartas virarem ao mesmo tempo!
+    window.BRMatchedOnline.pushStateNow('combat-reveal');
+  }
+  updateArenaUI(); playCombatReveal(state);
 }
 
 function playCombatReveal(state) {
@@ -5544,23 +5552,23 @@ function playCombatReveal(state) {
 
   window.BRMatchedAdvancedFX?.phase('Revelação de cartas');
   if (state.card?.name && (state.card.val >= 5 || /Excalibur|Gaze of Stone|Second Shot|Manxome Foe|Beastform|Forever Hyde|Pure Evil|Duality of Man|Elementary|Deduce Strategy|Surprise Attack|Impossible to See|Assalto na Estrada|Maior que a Vida|Olho de Caçador|Selvageria/i.test(state.card.name))) window.BRMatchedPolishFX?.cardSpecial(state.card.titlePt || state.card.name, state.owner?.id);
-  let delay = 900;
-  trackTimeout(() => { window.BRMatchedAdvancedFX?.cardReveal(); window.BRMatchedFX?.combatStart(state); playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2); brmFlipCombatCardsTogether(atkBox, defBox, !!state.defCardUsed); }, delay); delay += 700; trackTimeout(() => { atkPowBadge.style.opacity = 1; if(state.defCardUsed) defPowBadge.style.opacity = 1; }, delay); delay += 700;
+  let delay = 450;
+  trackTimeout(() => { window.BRMatchedAdvancedFX?.cardReveal(); window.BRMatchedFX?.combatStart(state); playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2); brmFlipCombatCardsTogether(atkBox, defBox, !!state.defCardUsed); }, delay); delay += 500; trackTimeout(() => { atkPowBadge.style.opacity = 1; if(state.defCardUsed) defPowBadge.style.opacity = 1; }, delay); delay += 500;
 
   if (state.atkFeinted || state.defFeinted) {
     trackTimeout(() => { playSoundEffect('feint.mp3', 150, 'sawtooth', 0.3); logText.style.color = "var(--accent-red)";
       if (state.atkFeinted) { logText.innerText = "⚠️ O ATAQUE FOI FINTADO!"; document.getElementById('rev-atk-cross').style.opacity = 1; window.BRMatchedFX?.cancel?.(state.tempAttacker?.obj?.pos, 'Ataque anulado por Feint'); }
       if (state.defFeinted) { logText.innerText = "⚠️ A DEFESA FOI FINTADA!"; defCross.style.opacity = 1; window.BRMatchedFX?.cancel?.(state.tempTarget?.obj?.pos, 'Defesa anulada por Feint'); }
-    }, delay); delay += 1200;
+    }, delay); delay += 1000;
   }
   state.visualLogs.forEach(log => {
     trackTimeout(() => { const prevAtk = Number(atkPowBadge.innerText)||0, prevDef = Number(defPowBadge.innerText)||0; window.BRMatchedFX?.power(state); if (state.boostApplied) window.BRMatchedFX?.reinforce?.(state.tempAttacker?.obj?.pos, state.boostApplied); playSoundEffect('power_up.mp3', 700, 'sine', 0.1); logText.style.color = "var(--accent-gold)"; logText.innerText = log;
       atkPowBadge.innerText = state.atkPower; defPowBadge.innerText = state.defPower; window.BRMatchedFX?.combatValue?.(state.tempAttacker?.obj?.pos, prevAtk, state.atkPower); if (state.defCardUsed) window.BRMatchedFX?.combatValue?.(state.tempTarget?.obj?.pos, prevDef, state.defPower); atkPowBadge.style.transform = "scale(1.3)"; defPowBadge.style.transform = "scale(1.3)"; setTimeout(() => { atkPowBadge.style.transform = "scale(1)"; defPowBadge.style.transform = "scale(1)"; }, 250);
-    }, delay); delay += 1200;
+    }, delay); delay += 1000;
   });
 
   trackTimeout(() => { if (state.defenderWonCombat) { playSoundEffect('block.mp3', 250, 'sawtooth', 0.4); logText.style.color = "var(--accent-cyan)"; logText.innerText = `🛡️ DEFESA SUCESSO! Dano anulado.`; } else { if(!window.BRMatchedAudio?.playAttack?.(state.tempAttacker,state.owner)) playSoundEffect('sword_hit.mp3', 180, 'square', 0.4); logText.style.color = "var(--accent-red)"; logText.innerText = `💥 SUCESSO! Causou ${state.netDamage} de dano!`; } }, delay);
-  delay += 1800; trackTimeout(() => { overlay.style.display = 'none'; brmOnlineCombatAnimating = false; finalizeCombatPhaseTwo(state); }, delay);
+  delay += 1450; trackTimeout(() => { overlay.style.display = 'none'; brmOnlineCombatAnimating = false; finalizeCombatPhaseTwo(state); }, delay);
 }
 
 // Desengajar: selecionar no próprio mapa, sem lista de casas.
@@ -7738,12 +7746,12 @@ function brmOnlineReplayCombatReveal(rev) {
   const defFront = document.getElementById('rev-def-front'); if (defFront) defFront.style.backgroundImage = rev.hasDefCard ? formatCardUrl(rev.defCardImg) : 'none';
   if (logText) { logText.innerText = `${rev.atkName} atacou ${rev.defName}!`; logText.style.color = '#e2e8f0'; }
 
-  let delay = 550;
+  let delay = 320;
   trackTimeout(() => {
     playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2);
     if (atkBox && defBox) brmFlipCombatCardsTogether(atkBox, defBox, !!rev.hasDefCard);
   }, delay);
-  delay += 650;
+  delay += 520;
   trackTimeout(() => {
     if (atkPow) { atkPow.innerText = String(rev.atkPower); atkPow.style.opacity = 1; }
     if (defPow && rev.hasDefCard) { defPow.innerText = String(rev.defPower); defPow.style.opacity = 1; }
@@ -7761,7 +7769,7 @@ function brmOnlineReplayCombatReveal(rev) {
       }
     }
   }, delay);
-  delay += 1700;
+  delay += 1450;
   trackTimeout(() => { overlay.style.display = 'none'; }, delay);
 }
 function brmOnlineCloneFighter(f) {
