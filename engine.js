@@ -3233,7 +3233,7 @@ function refreshManeuverOptions() {
 }
 function actionManeuver() {
   if (localHandLocked()) return;
-  if (isGameOver || actionsLeft < 1 || interactionState !== 'IDLE' || isProcessingTurn) return;
+  if (isGameOver || (typeof brmOnlineCombatAnimating !== 'undefined' && brmOnlineCombatAnimating) || actionsLeft < 1 || interactionState !== 'IDLE' || isProcessingTurn) return;
   maneuverOptionsCollapsed = false;
   const currentFighter = (activePlayer === 1) ? fighter1 : fighter2; actionsLeft--; currentManeuverBoostBonus = 0; isSelectingBoostCard = false;
   addBattleLog(`[AÇÃO] ${currentFighter.name} iniciou uma Manobra e comprou 1 carta.`, activePlayer === 1 ? 'p1' : 'p2');
@@ -4202,7 +4202,7 @@ function brmRobinReviveOutlaw(owner, player, done) {
 function playCardAction(idx) {
   if (localHandLocked()) return;
   clearTimeout(turnTransitionTimer); hideCardPreview();
-  if (isGameOver || actionsLeft < 1 || interactionState !== 'IDLE' || (currentGameMode === 'solo' && activePlayer === 2 && !isProcessingTurn)) return;
+  if (isGameOver || (typeof brmOnlineCombatAnimating !== 'undefined' && brmOnlineCombatAnimating) || actionsLeft < 1 || interactionState !== 'IDLE' || (currentGameMode === 'solo' && activePlayer === 2 && !isProcessingTurn)) return;
   const owner = (activePlayer === 1) ? fighter1 : fighter2; const card = owner.hand[idx]; if (!card) return;
   if (!brm3CardFormAllowed(card, owner)) { setBannerLog('⚠️ Esta carta pertence à outra personalidade.','sys',true); return; }
   let validAttackers = getAllMyFighters(activePlayer).filter(f => card.who === 'ANY' || (card.who === 'HERO' && f.isHero) || (card.who === 'SIDEKICK' && !f.isHero));
@@ -4642,7 +4642,7 @@ function playCardAction(idx) {
     }
 
     if (card.pushSelf && owner.hp > 0) {
-      if ((activePlayer === 1) || (currentGameMode === 'multi')) {
+      if ((activePlayer === 1) || (currentGameMode === 'multi') || (currentGameMode === 'online')) {
         let validMoves = getValidMoves(owner, card.pushSelf, activePlayer); if (validMoves.length > 0) { postCombatQueue.push({ unit: { player: activePlayer, obj: owner, isHero: true, owner: owner }, dist: card.pushSelf }); processNextPostCombatMove(); return; }
       } else {
         let validMoves = getValidMoves(owner, card.pushSelf, activePlayer);
@@ -6069,7 +6069,7 @@ function manualDiscardCard(idx) {
 
 function endTurnManual() {
   if (localHandLocked()) return;
-  if (isGameOver || (currentGameMode === 'solo' && activePlayer === 2) || interactionState !== 'IDLE') return;
+  if (isGameOver || (typeof brmOnlineCombatAnimating !== 'undefined' && brmOnlineCombatAnimating) || (currentGameMode === 'solo' && activePlayer === 2) || interactionState !== 'IDLE') return;
   if (actionsLeft > 0) {
     playSoundEffect('error.mp3', 160, 'sawtooth', 0.1);
     setBannerLog('⚠️ Você deve realizar as 2 ações do turno! Mesmo sem cartas no baralho, pode fazer Manobra (exaustão).', 'sys', true);
@@ -7305,7 +7305,7 @@ function updateArenaUI(forceInitNodes = false) {
   updatePlayerPileUI(fighter1, 1);
   updatePlayerPileUI(fighter2, 2);
 
-  let isLocked = isSetupState || isHandPickState || waitingOnline || (isProcessingTurn && !isDefendingState && !isAtkBoostState) || (currentGameMode === 'solo' && activePlayer === 2 && !isDefendingState) || isGameOver;
+  let isLocked = isSetupState || isHandPickState || waitingOnline || (typeof brmOnlineCombatAnimating !== 'undefined' && brmOnlineCombatAnimating) || (isProcessingTurn && !isDefendingState && !isAtkBoostState) || (currentGameMode === 'solo' && activePlayer === 2 && !isDefendingState) || isGameOver;
   let isMoving = (interactionState === 'MANEUVER_QUEUE' || interactionState === 'POST_COMBAT_MOVE' || interactionState === 'CHOOSE_COMBAT_MOVER'); 
   let isDiscardingExcess = (interactionState === 'DISCARD_EXCESS');
   
@@ -7906,11 +7906,14 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   if (interactionState === 'ONLINE_RESOLVE_COMBAT' && activePlayer === onlineMySeat && pendingAttackCard && !pendingAttackCard.hidden && tempAttacker && tempTarget) {
     const atkCard = pendingAttackCard;
     const defCard = pendingDefenseCard || null;
+    brmOnlineCombatAnimating = true;
     interactionState = 'IDLE';
     pendingAttackCard = null;
     pendingDefenseCard = null;
+    updateArenaUI();
     setTimeout(() => {
-      if (isGameOver || !tempAttacker || !tempTarget) return;
+      brmOnlineCombatAnimating = false;
+      if (isGameOver || !tempAttacker || !tempTarget) { updateArenaUI(); return; }
       checkAttackBoostPhase(atkCard, defCard);
       if (!brmOnlineCombatAnimating && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
         window.BRMatchedOnline.scheduleSync('combat-resolved');
