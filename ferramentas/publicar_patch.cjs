@@ -49,6 +49,7 @@ fs.mkdirSync(filesOutDir, { recursive: true });
 
 const filesManifest = {};
 let totalBytes = 0;
+const TEXT_EXTS = new Set(['.html', '.htm', '.css', '.js', '.mjs', '.cjs', '.json', '.svg', '.txt', '.md']);
 
 for (const rel of relList) {
   const src = path.join(appRoot, rel);
@@ -56,7 +57,12 @@ for (const rel of relList) {
     console.warn('⚠️ Ignorando arquivo ausente:', rel);
     continue;
   }
-  const buf = fs.readFileSync(src);
+  let buf = fs.readFileSync(src);
+  if (TEXT_EXTS.has(path.extname(rel).toLowerCase())) {
+    // Normaliza CRLF -> LF antes do SHA-256 para bater 100% entre Windows e GitHub Actions (Linux)
+    const normalized = buf.toString('utf8').replace(/\r\n/g, '\n');
+    buf = Buffer.from(normalized, 'utf8');
+  }
   const sha256 = crypto.createHash('sha256').update(buf).digest('hex').toLowerCase();
   const dst = path.join(filesOutDir, rel);
   fs.mkdirSync(path.dirname(dst), { recursive: true });
