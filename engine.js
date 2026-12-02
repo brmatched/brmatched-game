@@ -1132,8 +1132,11 @@ function applyExhaustion(fighter) {
 function drawCard(fighter, silent = false) {
   if (fighter.hp <= 0) return false;
   if (fighter.deck.length === 0) return applyExhaustion(fighter);
+  const isOnlineMaskedOpp = currentGameMode === 'online' && (
+    fighter.deck.some(c => c && c.hidden) || fighter.hand.some(c => c && c.hidden)
+  );
   // Conferir as cópias já em jogo antes de comprar, inclusive em salvamentos antigos.
-  if (typeof window !== 'undefined' && window.BRMatchedCardAudit) {
+  if (!isOnlineMaskedOpp && typeof window !== 'undefined' && window.BRMatchedCardAudit) {
     try {
       const heroDef = HEROES_DATA.find(h => h.id === fighter.id);
       window.BRMatchedCardAudit.validateInventory(heroDef, [fighter.deck, fighter.hand, fighter.discard]);
@@ -1144,6 +1147,9 @@ function drawCard(fighter, silent = false) {
     }
   }
   fighter.hand.push(fighter.deck.pop());
+  if (isOnlineMaskedOpp && typeof brmOnlineQueueOpponentOp === 'function') {
+    brmOnlineQueueOpponentOp({ type: 'draw', count: 1 });
+  }
   if (!silent) {
     playSoundEffect('card_draw.mp3', 520, 'sine', 0.08);
     // Não representar a compra secreta do bot na mão visível do humano.

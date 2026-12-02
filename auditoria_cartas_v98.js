@@ -36,6 +36,7 @@
     for (const pile of piles) {
       if (!Array.isArray(pile)) throw new Error('Pilha de cartas inválida');
       for (const card of pile) {
+        if (card && card.hidden) continue; // Modo Online: cartas ocultas do adversário são auditadas no servidor
         const name = key(card);
         if (!caps.has(name)) throw new Error(`Carta desconhecida em ${hero.id}: ${name}`);
         const n = (actual.get(name) || 0) + 1;
