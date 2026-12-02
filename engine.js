@@ -7242,6 +7242,18 @@ function updateArenaUI(forceInitNodes = false) {
     }
   }
 
+  const sideP1 = document.getElementById('hero-side-p1');
+  const sideP2 = document.getElementById('hero-side-p2');
+  const defendingSeat = (interactionState === 'DEFEND_SELECT_CARD' && tempTarget) ? tempTarget.player : 0;
+  if (sideP1) {
+    sideP1.classList.toggle('brm-active-turn', !isGameOver && activePlayer === 1 && !defendingSeat);
+    sideP1.classList.toggle('brm-under-attack', !isGameOver && defendingSeat === 1);
+  }
+  if (sideP2) {
+    sideP2.classList.toggle('brm-active-turn', !isGameOver && activePlayer === 2 && !defendingSeat);
+    sideP2.classList.toggle('brm-under-attack', !isGameOver && defendingSeat === 2);
+  }
+
   function updatePlayerPileUI(fighter, slotPlayerNum) {
     const drawPileEl = document.getElementById(`visual-draw-pile-p${slotPlayerNum}`);
     const drawCountEl = document.getElementById(`visual-draw-count-p${slotPlayerNum}`);
