@@ -460,7 +460,7 @@
           state.seat = saved.seat;
           state.token = saved.token;
           const res = await api('GET', `/api/rooms/${encodeURIComponent(state.roomCode)}`);
-          if (res?.room) {
+          if (res?.room && res.room.phase !== 'FINISHED') {
             connectStream();
             onRoomUpdate(res.room, 'room');
             setStatus(`🔄 Reconectado automaticamente à sala ${state.roomCode}!`, 'ok');

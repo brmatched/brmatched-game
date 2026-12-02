@@ -2593,7 +2593,13 @@ function confirmAliceInitialSize(chosenSize) {
   if (interactionState !== 'SETUP_ALICE_SIZE' || !currentSetupTask) return;
   let f = currentSetupTask.fighter; f.size = chosenSize; window.BRMatchedFX?.heroAbility('alice', f.pos, 'size'); document.getElementById('alice-size-modal').classList.remove('active'); playSoundEffect('confirm.mp3', 620, 'triangle', 0.15); addBattleLog(`🍄 ${f.name} iniciou no modo ${chosenSize === 'BIG' ? 'GIGANTE (+2 Ataque)' : 'PEQUENA (+1 Defesa)'}.`, currentSetupTask.player === 1 ? 'p1' : 'p2'); processNextSetupStep();
 }
-function resetBattle() { window.BRMatchedFinalFX?.reset(); gameOverImageRequest++; document.getElementById('game-over-overlay').style.display = 'none'; launchBattle(); }
+function resetBattle() {
+  if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+    window.BRMatchedOnline.requestRematch?.();
+    return;
+  }
+  window.BRMatchedFinalFX?.reset(); gameOverImageRequest++; document.getElementById('game-over-overlay').style.display = 'none'; launchBattle();
+}
 
 let restlessSpiritsPrimaryNode = null;
 function executeRestlessSpiritsOnNode(owner, cellId, adjacentId) {
@@ -6770,6 +6776,10 @@ function showGameOverScreen(title, desc, isVictory) {
   imgBox.style.backgroundImage = 'none';
   imgBox.classList.remove('game-over-has-art');
   fallback.hidden = false;
+  const rematchBtn = document.getElementById('btn-game-over-rematch');
+  if (rematchBtn) {
+    rematchBtn.textContent = (currentGameMode === 'online') ? '🔄 PEDIR REVANCHE' : 'JOGAR NOVAMENTE';
+  }
   overlay.style.display = 'flex';
   window.BRMatchedAudio?.sync?.();
   window.BRMatchedFinalFX?.showResult(isVictory, title);
@@ -6798,31 +6808,53 @@ function showGameOverScreen(title, desc, isVictory) {
   tryLoadGameOverArt(0);
 }
 
-function checkGameWinner() {
-  if (isGameOver) return true;
+function checkGameWinner(forceShow = false) {
+  if (isGameOver && !forceShow) return true;
+  const delayMs = forceShow ? 150 : 1500;
   if (fighter1.hp <= 0 && fighter2.hp <= 0) { 
-    if (currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'draw', brmAiLearningMetrics());
+    if (!isGameOver && currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'draw', brmAiLearningMetrics());
     window.BRMatchedFX?.simultaneousKO?.([fighter1.pos, fighter2.pos].filter(pos => Number.isInteger(pos) && pos >= 0));
     isGameOver = true; window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
     window.BRMatchedFinalFX?.heroFallen([fighter1.pos, fighter2.pos], 'draw');
     document.getElementById('combat-banner').innerHTML = `⚖️ DUPLO NOCAUTE!`; playSoundEffect('game_over.mp3', 200, 'sawtooth', 0.4); 
-    gameOverTimer = setTimeout(() => showGameOverScreen('EMPATE', lastDefeatByExhaustion ? 'Ambos caíram por exaustão do baralho!' : 'Ambos caíram!', false), 1500); return true; 
+    clearTimeout(gameOverTimer);
+    gameOverTimer = setTimeout(() => showGameOverScreen('EMPATE', lastDefeatByExhaustion ? 'Ambos caíram por exaustão do baralho!' : 'Ambos caíram!', false), delayMs); return true; 
   }
   if (fighter2.hp <= 0) { 
-    if (currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'human', brmAiLearningMetrics());
+    const isP2Perspective = currentGameMode === 'online' && onlineMySeat === 2;
+    const isSpectator = currentGameMode === 'online' && onlineMySeat === 0;
+    const iWon = !isP2Perspective;
+    if (!isGameOver) {
+      if (currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'human', brmAiLearningMetrics());
+      if (fighter2.sidekicks) fighter2.sidekicks.forEach(sk => killSidekick(sk, true));
+      saveMatchResult(fighter1.name, fighter2.name);
+    }
     isGameOver = true; window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
-    if (fighter2.sidekicks) fighter2.sidekicks.forEach(sk => killSidekick(sk, true)); saveMatchResult(fighter1.name, fighter2.name); 
-    window.BRMatchedFinalFX?.heroFallen([fighter2.pos], 'victory');
-    document.getElementById('combat-banner').innerHTML = `🏆 VITÓRIA! O Herói ${fighter2.name} caiu!`; playSoundEffect('victory.mp3', 587, 'sine', 0.4); 
-    gameOverTimer = setTimeout(() => showGameOverScreen('VITÓRIA!', lastDefeatByExhaustion ? `${fighter2.name} caiu por exaustão do baralho.` : `Você derrotou ${fighter2.name}.`, true), 1500); return true; 
+    window.BRMatchedFinalFX?.heroFallen([fighter2.pos], iWon ? 'victory' : 'defeat');
+    const title = isSpectator ? `VITÓRIA DE ${fighter1.name.toUpperCase()}!` : (iWon ? 'VITÓRIA!' : 'DERROTA!');
+    const desc = lastDefeatByExhaustion ? `${fighter2.name} caiu por exaustão do baralho.` : (iWon ? `${fighter1.name} venceu a batalha!` : `${fighter1.name} derrotou ${fighter2.name}.`);
+    document.getElementById('combat-banner').innerHTML = iWon ? `🏆 VITÓRIA! O Herói ${fighter2.name} caiu!` : `💀 DERROTA! O Herói ${fighter2.name} caiu!`;
+    playSoundEffect(iWon ? 'victory.mp3' : 'defeat.mp3', iWon ? 587 : 150, iWon ? 'sine' : 'sawtooth', 0.4); 
+    clearTimeout(gameOverTimer);
+    gameOverTimer = setTimeout(() => showGameOverScreen(title, desc, iWon), delayMs); return true; 
   }
   if (fighter1.hp <= 0) { 
-    if (currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'bot', brmAiLearningMetrics());
+    const isP2Perspective = currentGameMode === 'online' && onlineMySeat === 2;
+    const isSpectator = currentGameMode === 'online' && onlineMySeat === 0;
+    const iWon = isP2Perspective;
+    if (!isGameOver) {
+      if (currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'bot', brmAiLearningMetrics());
+      if (fighter1.sidekicks) fighter1.sidekicks.forEach(sk => killSidekick(sk, true));
+      saveMatchResult(fighter2.name, fighter1.name);
+    }
     isGameOver = true; window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
-    if (fighter1.sidekicks) fighter1.sidekicks.forEach(sk => killSidekick(sk, true)); saveMatchResult(fighter2.name, fighter1.name); 
-    window.BRMatchedFinalFX?.heroFallen([fighter1.pos], 'defeat');
-    document.getElementById('combat-banner').innerHTML = `💀 DERROTA! O Herói ${fighter1.name} caiu!`; playSoundEffect('defeat.mp3', 150, 'sawtooth', 0.4); 
-    gameOverTimer = setTimeout(() => showGameOverScreen('DERROTA!', lastDefeatByExhaustion ? `${fighter1.name} caiu por exaustão do baralho.` : `${fighter2.name} venceu a batalha.`, false), 1500); return true; 
+    window.BRMatchedFinalFX?.heroFallen([fighter1.pos], iWon ? 'victory' : 'defeat');
+    const title = isSpectator ? `VITÓRIA DE ${fighter2.name.toUpperCase()}!` : (iWon ? 'VITÓRIA!' : 'DERROTA!');
+    const desc = lastDefeatByExhaustion ? `${fighter1.name} caiu por exaustão do baralho.` : `${fighter2.name} venceu a batalha.`;
+    document.getElementById('combat-banner').innerHTML = iWon ? `🏆 VITÓRIA! O Herói ${fighter1.name} caiu!` : `💀 DERROTA! O Herói ${fighter1.name} caiu!`;
+    playSoundEffect(iWon ? 'victory.mp3' : 'defeat.mp3', iWon ? 587 : 150, iWon ? 'sine' : 'sawtooth', 0.4); 
+    clearTimeout(gameOverTimer);
+    gameOverTimer = setTimeout(() => showGameOverScreen(title, desc, iWon), delayMs); return true; 
   }
   return false;
 }
@@ -6843,7 +6875,7 @@ function exitToMenu() {
       if (!ok) return;
       if (me) me.hp = 0;
       addBattleLog(`🏳️ ${me?.name || 'Jogador ' + onlineMySeat} desistiu da partida online!`, onlineMySeat === 1 ? 'p1' : 'p2');
-      checkGameWinner();
+      checkGameWinner(true);
       window.BRMatchedOnline.scheduleSync('surrender');
       return;
     }
@@ -7843,6 +7875,7 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   activePlayer = remote.activePlayer || 1;
   actionsLeft = Number.isInteger(remote.actionsLeft) ? remote.actionsLeft : 2;
   interactionState = remote.interactionState || 'IDLE';
+  const wasAlreadyGameOver = isGameOver;
   isGameOver = !!remote.isGameOver;
   isProcessingTurn = false;
   if (Number.isInteger(remote.brmBattleRound)) brmBattleRound = remote.brmBattleRound;
@@ -7899,7 +7932,12 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   }
   brmOnlineNotifyTurnIfNeeded();
   if (isGameOver) {
-    checkGameWinner();
+    const goOverlay = document.getElementById('game-over-overlay');
+    const overlayOpen = goOverlay && goOverlay.style.display === 'flex';
+    if (!wasAlreadyGameOver || !overlayOpen) {
+      isGameOver = false;
+      checkGameWinner(true);
+    }
     return;
   }
   if (interactionState === 'ONLINE_LOOKING_GLASS' && pendingLookingGlassPlayer === onlineMySeat) {
