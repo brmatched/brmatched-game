@@ -790,8 +790,51 @@
 
   function copyRoomCode() {
     if (!state.roomCode) return;
+    const code = String(state.roomCode).trim();
+    const showCopiedFeedback = () => {
+      setStatus(`✅ Código ${code} copiado! Cole com Ctrl+V para enviar ao seu amigo.`, 'ok');
+      const btn = document.querySelector('button[onclick*="copyRoomCode"]');
+      if (btn) {
+        const orig = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = orig;
+        btn.textContent = `✅ Copiado (${code})`;
+        clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(() => { btn.textContent = orig; }, 2200);
+      }
+    };
+    const fallbackExecCopy = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, code.length);
+        const ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showCopiedFeedback();
+          return true;
+        }
+      } catch {}
+      return false;
+    };
+    // Em Electron file://, navigator.clipboard.writeText pode falhar silenciosamente;
+    // tenta fallback síncrono confiável e também a Clipboard API quando disponível.
+    if (window.location?.protocol === 'file:' && fallbackExecCopy()) return;
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(state.roomCode).then(() => setStatus(`Código ${state.roomCode} copiado!`, 'ok')).catch(() => {});
+      navigator.clipboard.writeText(code).then(showCopiedFeedback).catch(() => {
+        if (!fallbackExecCopy()) {
+          setStatus(`Código da sala: ${code} (selecione e copie manualmente).`, 'info');
+        }
+      });
+    } else if (!fallbackExecCopy()) {
+      setStatus(`Código da sala: ${code} (selecione e copie manualmente).`, 'info');
     }
   }
 
