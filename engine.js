@@ -6828,15 +6828,17 @@ function checkGameWinner() {
 }
 
 function exitToMenu() {
-  if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+  const wasOnlineActive = currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.();
+  if (wasOnlineActive) {
     if (onlineMySeat === 0) {
+      document.getElementById('game-over-overlay').style.display = 'none';
       window.BRMatchedOnline.leaveRoom(true);
       return;
     }
     if (!isGameOver && onlineMySeat > 0) {
       const me = onlineMySeat === 1 ? fighter1 : fighter2;
       const ok = typeof window.confirm === 'function'
-        ? window.confirm('Deseja desistir desta partida online? A vitória será dada ao adversário e vocês poderão pedir Revanche.')
+        ? window.confirm('Deseja desistir desta partida online? A vitória será dada ao adversário e a partida será encerrada.')
         : true;
       if (!ok) return;
       if (me) me.hp = 0;
@@ -6857,7 +6859,12 @@ function exitToMenu() {
   document.getElementById('opponent-hand-modal')?.classList.remove('active');
   document.getElementById('inspect-hand-modal')?.classList.remove('active');
   document.getElementById('card-inspect-modal').classList.remove('active');
-  isProcessingTurn = false; interactionState = 'IDLE'; p1HeroIdx = 1; p2HeroIdx = 2; showScreen('main-menu'); 
+  isProcessingTurn = false; interactionState = 'IDLE'; p1HeroIdx = 1; p2HeroIdx = 2;
+  if (wasOnlineActive) {
+    window.BRMatchedOnline.leaveRoom(true);
+    return;
+  }
+  showScreen('main-menu');
 }
 
 function saveMatchResult(winner, loser) { let hist = JSON.parse(localStorage.getItem('brmatched_history') || '[]'); hist.unshift({ date: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}), winner, loser, mode: currentGameMode === 'solo' ? 'Solo (IA)' : 'Multiplayer 1v1' }); if (hist.length > 20) hist.pop(); localStorage.setItem('brmatched_history', JSON.stringify(hist)); let hall = JSON.parse(localStorage.getItem('brmatched_hall') || '{}'); hall[winner] = (hall[winner] || 0) + 1; localStorage.setItem('brmatched_hall', JSON.stringify(hall)); }

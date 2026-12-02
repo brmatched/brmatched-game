@@ -782,6 +782,8 @@
     if (state.roomCode && state.token) {
       try { await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/leave`, {}); } catch {}
     }
+    const goOverlay = document.getElementById('game-over-overlay');
+    if (goOverlay) goOverlay.style.display = 'none';
     leaveLocalState();
     if (goMenu && typeof showScreen === 'function') showScreen('main-menu');
   }
