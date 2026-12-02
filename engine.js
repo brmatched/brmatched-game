@@ -4856,11 +4856,11 @@ function revealBeforeDuringBoost(card, defCardUsed, onRevealed) {
   defWrap.style.opacity = defCardUsed ? '1' : '.4';
   atk.classList.remove('flipped'); def.classList.remove('flipped');
   overlay.style.display = 'flex';
-  trackTimeout(() => brmFlipCombatCardsTogether(atk, def, !!defCardUsed), 120);
+  trackTimeout(() => brmFlipCombatCardsTogether(atk, def, !!defCardUsed), 180);
   trackTimeout(() => {
     overlay.style.display = 'none';
     if (!isGameOver) onRevealed();
-  }, 1650);
+  }, 2200);
 }
 
 
@@ -5552,23 +5552,28 @@ function playCombatReveal(state) {
 
   window.BRMatchedAdvancedFX?.phase('Revelação de cartas');
   if (state.card?.name && (state.card.val >= 5 || /Excalibur|Gaze of Stone|Second Shot|Manxome Foe|Beastform|Forever Hyde|Pure Evil|Duality of Man|Elementary|Deduce Strategy|Surprise Attack|Impossible to See|Assalto na Estrada|Maior que a Vida|Olho de Caçador|Selvageria/i.test(state.card.name))) window.BRMatchedPolishFX?.cardSpecial(state.card.titlePt || state.card.name, state.owner?.id);
-  let delay = 450;
-  trackTimeout(() => { window.BRMatchedAdvancedFX?.cardReveal(); window.BRMatchedFX?.combatStart(state); playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2); brmFlipCombatCardsTogether(atkBox, defBox, !!state.defCardUsed); }, delay); delay += 500; trackTimeout(() => { atkPowBadge.style.opacity = 1; if(state.defCardUsed) defPowBadge.style.opacity = 1; }, delay); delay += 500;
+  // Ritmo legível (~2s por etapa) para ambos os jogadores acompanharem as cartas e efeitos com clareza.
+  const onlinePacing = (currentGameMode === 'online');
+  let delay = 400;
+  trackTimeout(() => { window.BRMatchedAdvancedFX?.cardReveal(); window.BRMatchedFX?.combatStart(state); playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2); brmFlipCombatCardsTogether(atkBox, defBox, !!state.defCardUsed); }, delay);
+  delay += onlinePacing ? 1400 : 800;
+  trackTimeout(() => { atkPowBadge.style.opacity = 1; if(state.defCardUsed) defPowBadge.style.opacity = 1; }, delay);
+  delay += onlinePacing ? 1500 : 800;
 
   if (state.atkFeinted || state.defFeinted) {
     trackTimeout(() => { playSoundEffect('feint.mp3', 150, 'sawtooth', 0.3); logText.style.color = "var(--accent-red)";
       if (state.atkFeinted) { logText.innerText = "⚠️ O ATAQUE FOI FINTADO!"; document.getElementById('rev-atk-cross').style.opacity = 1; window.BRMatchedFX?.cancel?.(state.tempAttacker?.obj?.pos, 'Ataque anulado por Feint'); }
       if (state.defFeinted) { logText.innerText = "⚠️ A DEFESA FOI FINTADA!"; defCross.style.opacity = 1; window.BRMatchedFX?.cancel?.(state.tempTarget?.obj?.pos, 'Defesa anulada por Feint'); }
-    }, delay); delay += 1000;
+    }, delay); delay += onlinePacing ? 2000 : 1200;
   }
   state.visualLogs.forEach(log => {
     trackTimeout(() => { const prevAtk = Number(atkPowBadge.innerText)||0, prevDef = Number(defPowBadge.innerText)||0; window.BRMatchedFX?.power(state); if (state.boostApplied) window.BRMatchedFX?.reinforce?.(state.tempAttacker?.obj?.pos, state.boostApplied); playSoundEffect('power_up.mp3', 700, 'sine', 0.1); logText.style.color = "var(--accent-gold)"; logText.innerText = log;
-      atkPowBadge.innerText = state.atkPower; defPowBadge.innerText = state.defPower; window.BRMatchedFX?.combatValue?.(state.tempAttacker?.obj?.pos, prevAtk, state.atkPower); if (state.defCardUsed) window.BRMatchedFX?.combatValue?.(state.tempTarget?.obj?.pos, prevDef, state.defPower); atkPowBadge.style.transform = "scale(1.3)"; defPowBadge.style.transform = "scale(1.3)"; setTimeout(() => { atkPowBadge.style.transform = "scale(1)"; defPowBadge.style.transform = "scale(1)"; }, 250);
-    }, delay); delay += 1000;
+      atkPowBadge.innerText = state.atkPower; defPowBadge.innerText = state.defPower; window.BRMatchedFX?.combatValue?.(state.tempAttacker?.obj?.pos, prevAtk, state.atkPower); if (state.defCardUsed) window.BRMatchedFX?.combatValue?.(state.tempTarget?.obj?.pos, prevDef, state.defPower); atkPowBadge.style.transform = "scale(1.3)"; defPowBadge.style.transform = "scale(1.3)"; setTimeout(() => { atkPowBadge.style.transform = "scale(1)"; defPowBadge.style.transform = "scale(1)"; }, 300);
+    }, delay); delay += onlinePacing ? 2000 : 1200;
   });
 
   trackTimeout(() => { if (state.defenderWonCombat) { playSoundEffect('block.mp3', 250, 'sawtooth', 0.4); logText.style.color = "var(--accent-cyan)"; logText.innerText = `🛡️ DEFESA SUCESSO! Dano anulado.`; } else { if(!window.BRMatchedAudio?.playAttack?.(state.tempAttacker,state.owner)) playSoundEffect('sword_hit.mp3', 180, 'square', 0.4); logText.style.color = "var(--accent-red)"; logText.innerText = `💥 SUCESSO! Causou ${state.netDamage} de dano!`; } }, delay);
-  delay += 1450; trackTimeout(() => { overlay.style.display = 'none'; brmOnlineCombatAnimating = false; finalizeCombatPhaseTwo(state); }, delay);
+  delay += onlinePacing ? 2300 : 1700; trackTimeout(() => { overlay.style.display = 'none'; brmOnlineCombatAnimating = false; finalizeCombatPhaseTwo(state); }, delay);
 }
 
 // Desengajar: selecionar no próprio mapa, sem lista de casas.
@@ -7684,7 +7689,7 @@ function brmOnlineShowTurnToast(text, kind = 'turn') {
   void el.offsetWidth;
   el.classList.add('is-show');
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => el.classList.remove('is-show'), 2600);
+  el._hideTimer = setTimeout(() => el.classList.remove('is-show'), 3000);
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('focus', () => {
@@ -7746,17 +7751,46 @@ function brmOnlineReplayCombatReveal(rev) {
   const defFront = document.getElementById('rev-def-front'); if (defFront) defFront.style.backgroundImage = rev.hasDefCard ? formatCardUrl(rev.defCardImg) : 'none';
   if (logText) { logText.innerText = `${rev.atkName} atacou ${rev.defName}!`; logText.style.color = '#e2e8f0'; }
 
-  let delay = 320;
+  // Ritmo espelhado (~2s por etapa) para o defensor e espectadores lerem as cartas, Fintas e cada efeito!
+  let delay = 350;
   trackTimeout(() => {
     playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2);
     if (atkBox && defBox) brmFlipCombatCardsTogether(atkBox, defBox, !!rev.hasDefCard);
   }, delay);
-  delay += 520;
+  delay += 1400;
+  trackTimeout(() => {
+    if (atkPow) { atkPow.innerText = String(rev.atkCardVal); atkPow.style.opacity = 1; }
+    if (defPow && rev.hasDefCard) { defPow.innerText = String(rev.defCardVal); defPow.style.opacity = 1; }
+  }, delay);
+  delay += 1500;
+  if (rev.atkFeinted || rev.defFeinted) {
+    trackTimeout(() => {
+      playSoundEffect('feint.mp3', 150, 'sawtooth', 0.3);
+      if (logText) logText.style.color = 'var(--accent-red)';
+      if (rev.atkFeinted) {
+        if (logText) logText.innerText = '⚠️ O ATAQUE FOI FINTADO!';
+        if (atkCross) atkCross.style.opacity = 1;
+      }
+      if (rev.defFeinted) {
+        if (logText) logText.innerText = '⚠️ A DEFESA FOI FINTADA!';
+        if (defCross) defCross.style.opacity = 1;
+      }
+    }, delay);
+    delay += 2000;
+  }
+  const replayLogs = Array.isArray(rev.visualLogs) ? rev.visualLogs : [];
+  replayLogs.forEach(log => {
+    trackTimeout(() => {
+      playSoundEffect('power_up.mp3', 700, 'sine', 0.1);
+      if (logText) { logText.style.color = 'var(--accent-gold)'; logText.innerText = log; }
+      if (atkPow) { atkPow.innerText = String(rev.atkPower); atkPow.style.transform = 'scale(1.25)'; setTimeout(() => { atkPow.style.transform = 'scale(1)'; }, 300); }
+      if (defPow && rev.hasDefCard) { defPow.innerText = String(rev.defPower); defPow.style.transform = 'scale(1.25)'; setTimeout(() => { defPow.style.transform = 'scale(1)'; }, 300); }
+    }, delay);
+    delay += 2000;
+  });
   trackTimeout(() => {
     if (atkPow) { atkPow.innerText = String(rev.atkPower); atkPow.style.opacity = 1; }
     if (defPow && rev.hasDefCard) { defPow.innerText = String(rev.defPower); defPow.style.opacity = 1; }
-    if (rev.atkFeinted && atkCross) atkCross.style.opacity = 1;
-    if (rev.defFeinted && defCross) defCross.style.opacity = 1;
     if (logText) {
       if (rev.defenderWonCombat) {
         playSoundEffect('block.mp3', 250, 'sawtooth', 0.35);
@@ -7769,7 +7803,7 @@ function brmOnlineReplayCombatReveal(rev) {
       }
     }
   }, delay);
-  delay += 1450;
+  delay += 2300;
   trackTimeout(() => { overlay.style.display = 'none'; }, delay);
 }
 function brmOnlineCloneFighter(f) {
