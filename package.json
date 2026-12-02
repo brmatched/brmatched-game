@@ -25,7 +25,7 @@
     "test:beta3:legacy": "node testes/teste_v77_partidas_completas.js && node scripts/testar_escaramuca_empate_v98_2_8_3.js && node scripts/testar_corrigido_manobra_v98_2_7.js",
     "test:beta3:local": "node testes/teste_beta3_motor_local_07.js",
     "test:beta4": "node testes/teste_beta4_completo.js",
-    "test:online": "node testes/teste_online_completo.js && node testes/teste_online_avancado.js",
+    "test:online": "node testes/teste_online_completo.js && node testes/teste_online_avancado.js && node testes/teste_online_todos_herois.js",
     "gerar-instalador:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win nsis --x64",
     "gerar-instalador:beta4": "npm run verificar:beta && npm run test:beta3:rules && npm run test:beta4 && electron-builder --win nsis --x64",
     "publicar:patch": "node ferramentas/publicar_patch.cjs",

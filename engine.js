@@ -3712,13 +3712,29 @@ const BRM4_BASKET_META = Object.freeze({
   laminas: { key: 'laminas', label: 'Lâminas', emoji: '⚔️', color: '#38bdf8', img: 'LAYOUT/ACESSÓRIOS/acessorio_simbolo laminas.png' }
 });
 
+function brmFindCardIndexInPile(pile, targetCard) {
+  if (!Array.isArray(pile) || !targetCard) return -1;
+  const direct = pile.lastIndexOf(targetCard);
+  if (direct !== -1) return direct;
+  if (targetCard.brmInstanceId) {
+    for (let i = pile.length - 1; i >= 0; i--) {
+      if (pile[i] && pile[i].brmInstanceId === targetCard.brmInstanceId) return i;
+    }
+  }
+  for (let i = pile.length - 1; i >= 0; i--) {
+    if (pile[i] && pile[i].name === targetCard.name && pile[i].type === targetCard.type) return i;
+  }
+  return -1;
+}
+
 function brm4GetLittleRedBasketCard(owner, excludeCard = null) {
   if (!owner || owner.id !== 'littlered') return null;
   const discard = Array.isArray(owner.discard) ? owner.discard : [];
+  const skipIdx = excludeCard ? brmFindCardIndexInPile(discard, excludeCard) : -1;
   for (let i = discard.length - 1; i >= 0; i--) {
     const c = discard[i];
     if (!c) continue;
-    if (excludeCard && c === excludeCard) continue;
+    if (i === skipIdx || (excludeCard && c === excludeCard)) continue;
     return c;
   }
   return BRM4_STARTING_BASKET;
@@ -3912,14 +3928,14 @@ function brm4AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
         opts.push({ label: 'Deixar no descarte (manter símbolo [🐺 Lobo] na cesta)', mode: 'none', score: 2 });
         v59Choose(opts, player, 'Que Mãos Grandes Você Tem: escolha o que retornar para a mão', pick => {
           if (pick?.mode === 'self') {
-            const idx = cardOwner.discard.lastIndexOf(card);
+            const idx = brmFindCardIndexInPile(cardOwner.discard, card);
             if (idx !== -1) {
               brm4CleanCardFlags(card);
               cardOwner.hand.push(cardOwner.discard.splice(idx, 1)[0]);
               addBattleLog(`🧺 Que Mãos Grandes Você Tem: ${cardOwner.name} retornou [${card.titlePt || card.name}] para a mão.`, player === 1 ? 'p1' : 'p2');
             }
           } else if (pick?.mode === 'top' && pick.card) {
-            const idx = cardOwner.discard.lastIndexOf(pick.card);
+            const idx = brmFindCardIndexInPile(cardOwner.discard, pick.card);
             if (idx !== -1) {
               brm4CleanCardFlags(pick.card);
               cardOwner.hand.push(cardOwner.discard.splice(idx, 1)[0]);
@@ -4969,8 +4985,10 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
       if(picked && !picked.existing && owner.hand.includes(picked.choice)) {
         delete card.brm3DeduceChoice; delete card.brm3DiscardBonus;
         owner.hand.push(card);
-        const oldIndex=owner.discard.indexOf(card);
-        if(oldIndex!==-1)owner.discard.splice(oldIndex,1);
+        const oldIndex = typeof brmFindCardIndexInPile === 'function'
+          ? brmFindCardIndexInPile(owner.discard, card)
+          : owner.discard.indexOf(card);
+        if (oldIndex !== -1) owner.discard.splice(oldIndex, 1);
         selected=owner.hand.splice(owner.hand.indexOf(picked.choice),1)[0];
         owner.discard.push(selected);
       }
