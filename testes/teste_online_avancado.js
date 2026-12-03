@@ -581,6 +581,16 @@ async function runTests() {
       await sleep(240);
       await cli1.flushSync();
       await syncState.pullTo(2);
+      // Agora Drácula (J2) recebe o modal real de Cumpra Minhas Ordens no próprio PC e escolhe TinyHit(1)!
+      const dmbButtons = cli2.doc.getElementById('v59-choice-options')?.children || [];
+      const tinyBtn = dmbButtons.find(b => /TinyHit/i.test(b.textContent || b.innerText || '')) || dmbButtons[dmbButtons.length - 1];
+      if (tinyBtn && typeof tinyBtn.onclick === 'function') {
+        tinyBtn.onclick();
+        await cli2.flushSync();
+        await sleep(240);
+        await cli1.flushSync();
+        await syncState.pullTo(2);
+      }
 
       // Do My Bidding tem defesa 3; trocando BigHit(6) por TinyHit(1), Drácula toma 0 de dano e BigHit volta pra mão de J1!
       const hpAfter = cli2.eval('fighter2.hp');

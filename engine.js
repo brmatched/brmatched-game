@@ -206,7 +206,7 @@ function onlineControllingSeat() {
   if (currentGameMode !== 'online') return 0;
   if (interactionState === 'ONLINE_RESOLVE_COMBAT') return activePlayer;
   if (interactionState === 'ONLINE_TURN_START') return activePlayer;
-  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES') && pendingOnlineEffect?.controllerPlayer) {
+  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES' || interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' || interactionState === 'ONLINE_ROBIN_REVIVE' || interactionState === 'ONLINE_STUDY_METHODS' || interactionState === 'ONLINE_LURKING') && pendingOnlineEffect?.controllerPlayer) {
     return pendingOnlineEffect.controllerPlayer;
   }
   if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length > 0) return postCombatQueue[0].controllerPlayer || postCombatQueue[0].unit?.player || activePlayer;
@@ -3620,7 +3620,22 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
   if(card.name==='Study Methods' && win) {
     const opponent=isAttacking?state.enemyOwner:state.owner;
     markFx(`revelou a mão de ${opponent.name}`);
-    choices.push(done=>{ brm3RevealOpponentHand(player, opponent, `Métodos de Estudo: mão de ${opponent.name}`, done); });
+    choices.push(done=>{
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+        pendingOnlineEffect = {
+          type: 'STUDY_METHODS',
+          controllerPlayer: player,
+          targetName: opponent.name,
+          targetId: opponent.id,
+          revealedHand: (opponent.hand || []).map(c => Object.assign({}, c))
+        };
+        interactionState = 'ONLINE_STUDY_METHODS';
+        setBannerLog(`👁️ Métodos de Estudo: revelando a mão de ${opponent.name} para ${cardOwner.name} (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
+      brm3RevealOpponentHand(player, opponent, `Métodos de Estudo: mão de ${opponent.name}`, done);
+    });
   }
   if(card.name==='Coded Notes') {
     markFx('comprou 3 cartas e devolveu 2 ao topo do baralho');
@@ -3722,6 +3737,13 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
   if(card.name==='Lurking' && cardOwner.id==='invisible' && cardOwner.fogNodes?.length) {
     markFx('efeito de névoa/reposicionamento ativado');
     choices.push(done=>{
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+        pendingOnlineEffect = { type: 'LURKING', controllerPlayer: player };
+        interactionState = 'ONLINE_LURKING';
+        setBannerLog(`🌫️ Espreitando: aguardando ${cardOwner.name} escolher mover para névoa ou mover uma névoa (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
       const freeFog=cardOwner.fogNodes.filter(pos=>pos!==cardOwner.pos && !isNodeOccupied(pos));
       const opts=[];
       if(freeFog.length) opts.push({label:'Mover Homem Invisível para um espaço com névoa',mode:'hero',score:15});
@@ -4311,6 +4333,13 @@ function brmRobinReviveOutlaw(owner, player, done) {
   if(!fallen.length || owner.hp<=0 || owner.pos<0) {done();return;}
   const spaces=BOARD_NODES.filter(n=>shareZone(owner.pos,n.id)&&!isNodeOccupied(n.id));
   if(!spaces.length){done();return;}
+  if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+    pendingOnlineEffect = { type: 'ROBIN_REVIVE', controllerPlayer: player };
+    interactionState = 'ONLINE_ROBIN_REVIVE';
+    setBannerLog(`🏹 Defensores de Sherwood: aguardando ${owner.name} escolher onde retornar o Fora da Lei (Online)...`, 'sys', true);
+    updateArenaUI();
+    return;
+  }
   const enemies=getAllMyFighters(player===1?2:1).filter(e=>e.obj?.hp>0&&e.obj.pos>=0);
   const options=spaces.map(n=>{
     const distHero=calcDistance(n.id,owner.pos);
@@ -5112,16 +5141,63 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
   }
   const cancelsBidding=!!card?.isFeint && !(owner.id==='sherlock' && card.who!=='ANY');
   if(!biddingResolved && defCardUsed?.name==='Do My Bidding' && defender.id==='dracula' && !cancelsBidding) {
-    const legal=[{card,existing:true},...owner.hand.filter(c=>(c.type==='ATAQUE'||c.type==='VERSATIL')&&
-      brm3CardFormAllowed(c,owner)&&
-      (c.who==='ANY'||(c.who==='HERO'&&tempAttacker.isHero)||(c.who==='SIDEKICK'&&!tempAttacker.isHero)))
-        .map(c=>({card:c,existing:false}))];
+    if (defCardUsed._onlineBiddingPick) {
+      const pick = defCardUsed._onlineBiddingPick;
+      delete defCardUsed._onlineBiddingPick;
+      let selected = card;
+      if (!pick.existing) {
+        let replacement = (Number.isInteger(pick.handIdx) && owner.hand[pick.handIdx] && owner.hand[pick.handIdx].name === pick.cardName)
+          ? owner.hand[pick.handIdx]
+          : owner.hand.find(c => c && c.name === pick.cardName && (c.type === 'ATAQUE' || c.type === 'VERSATIL'));
+        if (replacement) {
+          delete card.brm3DeduceChoice; delete card.brm3DiscardBonus;
+          owner.hand.push(card);
+          const oldIndex = typeof brmFindCardIndexInPile === 'function'
+            ? brmFindCardIndexInPile(owner.discard, card)
+            : owner.discard.indexOf(card);
+          if (oldIndex !== -1) owner.discard.splice(oldIndex, 1);
+          selected = owner.hand.splice(owner.hand.indexOf(replacement), 1)[0];
+          owner.discard.push(selected);
+        }
+      }
+      pendingAttackCard = selected;
+      defCardUsed.brm3BiddingActivated = true;
+      checkAttackBoostPhase(selected, defCardUsed, duringBoostRevealed, true);
+      return;
+    }
+    const defPlayer = activePlayer === 1 ? 2 : 1;
+    const legal = [
+      { card, existing: true, handIdx: -1 },
+      ...owner.hand.map((c, handIdx) => ({ card: c, existing: false, handIdx })).filter(({ card: c }) =>
+        (c.type === 'ATAQUE' || c.type === 'VERSATIL') &&
+        brm3CardFormAllowed(c, owner) &&
+        (c.who === 'ANY' || (c.who === 'HERO' && tempAttacker.isHero) || (c.who === 'SIDEKICK' && !tempAttacker.isHero))
+      )
+    ];
+    if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && defPlayer !== onlineMySeat && legal.length > 1) {
+      pendingAttackCard = card;
+      pendingDefenseCard = defCardUsed;
+      pendingOnlineEffect = {
+        type: 'DO_MY_BIDDING',
+        controllerPlayer: defPlayer,
+        attackerName: owner.name,
+        options: legal.map(item => ({
+          existing: item.existing,
+          handIdx: item.handIdx,
+          card: Object.assign({}, item.card)
+        }))
+      };
+      interactionState = 'ONLINE_DEFENDER_COMBAT_CHOICE';
+      setBannerLog(`🧛 A Meu Comando: aguardando ${defender.name} escolher a carta de ataque de ${owner.name} (Online)...`, 'sys', true);
+      updateArenaUI();
+      return;
+    }
     v59Choose(legal.map(({card:option,existing})=>({
       label:`Escolher ataque: ${option.titlePt||option.name} (valor ${option.val})`,choice:option,card:option,existing,
       tag: existing ? 'CARTA JOGADA' : 'DA MÃO',
       revealBadge: `👁️ MÃO REVELADA DE ${String(owner.name||'OPONENTE').toUpperCase()}`,
       score:-Number(option.val||0)
-    })),activePlayer===1?2:1,'Drácula — Cumpra Minhas Ordens: escolha o ataque',picked=>{
+    })),defPlayer,'Drácula — Cumpra Minhas Ordens: escolha o ataque',picked=>{
       let selected=card;
       if(picked && !picked.existing && owner.hand.includes(picked.choice)) {
         delete card.brm3DeduceChoice; delete card.brm3DiscardBonus;
@@ -5144,9 +5220,36 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
   const defCanceledPre = !defCardUsed?.uncancellable && !(defender.id==='sherlock' && defCardUsed?.who!=='ANY') && (!!card?.isFeint || (card?.name==='Surprise Attack' && owner.id==='invisible'));
 
   // Beta 4.0 — Beowulf: O Igual de Grendel (INSTANTÂNEO — defensor resolve antes do atacante)
+  if (defCardUsed?.name === 'The Equal of Grendel' && defCardUsed._onlineEqualGrendelApplyDmg) {
+    const dmgVal = Number(defCardUsed._onlineEqualGrendelApplyDmg) || 0;
+    delete defCardUsed._onlineEqualGrendelApplyDmg;
+    const defPlayer = activePlayer === 1 ? 2 : 1;
+    if (dmgVal > 0 && tempAttacker?.obj?.hp > 0) v59ApplyDamage(tempAttacker.obj, dmgVal, 'O Igual de Grendel', defPlayer);
+    if (checkGameWinner()) return;
+    if (tempAttacker?.obj?.hp <= 0) {
+      pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null;
+      interactionState = 'IDLE'; updateArenaUI();
+      if (actionsLeft <= 0) checkHandLimitBeforeEndTurn();
+      return;
+    }
+  }
   if (defCardUsed?.name === 'The Equal of Grendel' && defender.id === 'beowulf' && !defCanceledPre && !defCardUsed.brm4EqualGrendelResolved && brm4GetRage(defender) >= 2 && card) {
     const dmgVal = Number(card.val) || 0;
     const defPlayer = activePlayer === 1 ? 2 : 1;
+    if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && defPlayer !== onlineMySeat) {
+      pendingAttackCard = card;
+      pendingDefenseCard = defCardUsed;
+      pendingOnlineEffect = {
+        type: 'EQUAL_GRENDEL_DEF',
+        controllerPlayer: defPlayer,
+        attackVal: dmgVal,
+        attackerName: tempAttacker.obj.name
+      };
+      interactionState = 'ONLINE_DEFENDER_COMBAT_CHOICE';
+      setBannerLog(`🔥 O Igual de Grendel: aguardando ${defender.name} decidir se gasta 2 de Fúria (Online)...`, 'sys', true);
+      updateArenaUI();
+      return;
+    }
     v59Choose([
       { label: `🔥 Gastar 2 de Fúria: causar ${dmgVal} de dano imediato a ${tempAttacker.obj.name}`, spend: true, score: dmgVal >= 3 ? 24 : 4 },
       { label: 'Não gastar Fúria', spend: false, score: 6 }
@@ -5154,7 +5257,7 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
       defCardUsed.brm4EqualGrendelResolved = true;
       if (pick?.spend && brm4SpendRage(defender, 2, 'O Igual de Grendel')) {
         defCardUsed.brm4EqualGrendelSpent = true;
-        if (dmgVal > 0 && tempAttacker?.obj?.hp > 0) v59ApplyDamage(tempAttacker.obj, dmgVal, 'O Igual de Grendel');
+        if (dmgVal > 0 && tempAttacker?.obj?.hp > 0) v59ApplyDamage(tempAttacker.obj, dmgVal, 'O Igual de Grendel', defPlayer);
       }
       if (checkGameWinner()) return;
       if (tempAttacker?.obj?.hp <= 0) {
@@ -5282,9 +5385,25 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
   // Deduce Strategy: carta exclusiva de HOLMES (imune a cancelamento pela passiva).
   // A carta oponente já foi comprometida; a escolha não altera os dados de origem.
   if(defCardUsed?.name==='Deduce Strategy' && defender.id==='sherlock' && defCardUsed.brm3DeduceChoice===undefined) {
+    const defPlayer = activePlayer === 1 ? 2 : 1;
+    if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && defPlayer !== onlineMySeat) {
+      pendingAttackCard = card;
+      pendingDefenseCard = defCardUsed;
+      pendingOnlineEffect = {
+        type: 'DEDUCE_DEF',
+        controllerPlayer: defPlayer,
+        attackName: card.titlePt || card.name,
+        attackVal: Number(card.val || 0),
+        attackBoost: Number(card.boost || 0)
+      };
+      interactionState = 'ONLINE_DEFENDER_COMBAT_CHOICE';
+      setBannerLog(`🔎 Estratégia Dedutiva: aguardando ${defender.name} decidir sobre o valor de [${card.titlePt || card.name}] (Online)...`, 'sys', true);
+      updateArenaUI();
+      return;
+    }
     v59Choose([{label:'Usar REFORÇO como valor impresso do ataque',apply:true,score:Number(card.boost||0)<Number(card.val||0)?10:0},
       {label:'Manter valor impresso do ataque',apply:false,score:Number(card.boost||0)>=Number(card.val||0)?10:0}],
-      activePlayer===1?2:1,'Deduzir Estratégia: substituir o valor impresso pelo REFORÇO?',pick=>{
+      defPlayer,'Deduzir Estratégia: substituir o valor impresso pelo REFORÇO?',pick=>{
         defCardUsed.brm3DeduceChoice=!!pick?.apply;
         checkAttackBoostPhase(card,defCardUsed,duringBoostRevealed,biddingResolved,powerDiscardResolved);
       });return;
@@ -8371,6 +8490,123 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
       }, true);
     };
     returnOne(2);
+    return;
+  }
+  if (interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    const sendBackToResolve = (evName) => {
+      interactionState = 'ONLINE_RESOLVE_COMBAT';
+      updateArenaUI();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        if (typeof window.BRMatchedOnline.pushStateNow === 'function') window.BRMatchedOnline.pushStateNow(evName);
+        else window.BRMatchedOnline.scheduleSync(evName);
+      }
+    };
+    if (fx.type === 'DO_MY_BIDDING' && pendingDefenseCard && Array.isArray(fx.options) && fx.options.length) {
+      v59Choose(fx.options.map(item => ({
+        label: `Escolher ataque: ${item.card?.titlePt || item.card?.name} (valor ${item.card?.val || 0})`,
+        choice: item.card, card: item.card, existing: !!item.existing, handIdx: item.handIdx,
+        tag: item.existing ? 'CARTA JOGADA' : 'DA MÃO',
+        revealBadge: `👁️ MÃO REVELADA DE ${String(fx.attackerName || 'OPONENTE').toUpperCase()}`,
+        score: -Number(item.card?.val || 0)
+      })), onlineMySeat, 'Drácula — Cumpra Minhas Ordens: escolha o ataque', picked => {
+        pendingDefenseCard._onlineBiddingPick = {
+          existing: !!(picked ? picked.existing : true),
+          handIdx: picked ? picked.handIdx : -1,
+          cardName: picked?.card?.name || ''
+        };
+        pendingDefenseCard.brm3BiddingActivated = true;
+        sendBackToResolve('bidding-chosen');
+      }, true);
+      return;
+    }
+    if (fx.type === 'EQUAL_GRENDEL_DEF' && pendingDefenseCard) {
+      const dmgVal = Number(fx.attackVal) || 0;
+      v59Choose([
+        { label: `🔥 Gastar 2 de Fúria: causar ${dmgVal} de dano imediato a ${fx.attackerName || 'atacante'}`, spend: true, score: dmgVal >= 3 ? 24 : 4 },
+        { label: 'Não gastar Fúria', spend: false, score: 6 }
+      ], onlineMySeat, 'O Igual de Grendel (INSTANTÂNEO): gastar 2 de Fúria?', pick => {
+        pendingDefenseCard.brm4EqualGrendelResolved = true;
+        if (pick?.spend && brm4SpendRage(myFighter, 2, 'O Igual de Grendel')) {
+          pendingDefenseCard.brm4EqualGrendelSpent = true;
+          pendingDefenseCard._onlineEqualGrendelApplyDmg = dmgVal;
+        }
+        sendBackToResolve('equal-grendel-chosen');
+      });
+      return;
+    }
+    if (fx.type === 'DEDUCE_DEF' && pendingDefenseCard) {
+      const aVal = Number(fx.attackVal) || 0;
+      const aBoost = Number(fx.attackBoost) || 0;
+      v59Choose([
+        { label: `Usar REFORÇO (${aBoost}) como valor impresso de [${fx.attackName || 'Ataque'}]`, apply: true, score: aBoost < aVal ? 10 : 0 },
+        { label: `Manter valor impresso (${aVal}) de [${fx.attackName || 'Ataque'}]`, apply: false, score: aBoost >= aVal ? 10 : 0 }
+      ], onlineMySeat, 'Deduzir Estratégia: substituir o valor impresso pelo REFORÇO?', pick => {
+        pendingDefenseCard.brm3DeduceChoice = !!pick?.apply;
+        sendBackToResolve('deduce-chosen');
+      });
+      return;
+    }
+  }
+  if (interactionState === 'ONLINE_ROBIN_REVIVE' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    brmRobinReviveOutlaw(myFighter, onlineMySeat, () => {
+      updateArenaUI();
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('robin-revive-resolved');
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_STUDY_METHODS' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const fakeOwner = { name: fx.targetName || 'Oponente', id: fx.targetId || 'sherlock', hand: Array.isArray(fx.revealedHand) ? fx.revealedHand : [] };
+    openInspectHandModal(fakeOwner, `👁️ Métodos de Estudo: mão de ${fakeOwner.name}`, () => {
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('study-methods-closed');
+      }
+    }, onlineMySeat);
+    return;
+  }
+  if (interactionState === 'ONLINE_LURKING' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    const finishLurking = () => {
+      updateArenaUI();
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('lurking-resolved');
+      }
+    };
+    const freeFog = (myFighter.fogNodes || []).filter(pos => pos !== myFighter.pos && !isNodeOccupied(pos));
+    const opts = [];
+    if (freeFog.length) opts.push({ label: 'Mover Homem Invisível para um espaço com névoa', mode: 'hero', score: 15 });
+    opts.push({ label: 'Mover 1 ficha de névoa até 3 espaços', mode: 'fog', score: 10 });
+    v59Choose(opts, onlineMySeat, 'Espreitando: escolha 1 efeito', pick => {
+      if (pick?.mode === 'hero' && freeFog.length) {
+        v59Choose(freeFog.map(pos => ({ label: `Mover Homem Invisível para névoa (casa ${pos + 1})`, pos, score: 15 })),
+          onlineMySeat, 'Espreitando: escolha o espaço com névoa para o Homem Invisível', dest => {
+            if (dest && Number.isInteger(dest.pos) && !isNodeOccupied(dest.pos)) {
+              const from = myFighter.pos;
+              myFighter.pos = dest.pos;
+              window.BRMatchedFX?.moveUnit?.(myFighter, from, dest.pos, 'teleport');
+              addBattleLog(`🌫️ Espreitando: Homem Invisível moveu-se para a névoa na casa #${dest.pos + 1}.`, onlineMySeat === 1 ? 'p1' : 'p2');
+            }
+            finishLurking();
+          });
+      } else {
+        brm3MoveFog(myFighter, onlineMySeat, finishLurking, 'Espreitando: mova 1 névoa até 3 espaços', { maxDistance: 3, allowOccupied: true });
+      }
+    });
     return;
   }
   // Quando o defensor envia sua carta de defesa no Online, o atacante recebe
