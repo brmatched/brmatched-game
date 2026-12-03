@@ -2139,6 +2139,51 @@ body.graphics-low #arena-screen #board-nodes-container .sidekick-token {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.75) !important;
 }
 
+/* ---------- 19. ACESSÓRIO DE TAMANHO DA ALICE (ENTRE A CARTA E O MAPA) ---------- */
+#arena-screen .hero-side-card .alice-marker {
+  position: absolute !important;
+  top: 14px !important;
+  bottom: auto !important;
+  width: clamp(92px, 6.2vw, 122px) !important;
+  height: clamp(92px, 6.2vw, 122px) !important;
+  z-index: 56 !important;
+  pointer-events: auto !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.32)) !important;
+  transition: transform 0.2s ease, filter 0.2s ease !important;
+}
+#arena-screen .hero-side-card.side-p1 .alice-marker {
+  left: calc(100% + 12px) !important;
+  right: auto !important;
+}
+#arena-screen .hero-side-card.side-p2 .alice-marker {
+  right: calc(100% + 12px) !important;
+  left: auto !important;
+}
+body[data-brm-res="sm"] #arena-screen .hero-side-card .alice-marker {
+  top: 10px !important;
+  width: 82px !important;
+  height: 82px !important;
+  transform: none !important;
+}
+body[data-brm-res="sm"] #arena-screen .hero-side-card.side-p1 .alice-marker { left: calc(100% + 8px) !important; right: auto !important; }
+body[data-brm-res="sm"] #arena-screen .hero-side-card.side-p2 .alice-marker { right: calc(100% + 8px) !important; left: auto !important; }
+body[data-brm-res="xs"] #arena-screen .hero-side-card .alice-marker {
+  top: 8px !important;
+  width: 72px !important;
+  height: 72px !important;
+  transform: none !important;
+}
+body[data-brm-res="xs"] #arena-screen .hero-side-card.side-p1 .alice-marker { left: calc(100% + 6px) !important; right: auto !important; }
+body[data-brm-res="xs"] #arena-screen .hero-side-card.side-p2 .alice-marker { right: calc(100% + 6px) !important; left: auto !important; }
+@media (max-width: 1150px) {
+  #arena-screen .hero-side-card:has(.alice-marker) {
+    display: block !important; width: 0 !important; height: 0 !important; top: 0 !important; transform: none !important;
+  }
+  #arena-screen .hero-side-card.side-p1 .alice-marker { left: 10px !important; right: auto !important; top: 10px !important; width: 76px !important; height: 76px !important; }
+  #arena-screen .hero-side-card.side-p2 .alice-marker { right: 10px !important; left: auto !important; top: 10px !important; width: 76px !important; height: 76px !important; }
+}
+
+
 
 
 
