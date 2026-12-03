@@ -4877,6 +4877,7 @@ function revealBeforeDuringBoost(card, defCardUsed, onRevealed) {
 function startDuringCombatBoostChoice(card, defCardUsed) {
   const owner = activePlayer === 1 ? fighter1 : fighter2;
   const isHumanAttacker = (activePlayer === 1) || (currentGameMode === 'multi') || (currentGameMode === 'online');
+  pendingAttackCard = card;
   pendingDefenseCard = defCardUsed;
 
   if (isHumanAttacker) {
