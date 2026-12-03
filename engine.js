@@ -206,7 +206,7 @@ function onlineControllingSeat() {
   if (currentGameMode !== 'online') return 0;
   if (interactionState === 'ONLINE_RESOLVE_COMBAT') return activePlayer;
   if (interactionState === 'ONLINE_TURN_START') return activePlayer;
-  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES' || interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' || interactionState === 'ONLINE_ROBIN_REVIVE' || interactionState === 'ONLINE_STUDY_METHODS' || interactionState === 'ONLINE_LURKING') && pendingOnlineEffect?.controllerPlayer) {
+  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES' || interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' || interactionState === 'ONLINE_ROBIN_REVIVE' || interactionState === 'ONLINE_STUDY_METHODS' || interactionState === 'ONLINE_LURKING' || interactionState === 'ONLINE_CHOOSE_DISCARD' || interactionState === 'ONLINE_SLIP_AWAY' || interactionState === 'ONLINE_MOVE_FOG' || interactionState === 'ONLINE_CONFOUND_CHOICE' || interactionState === 'ONLINE_CONFOUND_MOVE_FOGS') && pendingOnlineEffect?.controllerPlayer) {
     return pendingOnlineEffect.controllerPlayer;
   }
   if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length > 0) return postCombatQueue[0].controllerPlayer || postCombatQueue[0].unit?.player || activePlayer;
@@ -3678,23 +3678,70 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
   }
   if(card.name==='Slip Away') {
     markFx('moveu ficha de névoa e reposicionou o Homem Invisível');
-    choices.push(done=>brm3MoveFog(cardOwner,player,chosen=>{
-      if(chosen && cardOwner.hp>0 && !isNodeOccupied(chosen.to)) {
-        cardOwner.pos=chosen.to;
-        addBattleLog('🌫️ Homem Invisível entrou na névoa deslocada.', 'sys');
+    choices.push(done=>{
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+        pendingOnlineEffect = { type: 'SLIP_AWAY', controllerPlayer: player };
+        interactionState = 'ONLINE_SLIP_AWAY';
+        setBannerLog(`🌫️ Fuga na Névoa: aguardando ${cardOwner.name} mover 1 ficha de névoa (Online)...`, 'sys', true);
         updateArenaUI();
+        return;
       }
-      done();
-    },'Fuga na Névoa: mova 1 ficha de névoa para um espaço vazio'));
+      brm3MoveFog(cardOwner,player,chosen=>{
+        if(chosen && cardOwner.hp>0 && !isNodeOccupied(chosen.to)) {
+          cardOwner.pos=chosen.to;
+          addBattleLog('🌫️ Homem Invisível entrou na névoa deslocada.', 'sys');
+          updateArenaUI();
+        }
+        done();
+      },'Fuga na Névoa: mova 1 ficha de névoa para um espaço vazio');
+    });
   }
   if(card.name==='Covert Preparation') {
     markFx('movimentação de fichas de névoa');
     const enemyPlayer=player===1?2:1;
-    choices.push(done=>brm3MoveFog(cardOwner,player,first=>{
-      brm3MoveFog(cardOwner,enemyPlayer,()=>done(),
-        'Preparação Secreta: adversário move outra névoa',
-        {maxDistance:2,excludeIndex:first?.index,allowOccupied:true});
-    },'Preparação Secreta: mova uma névoa até 2 espaços',{maxDistance:2,allowOccupied:true}));
+    choices.push(done=>{
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+        pendingOnlineEffect = {
+          type: 'MOVE_FOG',
+          controllerPlayer: player,
+          fogOwnerPlayer: player,
+          maxDistance: 2,
+          allowOccupied: true,
+          title: 'Preparação Secreta: mova uma névoa até 2 espaços',
+          chainNext: {
+            controllerPlayer: enemyPlayer,
+            fogOwnerPlayer: player,
+            maxDistance: 2,
+            allowOccupied: true,
+            title: 'Preparação Secreta: adversário move outra névoa'
+          }
+        };
+        interactionState = 'ONLINE_MOVE_FOG';
+        setBannerLog(`🌫️ Preparação Secreta: aguardando ${cardOwner.name} mover uma névoa (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
+      brm3MoveFog(cardOwner,player,first=>{
+        if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && enemyPlayer !== onlineMySeat) {
+          pendingOnlineEffect = {
+            type: 'MOVE_FOG',
+            controllerPlayer: enemyPlayer,
+            fogOwnerPlayer: player,
+            maxDistance: 2,
+            excludeIndex: first?.index,
+            allowOccupied: true,
+            title: 'Preparação Secreta: adversário move outra névoa'
+          };
+          interactionState = 'ONLINE_MOVE_FOG';
+          setBannerLog('🌫️ Preparação Secreta: aguardando adversário mover outra névoa (Online)...', 'sys', true);
+          updateArenaUI();
+          return;
+        }
+        brm3MoveFog(cardOwner,enemyPlayer,()=>done(),
+          'Preparação Secreta: adversário move outra névoa',
+          {maxDistance:2,excludeIndex:first?.index,allowOccupied:true});
+      },'Preparação Secreta: mova uma névoa até 2 espaços',{maxDistance:2,allowOccupied:true});
+    });
   }
   if(card.name==='Recoiling Blow' && cardOwner.hp>0) {
     markFx('reposicionou na zona e transformou-se em Dr. Jekyll');
@@ -3731,8 +3778,24 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
   if(card.name==='Into Thin Air' && cardOwner.id==='invisible' && cardOwner.fogNodes?.length) {
     markFx('oponente moveu uma ficha de névoa');
     const enemyPlayer=player===1?2:1;
-    choices.push(done=>brm3MoveFog(cardOwner,enemyPlayer,()=>done(),
-      'No Ar Rarefeito: oponente move uma névoa até 3 espaços',{maxDistance:3,allowOccupied:true}));
+    choices.push(done=>{
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && enemyPlayer !== onlineMySeat) {
+        pendingOnlineEffect = {
+          type: 'MOVE_FOG',
+          controllerPlayer: enemyPlayer,
+          fogOwnerPlayer: player,
+          maxDistance: 3,
+          allowOccupied: true,
+          title: 'No Ar Rarefeito: oponente move uma névoa até 3 espaços'
+        };
+        interactionState = 'ONLINE_MOVE_FOG';
+        setBannerLog('🌫️ No Ar Rarefeito: aguardando oponente mover uma névoa (Online)...', 'sys', true);
+        updateArenaUI();
+        return;
+      }
+      brm3MoveFog(cardOwner,enemyPlayer,()=>done(),
+        'No Ar Rarefeito: oponente move uma névoa até 3 espaços',{maxDistance:3,allowOccupied:true});
+    });
   }
   if(card.name==='Lurking' && cardOwner.id==='invisible' && cardOwner.fogNodes?.length) {
     markFx('efeito de névoa/reposicionamento ativado');
@@ -3773,6 +3836,13 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
     const opp=isAttacking?state.enemyOwner:state.owner;
     choices.push(done=>{
       const moveAllFogs=()=>{
+        if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+          pendingOnlineEffect = { type: 'CONFOUND_MOVE_FOGS', controllerPlayer: player, fogOwnerPlayer: player };
+          interactionState = 'ONLINE_CONFOUND_MOVE_FOGS';
+          setBannerLog(`🌫️ Confundir: aguardando ${cardOwner.name} mover todas as névoas (Online)...`, 'sys', true);
+          updateArenaUI();
+          return;
+        }
         const count=(cardOwner.fogNodes||[]).length;
         const step=(idx)=>{
           if(idx>=count){done();return;}
@@ -3781,6 +3851,13 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
         step(0);
       };
       if(!opp?.hand?.length) { moveAllFogs(); return; }
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && enemyPlayer !== onlineMySeat) {
+        pendingOnlineEffect = { type: 'CONFOUND_CHOICE', controllerPlayer: enemyPlayer, fogOwnerPlayer: player };
+        interactionState = 'ONLINE_CONFOUND_CHOICE';
+        setBannerLog(`🌫️ Confundir: aguardando ${opp.name} decidir descartar 1 carta ou liberar as névoas (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
       const opts=[
         {label:'Descartar 1 carta',discard:true,score:opp.hand.length>=4?10:-5},
         {label:'Não descartar (Invisível move todas as névoas)',discard:false,score:0}
@@ -4113,15 +4190,37 @@ function brm4ResolveScheme(owner, card, player) {
   if (owner.id === 'beowulf') {
     if (card.name === 'Vigor and Courage') {
       if (foe.hand.length > 0) {
+        const finishVigor = (discarded) => {
+          window.BRMatchedFX?.forcedDiscard?.(foe, fighter1, fighter2);
+          const boostGain = Number(discarded?.boost) || 0;
+          addBattleLog(`🪓 Vigor e Coragem: ${foe.name} descartou [${discarded?.titlePt || discarded?.name || 'carta'}] (REFORÇO ${boostGain}).`, pTag);
+          if (boostGain > 0) brm4GainRage(owner, boostGain, 'Vigor e Coragem');
+          brmRobinResumeScheme();
+          if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+            window.BRMatchedOnline.scheduleSync('vigor-courage');
+          }
+        };
+        if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+          window.BRMatchedOnline.peekOpponentHand('Vigor e Coragem').then(realHand => {
+            if (Array.isArray(realHand) && realHand.length > 0) {
+              const pickIdx = Math.floor(Math.random() * realHand.length);
+              const realCard = Object.assign({}, realHand[pickIdx]);
+              if (foe.hand[pickIdx]) foe.hand.splice(pickIdx, 1);
+              else if (foe.hand.length) foe.hand.pop();
+              brmOnlineQueueOpponentOp({ type: 'discardIndex', index: pickIdx });
+              finishVigor(realCard);
+            } else {
+              finishVigor(brmDiscardRandomFromVictim(foe));
+            }
+          }).catch(() => finishVigor(brmDiscardRandomFromVictim(foe)));
+          return true;
+        }
         const discarded = brmDiscardRandomFromVictim(foe);
-        window.BRMatchedFX?.forcedDiscard?.(foe, fighter1, fighter2);
-        const boostGain = Number(discarded?.boost) || 0;
-        addBattleLog(`🪓 Vigor e Coragem: ${foe.name} descartou [${discarded?.titlePt || discarded?.name || 'carta'}] (REFORÇO ${boostGain}).`, pTag);
-        if (boostGain > 0) brm4GainRage(owner, boostGain, 'Vigor e Coragem');
+        finishVigor(discarded);
       } else {
         addBattleLog(`🪓 Vigor e Coragem: ${foe.name} não tinha cartas na mão.`, pTag);
+        brmRobinResumeScheme();
       }
-      brmRobinResumeScheme();
       return true;
     }
 
@@ -5425,6 +5524,38 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
     return;
   }
 
+  // No Online, cartas de ataque com descarte aleatório + BOOST (Emboscada / Pedras no Estômago)
+  // sorteiam 1 carta REAL via servidor antes do cálculo para usar o BOOST exato (sem "+2" fixo).
+  const needsRealRandomBoost = !atkCanceledPre && !card?._onlineRandomDiscardResolved &&
+    typeof currentGameMode !== 'undefined' && currentGameMode === 'online' &&
+    defender.hand.some(c => c && c.hidden) &&
+    typeof window !== 'undefined' && typeof window.BRMatchedOnline?.peekOpponentHand === 'function' &&
+    (
+      card?.isRobinAmbush ||
+      (card?.name === 'Stones in the Belly' && owner.id === 'littlered' && brm4BasketMatches(owner, 'laminas', card))
+    );
+  if (needsRealRandomBoost) {
+    brmOnlineCombatAnimating = true;
+    window.BRMatchedOnline.peekOpponentHand(card.titlePt || card.name).then(realHand => {
+      brmOnlineCombatAnimating = false;
+      if (Array.isArray(realHand) && realHand.length > 0) {
+        const pickIdx = Math.floor(Math.random() * realHand.length);
+        card._onlineRandomDiscardResolved = { index: pickIdx, card: Object.assign({}, realHand[pickIdx]) };
+      } else {
+        card._onlineRandomDiscardResolved = { fallback: true };
+      }
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+      if (!brmOnlineCombatAnimating && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('combat-resolved');
+      }
+    }).catch(() => {
+      brmOnlineCombatAnimating = false;
+      card._onlineRandomDiscardResolved = { fallback: true };
+      checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved);
+    });
+    return;
+  }
+
   // A passiva de Arthur já foi comprometida antes da defesa.
   // Não abrir uma segunda janela da passiva após a revelação.
   executeCombatCalculation(card, defCardUsed, null);
@@ -5638,12 +5769,23 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   if (card.bonusVsHero && !atkFeinted && tempTarget.isHero) { atkPower = 5; atkEffectNotes.push('alvo é herói: ataque passou a 5'); visualLogs.push("Ataque: Claws That Catch! (Base: 5)"); }
   if (aliceSizeCombatBonus(owner, tempAttacker, 'attack')) { atkPower += 2; visualLogs.push("Ataque: +2 (Alice GIGANTE)"); }
   if (defCardUsed && aliceSizeCombatBonus(enemyOwner, tempTarget, 'defense')) { defPower += 1; visualLogs.push("Defesa: +1 (Alice PEQUENA)"); }
-  // Robin Hood: Emboscada acontece DURANTE o combate, antes do dano.
+  // Robin Hood / Drácula: Emboscada acontece DURANTE o combate, antes do dano.
   if (card.isRobinAmbush && !atkFeinted && enemyOwner.hand.length) {
-    const discarded = brmDiscardRandomFromVictim(enemyOwner);
+    let discarded = null;
+    if (card._onlineRandomDiscardResolved && card._onlineRandomDiscardResolved.card) {
+      const resolved = card._onlineRandomDiscardResolved;
+      delete card._onlineRandomDiscardResolved;
+      discarded = Object.assign({}, resolved.card);
+      if (enemyOwner.hand[resolved.index]) enemyOwner.hand.splice(resolved.index, 1);
+      else if (enemyOwner.hand.length) enemyOwner.hand.pop();
+      brmOnlineQueueOpponentOp({ type: 'discardIndex', index: resolved.index });
+    } else {
+      discarded = brmDiscardRandomFromVictim(enemyOwner);
+    }
     const bonus = Number(discarded?.boost) || 0; atkPower += bonus;
-    atkEffectNotes.push(`descartou [${discarded?.name || 'carta'}] (+${bonus})`);
-    visualLogs.push(`Emboscada: [${discarded?.name || 'carta'}] descartada aleatoriamente (+${bonus} REFORÇO).`);
+    const discLabel = discarded?.titlePt || discarded?.name || 'carta';
+    atkEffectNotes.push(`descartou [${discLabel}] (+${bonus})`);
+    visualLogs.push(`Emboscada: [${discLabel}] descartada aleatoriamente (+${bonus} REFORÇO).`);
   }
   // Beta 4.0 — Beowulf & Chapeuzinho (DURANTE O COMBATE — defensor antes do atacante)
   if (defCardUsed?.name === 'The War-King' && enemyOwner.id === 'beowulf' && !defFeinted && (defCardUsed.brm4WarKingSpent || 0) > 0) {
@@ -5701,12 +5843,23 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   if (card?.name === 'Stones in the Belly' && owner.id === 'littlered' && !atkFeinted) {
     if (brm4BasketMatches(owner, 'laminas', card)) {
       if (enemyOwner.hand.length > 0) {
-        const discS = brmDiscardRandomFromVictim(enemyOwner);
+        let discS = null;
+        if (card._onlineRandomDiscardResolved && card._onlineRandomDiscardResolved.card) {
+          const resolved = card._onlineRandomDiscardResolved;
+          delete card._onlineRandomDiscardResolved;
+          discS = Object.assign({}, resolved.card);
+          if (enemyOwner.hand[resolved.index]) enemyOwner.hand.splice(resolved.index, 1);
+          else if (enemyOwner.hand.length) enemyOwner.hand.pop();
+          brmOnlineQueueOpponentOp({ type: 'discardIndex', index: resolved.index });
+        } else {
+          discS = brmDiscardRandomFromVictim(enemyOwner);
+        }
         const bVal = Number(discS?.boost) || 0; atkPower += bVal;
         window.BRMatchedFX?.forcedDiscard?.(enemyOwner, fighter1, fighter2);
         globalThis.BRMatchedFX?.basketFX?.(owner.pos, 'laminas');
-        atkEffectNotes.push(`[⚔️ Lâminas] ${enemyOwner.name} descartou [${discS?.titlePt || discS?.name || 'carta'}] (+${bVal})`);
-        visualLogs.push(`Ataque: Pedras no Estômago (+${bVal} REFORÇO)!`);
+        const discLabel = discS?.titlePt || discS?.name || 'carta';
+        atkEffectNotes.push(`[⚔️ Lâminas] ${enemyOwner.name} descartou [${discLabel}] (+${bVal})`);
+        visualLogs.push(`Ataque: Pedras no Estômago: [${discLabel}] (+${bVal} REFORÇO)!`);
       } else {
         atkMissReason = 'oponente sem cartas na mão';
       }
@@ -6213,7 +6366,16 @@ function finalizeCombatPhaseTwo(state) {
     }
     if (aCard.discardOpponent && state.enemyOwner.hand.length > 0) {
       brmMarkCardEffect(state, 'atk', `${state.enemyOwner.name} descarta 1 carta`);
-      v59AfterCombatChoices.push(done => v59ChooseDiscard(state.enemyOwner, state.tempTarget.player, aCard.name, done));
+      v59AfterCombatChoices.push(done => {
+        if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && state.tempTarget.player !== onlineMySeat) {
+          pendingOnlineEffect = { type: 'CHOOSE_DISCARD', controllerPlayer: state.tempTarget.player, source: aCard.titlePt || aCard.name };
+          interactionState = 'ONLINE_CHOOSE_DISCARD';
+          setBannerLog(`🃏 ${aCard.titlePt || aCard.name}: aguardando ${state.enemyOwner.name} escolher 1 carta para descartar (Online)...`, 'sys', true);
+          updateArenaUI();
+          return;
+        }
+        v59ChooseDiscard(state.enemyOwner, state.tempTarget.player, aCard.titlePt || aCard.name, done);
+      });
     }
     if (aCard.randomDiscardOpponent && state.enemyOwner.hand.length > 0) {
       const victim = state.enemyOwner;
@@ -8607,6 +8769,125 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
         brm3MoveFog(myFighter, onlineMySeat, finishLurking, 'Espreitando: mova 1 névoa até 3 espaços', { maxDistance: 3, allowOccupied: true });
       }
     });
+    return;
+  }
+  if (interactionState === 'ONLINE_CHOOSE_DISCARD' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    v59ChooseDiscard(myFighter, onlineMySeat, fx.source || 'Descarte', () => {
+      updateArenaUI();
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('choose-discard-resolved');
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_SLIP_AWAY' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    brm3MoveFog(myFighter, onlineMySeat, chosen => {
+      if (chosen && myFighter.hp > 0 && !isNodeOccupied(chosen.to)) {
+        myFighter.pos = chosen.to;
+        addBattleLog('🌫️ Homem Invisível entrou na névoa deslocada.', onlineMySeat === 1 ? 'p1' : 'p2');
+      }
+      updateArenaUI();
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('slip-away-resolved');
+      }
+    }, 'Fuga na Névoa: mova 1 ficha de névoa para um espaço vazio');
+    return;
+  }
+  if (interactionState === 'ONLINE_MOVE_FOG' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const fogOwner = fx.fogOwnerPlayer === 1 ? fighter1 : fighter2;
+    brm3MoveFog(fogOwner, onlineMySeat, chosen => {
+      if (fx.chainNext && fx.chainNext.controllerPlayer !== onlineMySeat) {
+        pendingOnlineEffect = Object.assign({ type: 'MOVE_FOG', excludeIndex: chosen?.index }, fx.chainNext);
+        interactionState = 'ONLINE_MOVE_FOG';
+        setBannerLog('🌫️ Preparação Secreta: aguardando adversário mover outra névoa (Online)...', 'sys', true);
+        updateArenaUI();
+        if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+          window.BRMatchedOnline.scheduleSync('move-fog-chain');
+        }
+        return;
+      }
+      updateArenaUI();
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('move-fog-resolved');
+      }
+    }, fx.title || 'Mova 1 ficha de névoa', {
+      maxDistance: fx.maxDistance,
+      excludeIndex: fx.excludeIndex,
+      allowOccupied: fx.allowOccupied !== false
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_CONFOUND_CHOICE' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    const fogOwner = fx.fogOwnerPlayer === 1 ? fighter1 : fighter2;
+    const opts = [
+      { label: 'Descartar 1 carta', discard: true, score: myFighter.hand.length >= 4 ? 10 : -5 },
+      { label: 'Não descartar (Invisível move todas as névoas)', discard: false, score: 0 }
+    ];
+    if (!myFighter.hand.length) opts.shift();
+    v59Choose(opts, onlineMySeat, 'Confundir: escolha do oponente', choice => {
+      if (choice?.discard && myFighter.hand.length) {
+        v59Choose(myFighter.hand.map((c, i) => ({
+          label: `${c.titlePt || c.name} (BOOST ${c.boost || 0})`,
+          index: i, handPickOwner: myFighter, score: -(c.val || 0) - (c.boost || 0)
+        })), onlineMySeat, 'Confundir: escolha 1 carta para descartar', pick => {
+          if (pick && myFighter.hand[pick.index]) {
+            const rem = myFighter.hand.splice(pick.index, 1)[0];
+            myFighter.discard.push(rem);
+            addBattleLog(`🌫️ Confundir: ${myFighter.name} descartou [${rem.titlePt || rem.name}].`, onlineMySeat === 1 ? 'p1' : 'p2');
+          }
+          updateArenaUI();
+          processNextPostCombatMove();
+          if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+            window.BRMatchedOnline.scheduleSync('confound-discarded');
+          }
+        }, true);
+      } else {
+        pendingOnlineEffect = { type: 'CONFOUND_MOVE_FOGS', controllerPlayer: fx.fogOwnerPlayer, fogOwnerPlayer: fx.fogOwnerPlayer };
+        interactionState = 'ONLINE_CONFOUND_MOVE_FOGS';
+        setBannerLog(`🌫️ Confundir: aguardando ${fogOwner.name} mover todas as névoas (Online)...`, 'sys', true);
+        updateArenaUI();
+        if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+          window.BRMatchedOnline.scheduleSync('confound-move-fogs');
+        }
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_CONFOUND_MOVE_FOGS' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const fogOwner = fx.fogOwnerPlayer === 1 ? fighter1 : fighter2;
+    const count = (fogOwner.fogNodes || []).length;
+    const step = (idx) => {
+      if (idx >= count) {
+        updateArenaUI();
+        processNextPostCombatMove();
+        if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+          window.BRMatchedOnline.scheduleSync('confound-fogs-done');
+        }
+        return;
+      }
+      brm3MoveFog(fogOwner, onlineMySeat, () => step(idx + 1), `Confundir: mova a névoa ${idx + 1}`, { onlyIndex: idx, allowOccupied: true });
+    };
+    step(0);
     return;
   }
   // Quando o defensor envia sua carta de defesa no Online, o atacante recebe

@@ -546,6 +546,21 @@ async function runTests() {
       await sleep(100);
       await cli1.flushSync();
       await syncState.pullTo(2);
+      // Agora Sinbad (J2) recebe o modal real de Confundir no próprio PC, escolhe Descartar 1 carta e escolhe a 1ª carta real da mão!
+      const confBtns = cli2.doc.getElementById('v59-choice-options')?.children || [];
+      const discardChoiceBtn = confBtns.find(b => /Descartar 1 carta/i.test(b.textContent || b.innerText || '')) || confBtns[0];
+      if (discardChoiceBtn && typeof discardChoiceBtn.onclick === 'function') {
+        discardChoiceBtn.onclick();
+        await sleep(30);
+        if (cli2.eval(`interactionState === 'HAND_CARD_PICK'`)) {
+          cli2.eval(`onHandPickCardClicked(0); confirmHandPickCard();`);
+        } else {
+          const cardBtns = cli2.doc.getElementById('v59-choice-options')?.children || [];
+          if (cardBtns[0] && typeof cardBtns[0].onclick === 'function') cardBtns[0].onclick();
+        }
+        await cli2.flushSync();
+        await syncState.pullTo(1);
+      }
 
       const handAfterJ2 = cli2.eval('fighter2.hand.length');
       const hasHidden = cli2.eval('fighter2.discard.some(c => c.hidden || c.name === "Carta Oculta")');
