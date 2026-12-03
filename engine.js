@@ -5147,6 +5147,7 @@ function revealBeforeDuringBoost(card, defCardUsed, onRevealed) {
   if (!overlay || !atk || !def || !defWrap) { onRevealed(); return; }
   const owner = activePlayer === 1 ? fighter1 : fighter2;
   const other = activePlayer === 1 ? fighter2 : fighter1;
+  brmOnlineCombatAnimating = true;
   interactionState = 'COMBAT_PRE_REVEAL';
   brmRenderRevealFighterName(document.getElementById('rev-atk-name'), tempAttacker);
   brmRenderRevealFighterName(document.getElementById('rev-def-name'), tempTarget);
@@ -5168,6 +5169,7 @@ function revealBeforeDuringBoost(card, defCardUsed, onRevealed) {
   trackTimeout(() => brmFlipCombatCardsTogether(atk, def, !!defCardUsed), 180);
   trackTimeout(() => {
     overlay.style.display = 'none';
+    brmOnlineCombatAnimating = false;
     if (!isGameOver) onRevealed();
   }, 2200);
 }
@@ -5642,11 +5644,14 @@ function onHumanDefenseSelected(handIdx) {
     const attackerOwner = (activePlayer === 1) ? fighter1 : fighter2;
     const sendOnlineDefense = () => {
       pendingDefenseCard = defCardUsed || null;
+      brmOnlinePendingResolveToken = `${Date.now()}-${++brmOnlineRevealSeq}`;
       interactionState = 'ONLINE_RESOLVE_COMBAT';
       setBannerLog(`⚔️ Defesa enviada! Revelando combate...`, 'sys', true);
-      updateArenaUI();
-      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && typeof window.BRMatchedOnline.pushStateNow === 'function') {
-        window.BRMatchedOnline.pushStateNow('defense-selected');
+      brmOnlineSuppressAutoSync = true;
+      try { updateArenaUI(); } finally { brmOnlineSuppressAutoSync = false; }
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        if (typeof window.BRMatchedOnline.pushStateNow === 'function') window.BRMatchedOnline.pushStateNow('defense-selected');
+        else window.BRMatchedOnline.scheduleSync('defense-selected');
       }
     };
     if (defCardUsed?.name === 'Elementary' && enemyOwner.id === 'sherlock' && !defCardUsed.brm3ElementaryResolved) {
@@ -5826,7 +5831,7 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
       if (enemyOwner.hand[resolved.index]) enemyOwner.hand.splice(resolved.index, 1);
       else if (enemyOwner.hand.length) enemyOwner.hand.pop();
       enemyOwner.discard.push(discarded);
-      brmOnlineQueueOpponentOp({ type: 'discardIndex', index: resolved.index, alreadyInDiscard: true });
+      brmOnlineQueueOpponentOp({ type: 'discardIndex', index: resolved.index, alreadyInDiscard: true, cardName: discarded.name });
     } else {
       discarded = brmDiscardRandomFromVictim(enemyOwner);
     }
@@ -5900,7 +5905,7 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
           if (enemyOwner.hand[resolved.index]) enemyOwner.hand.splice(resolved.index, 1);
           else if (enemyOwner.hand.length) enemyOwner.hand.pop();
           enemyOwner.discard.push(discS);
-          brmOnlineQueueOpponentOp({ type: 'discardIndex', index: resolved.index, alreadyInDiscard: true });
+          brmOnlineQueueOpponentOp({ type: 'discardIndex', index: resolved.index, alreadyInDiscard: true, cardName: discS.name });
         } else {
           discS = brmDiscardRandomFromVictim(enemyOwner);
         }
@@ -7371,7 +7376,8 @@ function checkGameWinner(forceShow = false) {
   const syncOnlineGameOver = () => {
     if (!forceShow && currentGameMode === 'online' && onlineMySeat > 0 && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
       brmOnlineCombatAnimating = false;
-      updateArenaUI();
+      brmOnlineSuppressAutoSync = true;
+      try { updateArenaUI(); } finally { brmOnlineSuppressAutoSync = false; }
       if (typeof window.BRMatchedOnline.pushStateNow === 'function') window.BRMatchedOnline.pushStateNow('game-over');
       else window.BRMatchedOnline.scheduleSync('game-over');
     }
@@ -7380,7 +7386,7 @@ function checkGameWinner(forceShow = false) {
   if (fighter1.hp <= 0 && fighter2.hp <= 0) { 
     if (!isGameOver && currentGameMode === 'solo') window.BRMatchedLearning?.finish(fighter2, fighter1, 'draw', brmAiLearningMetrics());
     window.BRMatchedFX?.simultaneousKO?.([fighter1.pos, fighter2.pos].filter(pos => Number.isInteger(pos) && pos >= 0));
-    isGameOver = true; window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
+    isGameOver = true; if (currentGameMode !== 'online') window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
     window.BRMatchedFinalFX?.heroFallen([fighter1.pos, fighter2.pos], 'draw');
     document.getElementById('combat-banner').innerHTML = `⚖️ DUPLO NOCAUTE!`; playSoundEffect('game_over.mp3', 200, 'sawtooth', 0.4); 
     syncOnlineGameOver();
@@ -7396,7 +7402,7 @@ function checkGameWinner(forceShow = false) {
       if (fighter2.sidekicks) fighter2.sidekicks.forEach(sk => killSidekick(sk, true));
       saveMatchResult(fighter1.name, fighter2.name);
     }
-    isGameOver = true; window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
+    isGameOver = true; if (currentGameMode !== 'online') window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
     window.BRMatchedFinalFX?.heroFallen([fighter2.pos], iWon ? 'victory' : 'defeat');
     const title = isSpectator ? `VITÓRIA DE ${fighter1.name.toUpperCase()}!` : (iWon ? 'VITÓRIA!' : 'DERROTA!');
     const desc = lastDefeatByExhaustion ? `${fighter2.name} caiu por exaustão do baralho.` : (iWon ? `${fighter1.name} venceu a batalha!` : `${fighter1.name} derrotou ${fighter2.name}.`);
@@ -7415,7 +7421,7 @@ function checkGameWinner(forceShow = false) {
       if (fighter1.sidekicks) fighter1.sidekicks.forEach(sk => killSidekick(sk, true));
       saveMatchResult(fighter2.name, fighter1.name);
     }
-    isGameOver = true; window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
+    isGameOver = true; if (currentGameMode !== 'online') window.BRMatchedSaves?.clearFinished(); isProcessingTurn = false; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearCombatTimers();
     window.BRMatchedFinalFX?.heroFallen([fighter1.pos], iWon ? 'victory' : 'defeat');
     const title = isSpectator ? `VITÓRIA DE ${fighter2.name.toUpperCase()}!` : (iWon ? 'VITÓRIA!' : 'DERROTA!');
     const desc = lastDefeatByExhaustion ? `${fighter1.name} caiu por exaustão do baralho.` : `${fighter2.name} venceu a batalha.`;
@@ -8233,7 +8239,7 @@ function updateArenaUI(forceInitNodes = false) {
   });
   window.BRMatchedFX?.syncDiscard(fighter1, fighter2, currentFighter);
   refreshLocalHandoff();
-  if (currentGameMode === 'online' && onlineMySeat > 0 && !brmOnlineCombatAnimating && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
+  if (currentGameMode === 'online' && onlineMySeat > 0 && !brmOnlineCombatAnimating && !brmOnlineSuppressAutoSync && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.() && !window.BRMatchedOnline.isApplyingRemote()) {
     window.BRMatchedOnline.scheduleSync();
   }
 }
@@ -8245,6 +8251,10 @@ let brmOnlineRevealSeq = 0;
 let brmOnlineLastCombatReveal = null;
 let brmOnlineLastSeenRevealId = 0;
 let brmOnlineCombatAnimating = false;
+let brmOnlineSuppressAutoSync = false;
+let brmOnlinePendingResolveToken = '';
+const brmOnlineConsumedResolveTokens = new Set();
+let brmOnlineActiveDefenderChoiceKey = '';
 let brmOnlineWasWaiting = false;
 let brmOnlineLastAlertSig = '';
 const brmOnlinePendingOpponentOps = [];
@@ -8504,6 +8514,7 @@ function onlineExportLocalState() {
       label: pendingOnlineAfterMover.label || ''
     } : null,
     pendingOnlineEffect: pendingOnlineEffect ? Object.assign({}, pendingOnlineEffect) : null,
+    pendingCombatResolveToken: brmOnlinePendingResolveToken || '',
     lastCombatReveal: brmOnlineLastCombatReveal ? Object.assign({}, brmOnlineLastCombatReveal) : null,
     damageStats: typeof brmDamageStats !== 'undefined'
       ? { p1: Math.max(0, Number(brmDamageStats.p1) || 0), p2: Math.max(0, Number(brmDamageStats.p2) || 0) }
@@ -8603,6 +8614,7 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     label: remote.pendingOnlineAfterMover.label || ''
   } : null;
   pendingOnlineEffect = remote.pendingOnlineEffect ? Object.assign({}, remote.pendingOnlineEffect) : null;
+  brmOnlinePendingResolveToken = String(remote.pendingCombatResolveToken || '');
   pendingBoardPick = null;
   pendingHandPick = null;
   closeHandPickConfirmModal();
@@ -8768,18 +8780,24 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   }
   if (interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
     const fx = pendingOnlineEffect;
-    pendingOnlineEffect = null;
+    const choiceKey = `${fx.type}:${pendingAttackCard?.name || ''}:${pendingDefenseCard?.name || ''}:${activePlayer}`;
+    if (brmOnlineActiveDefenderChoiceKey === choiceKey) return;
+    brmOnlineActiveDefenderChoiceKey = choiceKey;
     const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
     const sendBackToResolve = (evName) => {
+      brmOnlineActiveDefenderChoiceKey = '';
+      pendingOnlineEffect = null;
+      brmOnlinePendingResolveToken = `${Date.now()}-${++brmOnlineRevealSeq}`;
       interactionState = 'ONLINE_RESOLVE_COMBAT';
-      updateArenaUI();
+      brmOnlineSuppressAutoSync = true;
+      try { updateArenaUI(); } finally { brmOnlineSuppressAutoSync = false; }
       if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
         if (typeof window.BRMatchedOnline.pushStateNow === 'function') window.BRMatchedOnline.pushStateNow(evName);
         else window.BRMatchedOnline.scheduleSync(evName);
       }
     };
     const runDeferredDefenderChoice = () => {
-      if (isGameOver) return;
+      if (isGameOver || interactionState !== 'ONLINE_DEFENDER_COMBAT_CHOICE') { brmOnlineActiveDefenderChoiceKey = ''; return; }
     if (fx.type === 'DO_MY_BIDDING' && pendingDefenseCard && Array.isArray(fx.options) && fx.options.length) {
       v59Choose(fx.options.map(item => ({
         label: `Escolher ataque: ${item.card?.titlePt || item.card?.name} (valor ${item.card?.val || 0})`,
@@ -9075,6 +9093,16 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   // interactionState === 'ONLINE_RESOLVE_COMBAT' já com a carta de ataque real desmascarada
   // pelo servidor e dispara o cálculo oficial do combate para ambos!
   if (interactionState === 'ONLINE_RESOLVE_COMBAT' && activePlayer === onlineMySeat && pendingAttackCard && !pendingAttackCard.hidden && tempAttacker && tempTarget) {
+    const resolveTok = brmOnlinePendingResolveToken;
+    if (resolveTok && brmOnlineConsumedResolveTokens.has(resolveTok)) return;
+    if (resolveTok) {
+      brmOnlineConsumedResolveTokens.add(resolveTok);
+      if (brmOnlineConsumedResolveTokens.size > 40) {
+        const firstTok = brmOnlineConsumedResolveTokens.values().next().value;
+        brmOnlineConsumedResolveTokens.delete(firstTok);
+      }
+    }
+    brmOnlinePendingResolveToken = '';
     const atkCard = pendingAttackCard;
     const defCard = pendingDefenseCard || null;
     brmOnlineCombatAnimating = true;
@@ -9086,7 +9114,7 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
       brmOnlineCombatAnimating = false;
       if (isGameOver || !tempAttacker || !tempTarget) { updateArenaUI(); return; }
       checkAttackBoostPhase(atkCard, defCard);
-      if (!brmOnlineCombatAnimating && interactionState !== 'ONLINE_DEFENDER_COMBAT_CHOICE' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+      if (!brmOnlineCombatAnimating && !['ONLINE_DEFENDER_COMBAT_CHOICE', 'COMBAT_PRE_REVEAL', 'ATTACK_BOOST_SELECT'].includes(interactionState) && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
         window.BRMatchedOnline.scheduleSync('combat-resolved');
       }
     }, 30);
@@ -9122,6 +9150,10 @@ function onlineStartFromServer(room, mySeat) {
   brmOnlineLastCombatReveal = null;
   brmOnlineLastSeenRevealId = 0;
   brmOnlineCombatAnimating = false;
+  brmOnlineSuppressAutoSync = false;
+  brmOnlinePendingResolveToken = '';
+  brmOnlineConsumedResolveTokens.clear();
+  brmOnlineActiveDefenderChoiceKey = '';
   brmOnlineWasWaiting = false;
   brmOnlineLastAlertSig = '';
   brmOnlinePendingOpponentOps.length = 0;

@@ -16,7 +16,7 @@
   const isArenaOpen = () => !!$('arena-screen')?.classList.contains('active');
   function safeToSave() {
     if (!isArenaOpen() || isGameOver || isMapEditorActive || interactionState !== 'IDLE' ||
-        ![1,2].includes(activePlayer) || ![1,2].includes(actionsLeft) ||
+        ![1,2].includes(activePlayer) || !Number.isInteger(actionsLeft) || actionsLeft < 1 || actionsLeft > 6 ||
         !fighter1?.id || !fighter2?.id || !Array.isArray(fighter1?.hand) || !Array.isArray(fighter2?.hand)) return false;
     if (currentGameMode === 'online') return false;
     if (currentGameMode === 'solo' && activePlayer !== 1) return false;
@@ -49,7 +49,7 @@
         ? HEROES_DATA.map(h=>h?.id).filter(Boolean)
         : ['alice','arthur','medusa','sinbad','bigfoot','robinhood'];
       if (s?.version!==VERSION || !['solo','multi'].includes(s.mode) ||
-          ![1,2].includes(s.player) || ![1,2].includes(s.actions) ||
+          ![1,2].includes(s.player) || !Number.isInteger(s.actions) || s.actions < 1 || s.actions > 6 ||
           !s.f1?.id || !s.f2?.id || !Array.isArray(s.f1?.hand) ||
           !Array.isArray(s.f2?.hand) || !Array.isArray(s.f1?.deck) || !Array.isArray(s.f2?.deck) ||
           !Array.isArray(s.f1?.sidekicks) || !Array.isArray(s.f2?.sidekicks) ||
@@ -83,6 +83,7 @@
         mode:currentGameMode, player:activePlayer, actions:actionsLeft,
         f1:clone(fighter1), f2:clone(fighter2),
         heroIdx:[p1HeroIdx,p2HeroIdx], arena:activeArenaId,
+        closedDoors: (typeof brm4ClosedDoors !== 'undefined' && brm4ClosedDoors instanceof Set) ? [...brm4ClosedDoors] : [],
         banner:$('combat-banner')?.textContent || '',
         log:$('battle-log-content')?.textContent?.slice(-5000) || '',
         history: typeof brmHistorySnapshot === 'function' ? brmHistorySnapshot() : null
@@ -171,7 +172,12 @@
       showScreen('arena-screen');
       // showScreen reseta interactionState e controla timers, mas não deve
       // modificar os dados de combate restaurados.
-      applyArenaMap(activeArenaId);drawBoardSvg();
+      applyArenaMap(activeArenaId);
+      if (typeof brm4ClosedDoors !== 'undefined') {
+        brm4ClosedDoors = new Set(Array.isArray(state.closedDoors) ? state.closedDoors : []);
+        if (typeof rebuildGraph === 'function') rebuildGraph();
+      }
+      drawBoardSvg();
       if (typeof brmHistoryRestore === 'function') brmHistoryRestore(state.history);
       else {const log=$('battle-log-content');if(log)log.textContent=state.log||'';}
       if ($('combat-banner')) $('combat-banner').textContent= '💾 Partida retomada. '+(state.banner||'');
