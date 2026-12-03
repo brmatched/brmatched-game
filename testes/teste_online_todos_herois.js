@@ -271,12 +271,22 @@ async function runCombat(atkCli, defCli, syncState, atkSeat, defSeat, atkCardExp
     `);
   }
   await defCli.flush();
-  await sleep(220);
-  await atkCli.flush();
-  await syncState.pull(1);
-  await syncState.pull(2);
+  for (let round = 0; round < 6; round++) {
+    await sleep(220);
+    await atkCli.flush();
+    await defCli.flush();
+    await syncState.pull(1);
+    await syncState.pull(2);
+    const s1 = cli1_or_state(atkCli), s2 = cli1_or_state(defCli);
+    const anim1 = atkCli.eval('!!brmOnlineCombatAnimating');
+    const anim2 = defCli.eval('!!brmOnlineCombatAnimating');
+    if (!anim1 && !anim2 &&
+        !['ONLINE_RESOLVE_COMBAT', 'ONLINE_DEFENDER_COMBAT_CHOICE'].includes(s1) &&
+        !['ONLINE_RESOLVE_COMBAT', 'ONLINE_DEFENDER_COMBAT_CHOICE'].includes(s2)) break;
+  }
   if (extraAfterDef) await extraAfterDef();
 }
+function cli1_or_state(cli) { return cli.eval('interactionState'); }
 
 async function main() {
   const srv = spawn(process.execPath, [path.join(ROOT, 'multiplayer-server/server.js')], {

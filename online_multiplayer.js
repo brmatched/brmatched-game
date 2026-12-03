@@ -329,6 +329,10 @@
     if (room.phase === 'LOBBY' && state.inMatch) {
       // Voltou para o lobby (ex.: revanche aceita ou convidado saiu)
       state.inMatch = false;
+      state.lastAppliedRevision = -1;
+      state.lastSyncHash = '';
+      state.lastTimerWarnAt = 0;
+      state.lastTimerAutoEndAt = 0;
       const bar = $('online-arena-bar');
       if (bar) bar.hidden = true;
       if (typeof showScreen === 'function') showScreen('online-lobby-screen');
@@ -343,6 +347,9 @@
         enterOnlineArenaFromRoom(room);
         state.lastAppliedRevision = incomingRev;
       } else if (kind === 'start') {
+        state.lastSyncHash = '';
+        state.lastTimerWarnAt = 0;
+        state.lastTimerAutoEndAt = 0;
         applyRemoteState(room.gameState);
         state.lastAppliedRevision = incomingRev;
       } else if (incomingRev > state.lastAppliedRevision && room.gameState.lastActorSeat !== state.seat) {
@@ -354,6 +361,9 @@
 
   function enterOnlineArenaFromRoom(room) {
     state.applyingRemote = true;
+    state.lastSyncHash = '';
+    state.lastTimerWarnAt = 0;
+    state.lastTimerAutoEndAt = 0;
     try {
       if (typeof window.onlineStartFromServer === 'function') {
         window.onlineStartFromServer(room, state.seat);
@@ -381,13 +391,24 @@
 
   let syncChain = Promise.resolve();
   function scheduleSync(eventLabel = '', opponentOps = []) {
-    if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
+    if (!state.inMatch || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
+    if (state.applyingRemote) {
+      if (eventLabel || (Array.isArray(opponentOps) && opponentOps.length)) {
+        setTimeout(() => scheduleSync(eventLabel, opponentOps), 20);
+      }
+      return;
+    }
     if (typeof window.onlineExportLocalState !== 'function') return;
     clearTimeout(state.syncTimer);
     state.syncTimer = setTimeout(() => pushStateNow(eventLabel, opponentOps), 45);
   }
 
   function pushStateNow(eventLabel = '', opponentOps = []) {
+    if (state.applyingRemote && (eventLabel || (Array.isArray(opponentOps) && opponentOps.length))) {
+      return new Promise((resolve) => {
+        setTimeout(() => resolve(pushStateNow(eventLabel, opponentOps)), 10);
+      });
+    }
     clearTimeout(state.syncTimer);
     syncChain = syncChain.then(() => doPushStateNow(eventLabel, opponentOps)).catch(() => {});
     return syncChain;
@@ -408,8 +429,14 @@
       sk1: (exported.fighter1?.sidekicks || []).map(s => [s.hp, s.pos]),
       sk2: (exported.fighter2?.sidekicks || []).map(s => [s.hp, s.pos]),
       pa: exported.pendingAttackCard?.name || null,
-      pd: exported.pendingDefenseCard?.name || null,
-      pe: exported.pendingOnlineEffect?.type || null,
+      pd: exported.pendingDefenseCard ? [exported.pendingDefenseCard.name || null, exported.pendingDefenseCard.brm3ElementaryPrediction ?? null, exported.pendingDefenseCard.brm4WarKingSpent ?? null, exported.pendingDefenseCard.brm3DeduceChoice ?? null, !!exported.pendingDefenseCard.brm4EqualGrendelResolved] : null,
+      pe: exported.pendingOnlineEffect ? [exported.pendingOnlineEffect.type || null, exported.pendingOnlineEffect.controllerPlayer || 0] : null,
+      pm: exported.pendingOnlineAfterMover ? exported.pendingOnlineAfterMover.player : 0,
+      pt: exported.pendingTeleportController || 0,
+      lg: exported.pendingLookingGlassPlayer || 0,
+      wf: exported.pendingWingedFrenzyRevive ? exported.pendingWingedFrenzyRevive.player : 0,
+      jh: exported.pendingJackalopeHorns ? exported.pendingJackalopeHorns.player : 0,
+      rs: exported.restlessSpiritsPrimaryNode ?? null,
       bf: exported.pendingBigfootZoneSelection ? 1 : 0,
       rc: exported.lastCombatReveal?.id || 0,
       ds: exported.damageStats || null,
@@ -556,6 +583,7 @@
       connectStream();
       if ((res.room.phase === 'PLAYING' || res.room.phase === 'FINISHED') && res.room.gameState) {
         enterOnlineArenaFromRoom(res.room);
+        state.lastAppliedRevision = Number(res.room.revision || 0);
       } else {
         renderLobbyUI();
       }
@@ -626,7 +654,7 @@
   }
 
   function cycleHero(dir) {
-    if (!state.roomCode || !state.token || !hasBothPlayers()) return;
+    if (!state.roomCode || !state.token || state.isSpectator || state.seat <= 0 || !hasBothPlayers()) return;
     const pool = getHeroPoolWithRandom();
     if (!pool.length) return;
     const me = state.room?.players?.[state.seat - 1];
@@ -1125,7 +1153,7 @@
 
   window.addEventListener('keydown', (e) => {
     const screen = $('online-lobby-screen');
-    if (!screen || !screen.classList.contains('active') || !hasBothPlayers() || state.inMatch) return;
+    if (!screen || !screen.classList.contains('active') || !hasBothPlayers() || state.inMatch || state.isSpectator || state.seat <= 0) return;
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
