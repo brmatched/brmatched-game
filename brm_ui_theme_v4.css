@@ -558,7 +558,13 @@
 }
 
 /* ---------- 10. HISTÓRICO DA PARTIDA (#battle-log-container) NO PADRÃO VISUAL ---------- */
-#battle-log-container.battle-log-panel {
+#arena-screen #battle-log-container.battle-log-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  top: auto !important;
+  bottom: calc(var(--gfx-combat-hud-height, 195px) + 122px) !important;
+  height: min(320px, calc(100% - var(--gfx-combat-hud-height, 195px) - 210px)) !important;
+  max-height: 44% !important;
   background:
     repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.016) 0 2px, transparent 2px 7px),
     linear-gradient(180deg, rgba(13, 29, 52, 0.95) 0%, rgba(4, 9, 18, 0.97) 100%) !important;
@@ -566,6 +572,15 @@
   border-right: none !important;
   border-radius: 14px 0 0 14px !important;
   box-shadow: -10px 0 32px rgba(0, 0, 0, 0.78), 0 0 18px rgba(250, 204, 21, 0.16) !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  z-index: 260 !important;
+}
+#arena-screen #battle-log-container.battle-log-panel.collapsed,
+#arena-screen #battle-log-container.battle-log-panel.log-hidden {
+  display: flex !important;
+  transform: translateX(100%) !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
 }
 #battle-log-container .log-header {
   background: linear-gradient(180deg, rgba(202, 138, 4, 0.34) 0%, rgba(13, 29, 52, 0.85) 100%) !important;
@@ -578,10 +593,27 @@
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
 }
 #battle-log-container .log-toggle-tab {
-  background: linear-gradient(180deg, #ca8a04 0%, #713f12 100%) !important;
+  pointer-events: auto !important;
+  left: -34px !important;
+  top: 18px !important;
+  width: 34px !important;
+  height: 66px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  background: linear-gradient(180deg, #eab308 0%, #92400e 100%) !important;
   border: 2px solid #fde047 !important;
   border-right: none !important;
+  border-radius: 12px 0 0 12px !important;
   color: #ffffff !important;
+  box-shadow: -5px 4px 16px rgba(0, 0, 0, 0.72), 0 0 12px rgba(250, 204, 21, 0.28) !important;
+  transition: filter 0.16s ease, transform 0.16s ease !important;
+}
+#battle-log-container .log-toggle-tab:hover {
+  filter: brightness(1.14) !important;
+  transform: translateX(-2px) !important;
 }
 #battle-log-container .brm-history-tools input,
 #battle-log-container .brm-history-tools select {

@@ -1755,7 +1755,11 @@ function setBattleLogVisible(visible) {
   if (icon) icon.innerText = visible ? '▶' : '◀';
   if (button) button.innerText = visible ? '📜 Ocultar Log' : '📜 Mostrar Log';
   const toggle = document.getElementById('battle-log-toggle');
-  if (toggle) { toggle.setAttribute('aria-expanded', String(visible)); toggle.setAttribute('aria-label', visible ? 'Ocultar histórico de combate' : 'Mostrar histórico de combate'); }
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', String(visible));
+    toggle.setAttribute('aria-label', visible ? 'Ocultar histórico de combate' : 'Mostrar histórico de combate');
+    toggle.title = visible ? 'Ocultar Histórico da Batalha (▶)' : 'Mostrar Histórico da Batalha (◀)';
+  }
   if (checkbox) checkbox.checked = visible;
   try { localStorage.setItem('brmatched_battle_log_visible', String(visible)); } catch (_) {}
 }
