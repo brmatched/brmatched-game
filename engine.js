@@ -146,7 +146,7 @@ function explainAttackRange(attackerPiece, targetPiece) {
     distancia: calcDistance(attacker.pos,target.pos)
   });
   const translated = {
-    brown:'marrom', blue:'azul', dark_blue:'azul escuro', green:'verde', purple:'roxa', pink:'rosa',
+    brown:'marrom', blue:'azul', dark_blue:'azul escuro', green:'verde', purple:'roxa', pink:'rosa', magenta:'magenta',
     gold:'amarela', white:'branca', red:'vermelha',
     light_gray:'cinza claro', dark_gray:'cinza escuro',
     dark_green:'verde escuro', light_green:'verde claro',
