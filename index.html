@@ -554,10 +554,15 @@
         <span id="log-toggle-icon" aria-hidden="true" style="font-size:13px;font-weight:900;line-height:1;">▶</span>
       </button>
       <div class="log-header">HISTÓRICO DA BATALHA <span id="brm-history-count">0/0</span></div>
+      <div id="brm-history-damage-summary" class="brm-history-damage-summary" aria-label="Resumo de dano causado na partida">
+        <span class="brm-dmg-label">💥 Dano:</span>
+        <span class="brm-dmg-pill p1" id="brm-dmg-p1">J1: 0</span>
+        <span class="brm-dmg-pill p2" id="brm-dmg-p2">J2: 0</span>
+      </div>
       <div class="brm-history-tools">
         <input id="brm-history-search" type="search" placeholder="Buscar evento..." aria-label="Buscar no histórico" oninput="brmRenderHistory()">
         <select id="brm-history-filter" aria-label="Filtrar eventos" onchange="brmRenderHistory()">
-          <option value="all">Todos</option><option value="combat">Combates</option><option value="move">Movimentos</option><option value="card">Cartas</option><option value="system">Sistema</option>
+          <option value="all">Todos</option><option value="damage">💥 Danos</option><option value="combat">Combates</option><option value="move">Movimentos</option><option value="card">Cartas</option><option value="system">Sistema</option>
         </select>
         <button type="button" id="brm-history-export" onclick="brmExportHistory()" title="Exportar histórico filtrado em TXT">TXT ↓</button>
       </div>
@@ -891,7 +896,7 @@
     <div class="table-container">
       <h1 style="color:#f8fafc; text-align:center; font-size:40px; margin-bottom:20px; text-shadow:2px 2px 0 #000;">📜 HISTÓRICO DE PARTIDAS</h1>
       <table class="data-table">
-        <thead><tr><th>Data / Hora</th><th>Vencedor 🏆</th><th>Derrotado 💀</th><th>Modo</th></tr></thead>
+        <thead><tr><th>Data / Hora</th><th>Vencedor 🏆</th><th>Derrotado 💀</th><th>Dano Causado 💥</th><th>Modo</th></tr></thead>
         <tbody id="history-tbody"></tbody>
       </table>
     </div>

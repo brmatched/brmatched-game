@@ -805,12 +805,13 @@ function v59Choose(options, controllerPlayer, title, onChosen, privateHand = fal
   if (privateHand && ensureLocalPrivateEffectViewer(controllerPlayer, open)) return;
   open();
 }
-function v59ApplyDamage(target, damage, label) {
+function v59ApplyDamage(target, damage, label, dealerPlayer = 0) {
   if (!target || target.hp <= 0) return;
   // V96.15: manter a última casa válida para efeitos que eliminam ajudantes.
   // killSidekick() retira a peça do tabuleiro (pos=-1) e não deve apagar
   // a origem da animação nem transformar um alvo nulo em outro combatente.
   const impactNode = target.pos;
+  const hpBefore = target.hp;
   const actualDamage = Math.max(0, Math.min(target.hp, Number(damage) || 0));
   if (actualDamage <= 0) return;
   target.hp = Math.max(0, target.hp - actualDamage);
@@ -820,7 +821,17 @@ function v59ApplyDamage(target, damage, label) {
     triggerCellAnimation(impactNode, 'damage-anim');
     if (/defesa|contra|counter/i.test(String(label))) window.BRMatchedAdvancedFX?.counterAttack(impactNode);
   }
-  addBattleLog(`✨ EFEITO DE [${label}]: causou ${actualDamage} dano em ${target.name} (${target.hp + actualDamage} → ${target.hp} PV).`, 'sys');
+  const targetPlayer = typeof brmGetUnitPlayerNum === 'function' ? brmGetUnitPlayerNum(target) : 0;
+  const isSelfDamageLabel = /Manobra de Sr\. Hyde/i.test(String(label || ''));
+  let sourcePlayer = (dealerPlayer === 1 || dealerPlayer === 2) ? dealerPlayer : 0;
+  if (!sourcePlayer && targetPlayer) {
+    sourcePlayer = isSelfDamageLabel ? targetPlayer : (targetPlayer === 1 ? 2 : 1);
+  }
+  const pTag = sourcePlayer === 1 ? 'p1' : (sourcePlayer === 2 ? 'p2' : 'sys');
+  if (sourcePlayer && targetPlayer && sourcePlayer !== targetPlayer && typeof brmRecordDamageDealt === 'function') {
+    brmRecordDamageDealt(sourcePlayer, actualDamage);
+  }
+  addBattleLog(`💥 DANO CAUSADO [${label}]: ${actualDamage} de dano em ${target.name} (${hpBefore} → ${target.hp} PV).`, pTag);
   if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(target, actualDamage);
   checkGameWinner(); updateArenaUI();
 }
@@ -1107,12 +1118,17 @@ function getValidMoves(fighterObj, maxDist, movingPlayerNum, ignoreEnemies = fal
 function applyExhaustion(fighter) {
   const affected = [fighter, ...(fighter.sidekicks || [])]
     .filter(unit => unit && unit.hp > 0 && unit.pos >= 0);
-  const snapshots = affected.map(unit => ({ unit, position: unit.pos }));
+  const snapshots = affected.map(unit => ({ unit, position: unit.pos, hpBefore: unit.hp }));
+  const victimTag = fighter === fighter1 ? 'p1' : (fighter === fighter2 ? 'p2' : 'sys');
   // Aplicar o dano a todos antes de remover ajudantes ou testar vitória.
   for (const {unit} of snapshots) unit.hp = Math.max(0, unit.hp - 2);
-  for (const {unit, position} of snapshots) {
+  for (const {unit, position, hpBefore} of snapshots) {
+    const dealt = Math.max(0, hpBefore - unit.hp);
     spawnFloatingText(position, '-2', '#ef4444');
     triggerCellAnimation(position, 'damage-anim');
+    if (dealt > 0 && typeof addBattleLog === 'function') {
+      addBattleLog(`💥 DANO DE EXAUSTÃO: ${unit.name} sofreu ${dealt} de dano por baralho vazio (${hpBefore} → ${unit.hp} PV).`, victimTag);
+    }
     if (!unit.isHero && unit.hp === 0) killSidekick(unit);
     if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(unit, 2);
   }
@@ -1536,14 +1552,51 @@ function openDiscardModal(playerNum, silentOpen = false) {
 function closeDiscardModal() { playSoundEffect('click.mp3', 300, 'sine', 0.08); document.getElementById('discard-modal').classList.remove('active'); }
 // V97.6: histórico estruturado e limitado; registra apenas eventos já públicos.
 const brmBattleHistory = [];
+const brmDamageStats = { p1: 0, p2: 0 };
 let brmBattleRound = 1;
+function brmGetUnitPlayerNum(unit) {
+  if (!unit) return 0;
+  if (typeof fighter1 !== 'undefined' && fighter1) {
+    if (unit === fighter1 || (Array.isArray(fighter1.sidekicks) && fighter1.sidekicks.includes(unit))) return 1;
+  }
+  if (typeof fighter2 !== 'undefined' && fighter2) {
+    if (unit === fighter2 || (Array.isArray(fighter2.sidekicks) && fighter2.sidekicks.includes(unit))) return 2;
+  }
+  if (unit.owner && typeof fighter1 !== 'undefined' && unit.owner === fighter1) return 1;
+  if (unit.owner && typeof fighter2 !== 'undefined' && unit.owner === fighter2) return 2;
+  return 0;
+}
+function brmRenderDamageSummary() {
+  const el1 = document.getElementById('brm-dmg-p1');
+  const el2 = document.getElementById('brm-dmg-p2');
+  const n1 = (typeof fighter1 !== 'undefined' && fighter1?.name) ? fighter1.name : 'J1';
+  const n2 = (typeof fighter2 !== 'undefined' && fighter2?.name) ? fighter2.name : 'J2';
+  if (el1) {
+    el1.textContent = `${n1}: ${brmDamageStats.p1}`;
+    el1.title = `Dano total causado por ${n1} (Jogador 1): ${brmDamageStats.p1} PV`;
+  }
+  if (el2) {
+    el2.textContent = `${n2}: ${brmDamageStats.p2}`;
+    el2.title = `Dano total causado por ${n2} (Jogador 2): ${brmDamageStats.p2} PV`;
+  }
+}
+function brmRecordDamageDealt(dealerPlayer, amount) {
+  const val = Math.max(0, Number(amount) || 0);
+  if (val <= 0) return;
+  if (dealerPlayer === 1) brmDamageStats.p1 += val;
+  else if (dealerPlayer === 2) brmDamageStats.p2 += val;
+  brmRenderDamageSummary();
+}
+function brmIsDamageLogText(text) {
+  return /^💥 DANO|causou \+?\d+ (?:de )?dano|sofreu \d+ (?:de )?dano/i.test(String(text || ''));
+}
 function brmHistoryText(message) {
   const div = document.createElement('div');
   div.innerHTML = String(message);
   return (div.textContent || '').replace(/\s+/g, ' ').trim();
 }
 function brmHistoryCategory(text) {
-  if (/📋 COMBATE|⚔️ CARTA DE ATAQUE|🛡️ CARTA DE DEFESA|💥 DANO|✨ EFEITO|✅ EFEITO ATIVADO|⛔ EFEITO CANCELADO|⚪ EFEITO NÃO ATIVADO|➖ SEM EFEITO|ataque|defes|dano|combate|fint|reforç|golpe/i.test(text)) return 'combat';
+  if (/📋 COMBATE|⚔️ CARTA DE ATAQUE|🛡️ CARTA DE DEFESA|🛡️ COMBATE DEFENDIDO|💥 DANO|✨ EFEITO|✅ EFEITO ATIVADO|⛔ EFEITO CANCELADO|⚪ EFEITO NÃO ATIVADO|➖ SEM EFEITO|ataque|defes|dano|combate|fint|reforç|golpe/i.test(text)) return 'combat';
   if (/moveu|manobra|posicion|casa|espaço|teleport/i.test(text)) return 'move';
   if (/carta|descart|comprou|baralho|tática|profecia/i.test(text)) return 'card';
   return 'system';
@@ -1551,9 +1604,14 @@ function brmHistoryCategory(text) {
 function brmHistoryFilter() {
   const search = (document.getElementById('brm-history-search')?.value || '').toLocaleLowerCase('pt-BR').trim();
   const category = document.getElementById('brm-history-filter')?.value || 'all';
-  return brmBattleHistory.filter(x => (category === 'all' || x.category === category) && (!search || x.text.toLocaleLowerCase('pt-BR').includes(search)));
+  return brmBattleHistory.filter(x => {
+    const matchesCat = category === 'all'
+      || (category === 'damage' ? brmIsDamageLogText(x.text) : x.category === category);
+    return matchesCat && (!search || x.text.toLocaleLowerCase('pt-BR').includes(search));
+  });
 }
 function brmRenderHistory() {
+  brmRenderDamageSummary();
   const content = document.getElementById('battle-log-content'); if (!content) return;
   const filtered = brmHistoryFilter();
   content.replaceChildren();
@@ -1562,6 +1620,7 @@ function brmRenderHistory() {
     const entry = document.createElement('div'); entry.className = `log-entry ${item.player}`;
     entry.dataset.category = item.category;
     if (/^📋 COMBATE/.test(item.text)) entry.classList.add('brm-history-combat-header');
+    if (brmIsDamageLogText(item.text)) entry.classList.add('brm-history-damage');
     if (/^💥 DANO|^✨ EFEITO/.test(item.text)) entry.classList.add('brm-history-effect');
     if (/^✅ EFEITO ATIVADO/.test(item.text)) entry.classList.add('brm-history-fx-on');
     if (/^⛔ EFEITO CANCELADO/.test(item.text)) entry.classList.add('brm-history-fx-cancel');
@@ -1576,11 +1635,15 @@ function brmRenderHistory() {
   if (count) count.textContent = `${filtered.length}/${brmBattleHistory.length}`;
 }
 function brmHistorySnapshot() {
-  return {round: brmBattleRound, events: brmBattleHistory.slice(-600).map(e => ({
-    time: String(e.time || '').slice(0, 20), round: Math.max(1, Number(e.round) || 1),
-    player: ['p1','p2'].includes(e.player) ? e.player : 'sys',
-    text: String(e.text || '').slice(0, 600)
-  }))};
+  return {
+    round: brmBattleRound,
+    damageStats: { p1: brmDamageStats.p1, p2: brmDamageStats.p2 },
+    events: brmBattleHistory.slice(-600).map(e => ({
+      time: String(e.time || '').slice(0, 20), round: Math.max(1, Number(e.round) || 1),
+      player: ['p1','p2'].includes(e.player) ? e.player : 'sys',
+      text: String(e.text || '').slice(0, 600)
+    }))
+  };
 }
 function brmHistoryRestore(saved) {
   brmBattleHistory.length = 0;
@@ -1594,12 +1657,29 @@ function brmHistoryRestore(saved) {
         text, category: brmHistoryCategory(text) });
     }
   }
+  if (saved && saved.damageStats && typeof saved.damageStats === 'object') {
+    brmDamageStats.p1 = Math.max(0, Number(saved.damageStats.p1) || 0);
+    brmDamageStats.p2 = Math.max(0, Number(saved.damageStats.p2) || 0);
+  }
   brmBattleRound = Math.max(1, Number(saved?.round) || 1);
   brmRenderHistory();
 }
-function brmResetHistory() { brmBattleHistory.length = 0; brmBattleRound = 1; brmRenderHistory(); }
+function brmResetHistory() {
+  brmBattleHistory.length = 0;
+  brmBattleRound = 1;
+  brmDamageStats.p1 = 0;
+  brmDamageStats.p2 = 0;
+  brmRenderHistory();
+}
 function brmExportHistory() {
-  const lines = ['BRMATCHED — HISTÓRICO DETALHADO DA BATALHA', `Exportado em: ${new Date().toLocaleString('pt-BR')}`, ''];
+  const n1 = (typeof fighter1 !== 'undefined' && fighter1?.name) ? fighter1.name : 'Jogador 1';
+  const n2 = (typeof fighter2 !== 'undefined' && fighter2?.name) ? fighter2.name : 'Jogador 2';
+  const lines = [
+    'BRMATCHED — HISTÓRICO DETALHADO DA BATALHA',
+    `Exportado em: ${new Date().toLocaleString('pt-BR')}`,
+    `Dano total causado: ${n1} (J1): ${brmDamageStats.p1} PV | ${n2} (J2): ${brmDamageStats.p2} PV`,
+    ''
+  ];
   brmHistoryFilter().forEach(item => lines.push(`[${item.time}] Turno ${item.round} · ${item.player.toUpperCase()} · ${item.text}`));
   const blob = new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'});
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
@@ -1730,9 +1810,18 @@ function brmLogSchemeEffect(card, playerNum, activated, detail = '') {
   }
 }
 function brmCombatDamageLog(state, actual, hpBefore) {
-  const dp = state.tempTarget.player;
-  const detail = state.defCardUsed ? ` contra a defesa [${state.defCardUsed.name}]` : ' sem carta de defesa';
-  addBattleLog(`💥 DANO DO COMBATE: [${state.card.name}]${detail} causou ${actual} PV em ${state.tempTarget.obj.name} (${hpBefore} → ${state.tempTarget.obj.hp} PV). Ataque ${state.atkPower} × Defesa ${state.defPower}.`, state.tempAttacker.player === 1 ? 'p1' : 'p2');
+  const atkTag = state.tempAttacker.player === 1 ? 'p1' : 'p2';
+  const atkCardLabel = typeof brmCardDisplayName === 'function' ? brmCardDisplayName(state.card) : state.card.name;
+  const defCardLabel = state.defCardUsed
+    ? (typeof brmCardDisplayName === 'function' ? brmCardDisplayName(state.defCardUsed) : state.defCardUsed.name)
+    : '';
+  const detail = state.defCardUsed ? ` contra [${defCardLabel}]` : ' sem carta de defesa';
+  if (actual > 0) {
+    if (typeof brmRecordDamageDealt === 'function') brmRecordDamageDealt(state.tempAttacker.player, actual);
+    addBattleLog(`💥 DANO CAUSADO (Combate): [${atkCardLabel}]${detail} causou ${actual} de dano em ${state.tempTarget.obj.name} (${hpBefore} → ${state.tempTarget.obj.hp} PV). Ataque ${state.atkPower} × Defesa ${state.defPower}.`, atkTag);
+  } else {
+    addBattleLog(`🛡️ COMBATE DEFENDIDO: [${atkCardLabel}]${detail} causou 0 de dano em ${state.tempTarget.obj.name} (${state.tempTarget.obj.hp} PV). Ataque ${state.atkPower} × Defesa ${state.defPower}.`, state.tempTarget.player === 1 ? 'p1' : 'p2');
+  }
 }
 function addBattleLog(message, playerType = 'sys') {
   const content = document.getElementById('battle-log-content'); if (!content) return;
@@ -2615,9 +2704,16 @@ let restlessSpiritsPrimaryNode = null;
 function executeRestlessSpiritsOnNode(owner, cellId, adjacentId) {
   let allEnemies = getAllMyFighters(activePlayer === 1 ? 2 : 1);
   let killedAny = false;
+  const atkTag = activePlayer === 1 ? 'p1' : 'p2';
   allEnemies.forEach(enemy => {
     if (enemy.obj.pos === cellId || enemy.obj.pos === adjacentId) {
+      const hpBefore = enemy.obj.hp;
       enemy.obj.hp = Math.max(0, enemy.obj.hp - 2);
+      const dealt = Math.max(0, hpBefore - enemy.obj.hp);
+      if (dealt > 0) {
+        if (typeof brmRecordDamageDealt === 'function') brmRecordDamageDealt(activePlayer, dealt);
+        addBattleLog(`💥 DANO CAUSADO [Espíritos Inquietos]: ${dealt} de dano em ${enemy.obj.name} (${hpBefore} → ${enemy.obj.hp} PV).`, atkTag);
+      }
       if (enemy.obj.hp === 0 && !enemy.isHero) killSidekick(enemy.obj);
       if (enemy.obj.hp === 0) killedAny = true;
       spawnFloatingText(enemy.obj.pos, '-2', '#ef4444'); triggerCellAnimation(enemy.obj.pos, 'damage-anim');
@@ -3997,7 +4093,7 @@ function brm4ResolveScheme(owner, card, player) {
       if (adjUnits.length) globalThis.BRMatchedFX?.areaBurst?.(wiglaf.pos, 'crimson');
       adjUnits.forEach(f => {
         const before = f.obj.hp;
-        v59ApplyDamage(f.obj, 1, 'Vestígio de Valor');
+        v59ApplyDamage(f.obj, 1, 'Vestígio de Valor', owner === fighter1 ? 1 : 2);
         if (f.obj === owner && f.obj.hp < before) beowulfDamaged = true;
       });
       if (beowulfDamaged && !isGameOver) {
@@ -5919,7 +6015,7 @@ function finalizeCombatPhaseTwo(state) {
     brm3AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
     if (typeof brm4AfterCombatCard === 'function') brm4AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
     if (aCard.isAidChosen && state.attackerWonCombat) { for (let i = 0; i < 2; i++) { if (!drawCard(state.owner)) break; } brmMarkCardEffect(state, 'atk', 'venceu e comprou 2 cartas'); combatLog += ` 🃏 Aid the Chosen One comprou 2 cartas!`; }
-    if (aCard.bonusDmg && state.attackerWonCombat && state.tempTarget.obj.hp > 0) { const beforeEffectHp = state.tempTarget.obj.hp; window.BRMatchedFX?.heroAbility('medusa', state.tempTarget.obj.pos, 'gaze'); state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - aCard.bonusDmg); brmMarkCardEffect(state, 'atk', `venceu e causou +${beforeEffectHp - state.tempTarget.obj.hp} de dano`); addBattleLog(`✨ EFEITO DE [${aCard.name}]: causou ${beforeEffectHp - state.tempTarget.obj.hp} dano adicional em ${state.tempTarget.obj.name} (${beforeEffectHp} → ${state.tempTarget.obj.hp} PV).`, state.tempAttacker.player === 1 ? 'p1' : 'p2'); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog += ` 🐍 Olhar de Pedra causou +${aCard.bonusDmg} de dano!`; spawnFloatingText(state.tempTarget.obj.pos, `-${aCard.bonusDmg}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, beforeEffectHp - state.tempTarget.obj.hp); }
+    if (aCard.bonusDmg && state.attackerWonCombat && state.tempTarget.obj.hp > 0) { const beforeEffectHp = state.tempTarget.obj.hp; window.BRMatchedFX?.heroAbility('medusa', state.tempTarget.obj.pos, 'gaze'); state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - aCard.bonusDmg); const bonusDealt = Math.max(0, beforeEffectHp - state.tempTarget.obj.hp); brmMarkCardEffect(state, 'atk', `venceu e causou +${bonusDealt} de dano`); if (bonusDealt > 0 && typeof brmRecordDamageDealt === 'function') brmRecordDamageDealt(state.tempAttacker.player, bonusDealt); const cardLbl = typeof brmCardDisplayName === 'function' ? brmCardDisplayName(aCard) : aCard.name; addBattleLog(`💥 DANO CAUSADO [Efeito · ${cardLbl}]: +${bonusDealt} de dano adicional em ${state.tempTarget.obj.name} (${beforeEffectHp} → ${state.tempTarget.obj.hp} PV).`, state.tempAttacker.player === 1 ? 'p1' : 'p2'); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog += ` 🐍 Olhar de Pedra causou +${aCard.bonusDmg} de dano!`; spawnFloatingText(state.tempTarget.obj.pos, `-${aCard.bonusDmg}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, bonusDealt); }
     if (aCard.adjDmgAfter && state.tempAttacker.obj.hp > 0 && state.tempAttacker.obj.pos >= 0) {
       const enemies = [...getAllMyFighters(1), ...getAllMyFighters(2)].filter(e => e.obj.hp > 0 && e.obj.pos >= 0 && calcDistance(state.tempAttacker.obj.pos, e.obj.pos) === 1);
       const options = enemies.map(e => ({label: `${e.obj.name} (${e.obj.hp} PV)`, target: e.obj, score: e.obj.hp <= aCard.adjDmgAfter ? 100 : 10}));
@@ -5981,7 +6077,7 @@ function finalizeCombatPhaseTwo(state) {
       v59AfterCombatChoices.push(done => {
         const adjacent=[...getAllMyFighters(1),...getAllMyFighters(2)]
           .filter(f=>f.obj!==state.tempAttacker.obj&&f.obj.hp>0&&f.obj.pos>=0&&calcDistance(f.obj.pos,state.tempAttacker.obj.pos)===1);
-        adjacent.forEach(f=>v59ApplyDamage(f.obj,1,'Selvageria'));
+        adjacent.forEach(f=>v59ApplyDamage(f.obj,1,'Selvageria',state.tempAttacker.player));
         addBattleLog(`🌲 Selvageria: ${adjacent.length} lutador(es) adjacente(s) receberam 1 de dano.`,'sys');
         done();
       });
@@ -6200,7 +6296,7 @@ function switchTurn() {
       if (targets.length) {
         const opts=[...targets.map(t=>({label:'Causar 1 de dano a '+t.name,target:t,score:t.isHero?40:15})),{label:'Não usar',target:null,score:-1}];
         v59Choose(opts,activePlayer,'Drácula: drenar sangue e comprar',choice=>{
-          if(choice?.target){const tPos=choice.target.pos;globalThis.BRMatchedFX?.bloodDrain?.(tPos,nextFighter.pos);globalThis.BRMatchedFX?.heroAbility?.('dracula',nextFighter.pos,'drain');v59ApplyDamage(choice.target,1,'Habilidade de Drácula'); if(!isGameOver)drawCard(nextFighter);}
+          if(choice?.target){const tPos=choice.target.pos;globalThis.BRMatchedFX?.bloodDrain?.(tPos,nextFighter.pos);globalThis.BRMatchedFX?.heroAbility?.('dracula',nextFighter.pos,'drain');v59ApplyDamage(choice.target,1,'Habilidade de Drácula',activePlayer); if(!isGameOver)drawCard(nextFighter);}
           v59ContinueTurnStart();
         });return;
       }
@@ -6211,7 +6307,7 @@ function switchTurn() {
       if (targetsInZone.length > 0) {
         const options = [...targetsInZone.map(t => ({label: `${t.name} (${t.hp} PV)`, target: t, score: t.hp === 1 ? 100 : (t.isHero ? 30 : 10)})), {label: 'Não usar a habilidade de Medusa neste turno', target:null, score:-1}];
         v59Choose(options, activePlayer, 'Medusa: escolha quem recebe 1 de dano', choice => {
-          if (choice?.target) { window.BRMatchedFX?.heroAbility('medusa', choice.target.pos, 'gaze'); v59ApplyDamage(choice.target, 1, 'Habilidade da Medusa'); }
+          if (choice?.target) { window.BRMatchedFX?.heroAbility('medusa', choice.target.pos, 'gaze'); v59ApplyDamage(choice.target, 1, 'Habilidade da Medusa', activePlayer); }
           v59ContinueTurnStart();
         });
         return;
@@ -6923,9 +7019,44 @@ function exitToMenu() {
   showScreen('main-menu');
 }
 
-function saveMatchResult(winner, loser) { let hist = JSON.parse(localStorage.getItem('brmatched_history') || '[]'); hist.unshift({ date: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}), winner, loser, mode: currentGameMode === 'solo' ? 'Solo (IA)' : 'Multiplayer 1v1' }); if (hist.length > 20) hist.pop(); localStorage.setItem('brmatched_history', JSON.stringify(hist)); let hall = JSON.parse(localStorage.getItem('brmatched_hall') || '{}'); hall[winner] = (hall[winner] || 0) + 1; localStorage.setItem('brmatched_hall', JSON.stringify(hall)); }
+function saveMatchResult(winner, loser) {
+  let hist = JSON.parse(localStorage.getItem('brmatched_history') || '[]');
+  const p1Dmg = typeof brmDamageStats !== 'undefined' ? (Number(brmDamageStats.p1) || 0) : 0;
+  const p2Dmg = typeof brmDamageStats !== 'undefined' ? (Number(brmDamageStats.p2) || 0) : 0;
+  const n1 = (typeof fighter1 !== 'undefined' && fighter1?.name) ? fighter1.name : 'J1';
+  const n2 = (typeof fighter2 !== 'undefined' && fighter2?.name) ? fighter2.name : 'J2';
+  const modeLabel = currentGameMode === 'solo' ? 'Solo (IA)' : (currentGameMode === 'online' ? 'Online 1v1' : 'Local 1v1');
+  hist.unshift({
+    date: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
+    winner,
+    loser,
+    p1Damage: p1Dmg,
+    p2Damage: p2Dmg,
+    damageSummary: `${n1} ${p1Dmg} × ${p2Dmg} ${n2}`,
+    mode: modeLabel
+  });
+  if (hist.length > 20) hist.pop();
+  localStorage.setItem('brmatched_history', JSON.stringify(hist));
+  let hall = JSON.parse(localStorage.getItem('brmatched_hall') || '{}');
+  hall[winner] = (hall[winner] || 0) + 1;
+  localStorage.setItem('brmatched_hall', JSON.stringify(hall));
+}
 function renderHallOfFame() { const tbody = document.getElementById('hall-tbody'); tbody.innerHTML = ''; let hall = JSON.parse(localStorage.getItem('brmatched_hall') || '{}'); let entries = Object.entries(hall).sort((a,b) => b[1] - a[1]); if (entries.length === 0) { tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:#475569; font-weight:bold;">Nenhuma vitória registada.</td></tr>'; return; } entries.forEach(([hero, wins]) => { let tr = document.createElement('tr'); tr.innerHTML = `<td><b>${hero}</b></td><td style="color:#16a34a; font-weight:900;">${wins} vitória(s)</td>`; tbody.appendChild(tr); }); }
-function renderHistory() { const tbody = document.getElementById('history-tbody'); tbody.innerHTML = ''; let hist = JSON.parse(localStorage.getItem('brmatched_history') || '[]'); if (hist.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#475569; font-weight:bold;">Nenhum confronto registado.</td></tr>'; return; } hist.forEach(h => { let tr = document.createElement('tr'); tr.innerHTML = `<td>${h.date}</td><td style="color:#0284c7; font-weight:900;">${h.winner}</td><td style="color:#dc2626; font-weight:900;">${h.loser}</td><td>${h.mode}</td>`; tbody.appendChild(tr); }); }
+function renderHistory() {
+  const tbody = document.getElementById('history-tbody');
+  tbody.innerHTML = '';
+  let hist = JSON.parse(localStorage.getItem('brmatched_history') || '[]');
+  if (hist.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#475569; font-weight:bold;">Nenhum confronto registado.</td></tr>';
+    return;
+  }
+  hist.forEach(h => {
+    let tr = document.createElement('tr');
+    const dmgTxt = h.damageSummary ? `💥 ${h.damageSummary}` : '—';
+    tr.innerHTML = `<td>${h.date}</td><td style="color:#0284c7; font-weight:900;">${h.winner}</td><td style="color:#dc2626; font-weight:900;">${h.loser}</td><td style="color:#f59e0b; font-weight:800;">${dmgTxt}</td><td>${h.mode}</td>`;
+    tbody.appendChild(tr);
+  });
+}
 function clearGameData() { if (confirm('Limpar o Histórico e o Hall da Fama?')) { localStorage.removeItem('brmatched_history'); localStorage.removeItem('brmatched_hall'); alert('Dados limpos!'); } }
 
 // ==========================================
@@ -7894,6 +8025,9 @@ function onlineExportLocalState() {
       cardLabel: pendingCombatMoveChoice.cardLabel || ''
     } : null,
     lastCombatReveal: brmOnlineLastCombatReveal ? Object.assign({}, brmOnlineLastCombatReveal) : null,
+    damageStats: typeof brmDamageStats !== 'undefined'
+      ? { p1: Math.max(0, Number(brmDamageStats.p1) || 0), p2: Math.max(0, Number(brmDamageStats.p2) || 0) }
+      : { p1: 0, p2: 0 },
     battleHistory: Array.isArray(brmBattleHistory)
       ? brmBattleHistory.slice(-60).map(e => ({
           time: String(e.time || '').slice(0, 20),
@@ -7981,7 +8115,11 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     brmOnlineReplayCombatReveal(remote.lastCombatReveal);
   }
   if (Array.isArray(remote.battleHistory) && remote.battleHistory.length) {
-    brmHistoryRestore({ round: remote.brmBattleRound || brmBattleRound, events: remote.battleHistory });
+    brmHistoryRestore({ round: remote.brmBattleRound || brmBattleRound, events: remote.battleHistory, damageStats: remote.damageStats });
+  } else if (remote.damageStats && typeof brmDamageStats !== 'undefined') {
+    brmDamageStats.p1 = Math.max(0, Number(remote.damageStats.p1) || 0);
+    brmDamageStats.p2 = Math.max(0, Number(remote.damageStats.p2) || 0);
+    brmRenderDamageSummary();
   }
   brmOnlineNotifyTurnIfNeeded();
   if (isGameOver) {
