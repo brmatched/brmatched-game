@@ -32,6 +32,7 @@
     isSpectator: false,
     token: '',
     revision: 0,
+    lastAppliedRevision: -1,
     room: null,
     es: null,
     applyingRemote: false,
@@ -269,10 +270,10 @@
       if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 920, 'triangle', 0.16);
     }
     if (isMyControl && rem === 0 && state.lastTimerAutoEndAt !== startedAt) {
-      if (typeof interactionState !== 'undefined' && interactionState === 'IDLE' && typeof endTurn === 'function') {
+      if (typeof interactionState !== 'undefined' && typeof brmOnlineHandleTurnTimeout === 'function') {
         state.lastTimerAutoEndAt = startedAt;
-        if (typeof brmOnlineShowTurnToast === 'function') brmOnlineShowTurnToast('⏱️ Tempo esgotado! Turno encerrado.', 'turn');
-        endTurn();
+        if (typeof brmOnlineShowTurnToast === 'function') brmOnlineShowTurnToast('⏱️ Tempo esgotado! Ação automática aplicada.', 'turn');
+        brmOnlineHandleTurnTimeout();
       }
     }
   }
@@ -286,6 +287,7 @@
     state.token = '';
     state.room = null;
     state.revision = 0;
+    state.lastAppliedRevision = -1;
     state.inMatch = false;
     state.lastSyncHash = '';
     saveSession();
@@ -336,16 +338,16 @@
 
     if ((room.phase === 'PLAYING' || room.phase === 'FINISHED') && room.gameState) {
       const needEnterArena = !state.inMatch || !$('arena-screen')?.classList.contains('active');
+      const incomingRev = Number(room.revision || 0);
       if (needEnterArena) {
         enterOnlineArenaFromRoom(room);
+        state.lastAppliedRevision = incomingRev;
       } else if (kind === 'start') {
         applyRemoteState(room.gameState);
-      } else if (kind === 'poll') {
-        if ((room.revision || 0) > prevRev && room.gameState.lastActorSeat !== state.seat) {
-          applyRemoteState(room.gameState);
-        }
-      } else if (room.gameState.lastActorSeat !== state.seat) {
+        state.lastAppliedRevision = incomingRev;
+      } else if (incomingRev > state.lastAppliedRevision && room.gameState.lastActorSeat !== state.seat) {
         applyRemoteState(room.gameState);
+        state.lastAppliedRevision = incomingRev;
       }
     }
   }
@@ -426,7 +428,10 @@
         opponentOps: mergedOps,
         state: exported,
       });
-      if (res && Number.isInteger(res.revision)) state.revision = res.revision;
+      if (res && Number.isInteger(res.revision)) {
+        state.revision = res.revision;
+        state.lastAppliedRevision = Math.max(state.lastAppliedRevision, res.revision);
+      }
       if (res?.room) {
         state.room = res.room;
         if (mergedOps.length && res.room.gameState) {
@@ -437,6 +442,7 @@
       if (err.status === 409 && err.data?.room) {
         state.room = err.data.room;
         state.revision = err.data.room.revision || state.revision;
+        state.lastAppliedRevision = Math.max(state.lastAppliedRevision, state.revision);
         if (err.data.room.gameState) applyRemoteState(err.data.room.gameState);
       } else {
         console.warn('[BRMATCHED Online] Falha ao sincronizar:', err.message);
@@ -768,6 +774,7 @@
       if (res?.room) {
         state.room = res.room;
         state.revision = res.room.revision || state.revision;
+        state.lastAppliedRevision = Math.max(state.lastAppliedRevision, state.revision);
         if (res.room.gameState) applyRemoteState(res.room.gameState);
         renderArenaBar();
         renderChatMessages();

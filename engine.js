@@ -206,7 +206,7 @@ function onlineControllingSeat() {
   if (currentGameMode !== 'online') return 0;
   if (interactionState === 'ONLINE_RESOLVE_COMBAT') return activePlayer;
   if (interactionState === 'ONLINE_TURN_START') return activePlayer;
-  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES' || interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' || interactionState === 'ONLINE_ROBIN_REVIVE' || interactionState === 'ONLINE_STUDY_METHODS' || interactionState === 'ONLINE_LURKING' || interactionState === 'ONLINE_CHOOSE_DISCARD' || interactionState === 'ONLINE_SLIP_AWAY' || interactionState === 'ONLINE_MOVE_FOG' || interactionState === 'ONLINE_CONFOUND_CHOICE' || interactionState === 'ONLINE_CONFOUND_MOVE_FOGS') && pendingOnlineEffect?.controllerPlayer) {
+  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES' || interactionState === 'ONLINE_DEFENDER_COMBAT_CHOICE' || interactionState === 'ONLINE_ROBIN_REVIVE' || interactionState === 'ONLINE_STUDY_METHODS' || interactionState === 'ONLINE_LURKING' || interactionState === 'ONLINE_CHOOSE_DISCARD' || interactionState === 'ONLINE_SLIP_AWAY' || interactionState === 'ONLINE_MOVE_FOG' || interactionState === 'ONLINE_CONFOUND_CHOICE' || interactionState === 'ONLINE_CONFOUND_MOVE_FOGS' || interactionState === 'ONLINE_BIGFOOT_TURN_END' || interactionState === 'ONLINE_CONFIRM_SUSPICION') && pendingOnlineEffect?.controllerPlayer) {
     return pendingOnlineEffect.controllerPlayer;
   }
   if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length > 0) return postCombatQueue[0].controllerPlayer || postCombatQueue[0].unit?.player || activePlayer;
@@ -4767,6 +4767,19 @@ function playCardAction(idx) {
           if(!matching.length) {
             brm3RevealOpponentHand(activePlayer, foe, `Confirmar Suspeita: ${foe.name} não possui valor ${chosen?.value}`, () => brmRobinResumeScheme());
           } else {
+            if (isOnlinePeek && matching.length > 1 && opponent !== onlineMySeat) {
+              pendingOnlineEffect = {
+                type: 'CONFIRM_SUSPICION',
+                controllerPlayer: opponent,
+                namedValue: Number(chosen?.value),
+                source: card.titlePt || card.name
+              };
+              interactionState = 'ONLINE_CONFIRM_SUSPICION';
+              addBattleLog(`🔎 Confirmar Suspeita: ${foe.name} possui ${matching.length} cartas de valor ${chosen?.value} e escolhe qual descartar.`, activePlayer === 1 ? 'p1' : 'p2');
+              setBannerLog(`🔎 Confirmar Suspeita: aguardando ${foe.name} escolher qual carta de valor ${chosen?.value} descartar (Online)...`, 'sys', true);
+              updateArenaUI();
+              return;
+            }
             v59Choose(matching.map(c=>({label:`Descartar ${c.titlePt||c.name} (REFORÇO ${c.boost||0})`,index:c.index,realCard:c,handPickOwner:foe,score:-(c.boost||0)})),
               opponent,'Confirmar Suspeita: escolha a carta para descartar',pick=>{
                 if(pick) {
@@ -6524,7 +6537,7 @@ function manualDiscardCard(idx) {
   const currentFighter = (activePlayer === 1) ? fighter1 : fighter2; const discarded = currentFighter.hand.splice(idx, 1)[0]; if (!discarded) return;
   currentFighter.discard.push(discarded); playSoundEffect('discard.mp3', 280, 'square', 0.12); addBattleLog(`Descartou [${discarded.name}] (Excesso de Mão).`, activePlayer === 1 ? 'p1' : 'p2');
   if (currentFighter.hand.length > 7) { let excess = currentFighter.hand.length - 7; setBannerLog(`⚖️ Carta descartada! Faltam ${excess}.`, 'sys', true); updateArenaUI(); } 
-  else { setBannerLog(`✓ Descarte concluído!`, 'sys', true); interactionState = 'IDLE'; updateArenaUI(); setTimeout(() => { if (!isGameOver) switchTurn(); }, 400); }
+  else { isProcessingTurn = true; setBannerLog(`✓ Descarte concluído!`, 'sys', true); interactionState = 'IDLE'; updateArenaUI(); setTimeout(() => { if (!isGameOver) switchTurn(); }, 400); }
 }
 
 function endTurnManual() {
@@ -6570,6 +6583,13 @@ function brmBigfootTurnEnd(fighter, playerNum, done) {
     }
     done();
   };
+  if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && playerNum !== onlineMySeat) {
+    pendingOnlineEffect = { type: 'BIGFOOT_TURN_END', controllerPlayer: playerNum };
+    interactionState = 'ONLINE_BIGFOOT_TURN_END';
+    setBannerLog(`🌲 Pé Grande: aguardando ${fighter.name} decidir se compra 1 carta no fim do turno (Online)...`, 'sys', true);
+    updateArenaUI();
+    return;
+  }
   const avoidOverdraw = fighter.hand.length >= 7 && fighter.deck.length <= 3;
   v59Choose([{label:'Comprar 1 carta (Pé Grande)',draw:true,score:avoidOverdraw?0:10},
              {label:'Não comprar',draw:false,score:avoidOverdraw?10:0}], playerNum,
@@ -8890,6 +8910,47 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     step(0);
     return;
   }
+  if (interactionState === 'ONLINE_BIGFOOT_TURN_END' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    bigfootTurnEndProcessed = true;
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    brmBigfootTurnEnd(myFighter, onlineMySeat, () => {
+      if (!isGameOver) checkHandLimitBeforeEndTurn();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('bigfoot-turn-end');
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_CONFIRM_SUSPICION' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    const matching = (myFighter.hand || []).map((c, i) => ({ ...c, index: i })).filter(c => c.val === fx.namedValue && c.type !== 'ESQUEMA');
+    if (!matching.length) {
+      brmRobinResumeScheme();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) window.BRMatchedOnline.scheduleSync('confirm-suspicion-done');
+      return;
+    }
+    v59Choose(matching.map(c => ({
+      label: `Descartar ${c.titlePt || c.name} (REFORÇO ${c.boost || 0})`,
+      index: c.index, handPickOwner: myFighter, score: -(c.boost || 0)
+    })), onlineMySeat, 'Confirmar Suspeita: escolha a carta para descartar', pick => {
+      if (pick && myFighter.hand[pick.index]) {
+        const discarded = myFighter.hand.splice(pick.index, 1)[0];
+        myFighter.discard.push(discarded);
+        globalThis.BRMatchedFX?.deduceFX?.(myFighter.pos, 'SUSPEITA CONFIRMADA!', 'cyan');
+        v59ApplyDamage(myFighter, discarded.boost || 0, fx.source || 'Confirmar Suspeita', onlineMySeat === 1 ? 2 : 1);
+      }
+      brmRobinResumeScheme();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('confirm-suspicion-done');
+      }
+    }, true);
+    return;
+  }
   // Quando o defensor envia sua carta de defesa no Online, o atacante recebe
   // interactionState === 'ONLINE_RESOLVE_COMBAT' já com a carta de ataque real desmascarada
   // pelo servidor e dispara o cálculo oficial do combate para ambos!
@@ -8969,10 +9030,39 @@ function onlineStartFromServer(room, mySeat) {
   window.BRMatchedExtraFX?.opening();
   playSoundEffect('battle_start.mp3', 523, 'sine', 0.25);
 }
+function brmOnlineHandleTurnTimeout() {
+  if (currentGameMode !== 'online' || isGameOver || brmOnlineCombatAnimating) return;
+  if (onlineMySeat <= 0 || onlineControllingSeat() !== onlineMySeat) return;
+  if (interactionState === 'DEFEND_SELECT_CARD') {
+    addBattleLog('⏱️ Tempo esgotado na defesa: ataque recebido sem defesa.', onlineMySeat === 1 ? 'p1' : 'p2');
+    onHumanDefenseSelected(-1);
+    return;
+  }
+  if (['ATTACK_SELECT_ATTACKER', 'ATTACK_SELECT_TARGET', 'ARTHUR_PRE_BOOST_SELECT'].includes(interactionState)) {
+    if (typeof cancelSelection === 'function') cancelSelection();
+  }
+  if (interactionState === 'MANEUVER_QUEUE' && typeof skipCurrentMove === 'function') {
+    while (interactionState === 'MANEUVER_QUEUE' && !isGameOver) skipCurrentMove();
+  }
+  if (interactionState === 'IDLE' && activePlayer === onlineMySeat) {
+    actionsLeft = 0;
+    addBattleLog(`⏱️ Tempo do turno esgotado — encerrando turno automaticamente.`, onlineMySeat === 1 ? 'p1' : 'p2');
+    const me = activePlayer === 1 ? fighter1 : fighter2;
+    while (me && me.hand.length > 7) {
+      const dropped = me.hand.pop();
+      if (dropped) me.discard.push(dropped);
+    }
+    checkHandLimitBeforeEndTurn();
+    if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+      window.BRMatchedOnline.scheduleSync('turn-timeout');
+    }
+  }
+}
 if (typeof window !== 'undefined') {
   window.onlineExportLocalState = onlineExportLocalState;
   window.onlineApplyServerState = onlineApplyServerState;
   window.onlineBuildInitialMatchState = onlineBuildInitialMatchState;
   window.onlineStartFromServer = onlineStartFromServer;
   window.brmOnlineDrainOpponentOps = brmOnlineDrainOpponentOps;
+  window.brmOnlineHandleTurnTimeout = brmOnlineHandleTurnTimeout;
 }
