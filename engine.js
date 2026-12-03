@@ -205,6 +205,10 @@ let onlineMySeat = 0;
 function onlineControllingSeat() {
   if (currentGameMode !== 'online') return 0;
   if (interactionState === 'ONLINE_RESOLVE_COMBAT') return activePlayer;
+  if (interactionState === 'ONLINE_TURN_START') return activePlayer;
+  if ((interactionState === 'ONLINE_ROBIN_STEAL' || interactionState === 'ONLINE_LARGE_HANDS' || interactionState === 'ONLINE_CODED_NOTES') && pendingOnlineEffect?.controllerPlayer) {
+    return pendingOnlineEffect.controllerPlayer;
+  }
   if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length > 0) return postCombatQueue[0].controllerPlayer || postCombatQueue[0].unit?.player || activePlayer;
   if (interactionState === 'HAND_CARD_PICK' && pendingHandPick) return pendingHandPick.controller;
   if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) return pendingBoardPick.controller;
@@ -296,6 +300,7 @@ let pendingWingedFrenzyRevive = null;
 let pendingJackalopeHorns = null;
 let bigfootTurnEndProcessed = false;
 let pendingBigfootZoneSelection = null;
+let pendingOnlineEffect = null;
 let isCleanArtMode = true;
 let globalAudioCtx = null, lastAudioTime = 0;
 let audioMixer = { master: 1.0, music: 1.0, sfx: 1.0, ambience: 1.0 };
@@ -3622,6 +3627,13 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
     // UMDB: compre 3 cartas, depois escolha 2 cartas da MÃO para devolver
     // ao topo do baralho, na ordem escolhida (última devolvida fica no topo).
     choices.push(done=>{
+      if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+        pendingOnlineEffect = { type: 'CODED_NOTES', controllerPlayer: player };
+        interactionState = 'ONLINE_CODED_NOTES';
+        setBannerLog(`📝 Anotações Codificadas: aguardando ${cardOwner.name} comprar 3 cartas e devolver 2 ao topo (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
       for(let i=0;i<3;i++) if(!drawCard(cardOwner)) break;
       const returnOne=(left)=>{
         if(left<=0 || !cardOwner.hand.length){updateArenaUI();done();return;}
@@ -4031,6 +4043,13 @@ function brm4AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
       const hasRealTopDiscard = !!(topOther && !topOther.isStartingBasket && cardOwner.discard.includes(topOther));
       markFx(hasFlor && hasRealTopDiscard ? '[🌸 Flor] pode recuperar esta carta ou topo do descarte' : 'pode retornar esta carta para a mão');
       choices.push(done => {
+        if (typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && player !== onlineMySeat) {
+          pendingOnlineEffect = { type: 'LARGE_HANDS', controllerPlayer: player, cardName: card.name, hasFlor };
+          interactionState = 'ONLINE_LARGE_HANDS';
+          setBannerLog(`🧺 Que Mãos Grandes Você Tem: aguardando ${cardOwner.name} escolher o que retornar para a mão (Online)...`, 'sys', true);
+          updateArenaUI();
+          return;
+        }
         const opts = [];
         if (hasFlor && hasRealTopDiscard) {
           const topName = topOther.titlePt || topOther.name;
@@ -4343,12 +4362,21 @@ function playCardAction(idx) {
       actionsLeft--; owner.hand.splice(idx,1); owner.discard.push(card);
       drawCard(owner);
       const opponent = activePlayer===1 ? fighter2 : fighter1;
+      const oppPlayer = activePlayer===1 ? 2 : 1;
+      if (currentGameMode === 'online' && opponent.hand.length > 0 && oppPlayer !== onlineMySeat) {
+        pendingOnlineEffect = { type: 'ROBIN_STEAL', controllerPlayer: oppPlayer, ownerPlayer: activePlayer };
+        interactionState = 'ONLINE_ROBIN_STEAL';
+        addBattleLog(`🏹 Roubo dos Ricos: ${owner.name} comprou 1 carta e aguarda decisão de ${opponent.name}.`, activePlayer === 1 ? 'p1' : 'p2');
+        setBannerLog(`🏹 Roubo dos Ricos: aguardando ${opponent.name} escolher descartar 1 carta ou deixar ${owner.name} comprar +1 (Online)...`, 'sys', true);
+        updateArenaUI();
+        return;
+      }
       const opts = [{label:'Descartar 1 carta',discard:true,score:opponent.hand.length?10:-100}, {label:'Não descartar (Robin compra 1)',discard:false,score:0}];
       if (!opponent.hand.length) opts.shift();
-      v59Choose(opts,activePlayer===1?2:1,'Roubo dos Ricos: escolha do oponente',choice=>{
+      v59Choose(opts,oppPlayer,'Roubo dos Ricos: escolha do oponente',choice=>{
         if (choice?.discard && opponent.hand.length) {
           const handOpts=opponent.hand.map((c,i)=>({label:`${c.titlePt||c.name} (REFORÇO ${c.boost||0})`,index:i,handPickOwner:opponent,score:-(c.val||0)-(c.boost||0)}));
-          v59Choose(handOpts,activePlayer===1?2:1,'Roubo dos Ricos: descarte uma carta',pick=>{
+          v59Choose(handOpts,oppPlayer,'Roubo dos Ricos: descarte uma carta',pick=>{
             const removed=opponent.hand.splice(pick.index,1)[0];if(removed)opponent.discard.push(removed);
             brmRobinResumeScheme();
           },true);
@@ -5329,6 +5357,9 @@ function onHumanDefenseSelected(handIdx) {
       });
       return;
     }
+    if (defCardUsed?.isManxomeFoe && Array.isArray(enemyOwner.deck) && enemyOwner.deck.length > 0 && !enemyOwner.deck.some(c => c && c.hidden)) {
+      defCardUsed._onlineTopDeckCard = Object.assign({}, enemyOwner.deck[enemyOwner.deck.length - 1]);
+    }
     sendOnlineDefense();
     return;
   }
@@ -5462,7 +5493,29 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   if (defCardUsed && enemyOwner.id === 'invisible' && (enemyOwner.fogNodes||[]).includes(tempTarget.obj.pos)) defPower += 1;
   if (card.isMomentous && !atkFeinted && tempAttacker.obj.pos !== tempAttacker.obj.startTurnPos) { atkPower = 5; atkEffectNotes.push('iniciou em outro espaço: ataque passou a 5'); visualLogs.push("Ataque: Momentous Shift! (Base: 5)"); }
   if (card.isManxomeFoe && !atkFeinted && owner.deck.length > 0) { let topDiscard = owner.deck.pop(); owner.discard.push(topDiscard); let foeBoost = topDiscard.boost || 1; atkPower += foeBoost; atkEffectNotes.push(`descartou [${topDiscard.name}] (+${foeBoost})`); visualLogs.push(`Ataque: Manxome Foe! Descartou [${topDiscard.name}] (+${foeBoost} Boost)`); }
-  if (defCardUsed && defCardUsed.isManxomeFoe && !defFeinted && enemyOwner.deck.length > 0) { let topDiscardDef = enemyOwner.deck.pop(); enemyOwner.discard.push(topDiscardDef); let foeBoostDef = topDiscardDef.boost || 1; defPower += foeBoostDef; defEffectNotes.push(`descartou [${topDiscardDef.name}] (+${foeBoostDef})`); visualLogs.push(`Defesa: Manxome Foe! Descartou [${topDiscardDef.name}] (+${foeBoostDef} Boost)`); }
+  if (defCardUsed && defCardUsed.isManxomeFoe && !defFeinted && enemyOwner.deck.length > 0) {
+    const isOnlineMaskedDefDeck = currentGameMode === 'online' && enemyOwner.deck.some(c => c && c.hidden);
+    let topDiscardDef = null;
+    if (isOnlineMaskedDefDeck && defCardUsed._onlineTopDeckCard) {
+      topDiscardDef = Object.assign({}, defCardUsed._onlineTopDeckCard);
+      delete topDiscardDef.hidden;
+      enemyOwner.deck.pop();
+      enemyOwner.discard.push(topDiscardDef);
+      brmOnlineQueueOpponentOp({ type: 'discardTopDeck', cardName: topDiscardDef.name });
+    } else if (isOnlineMaskedDefDeck) {
+      enemyOwner.deck.pop();
+      brmOnlineQueueOpponentOp({ type: 'discardTopDeck' });
+      topDiscardDef = { name: 'Carta do topo', titlePt: 'Carta do topo', boost: 2 };
+    } else {
+      topDiscardDef = enemyOwner.deck.pop();
+      enemyOwner.discard.push(topDiscardDef);
+    }
+    let foeBoostDef = topDiscardDef.boost || 1;
+    defPower += foeBoostDef;
+    const topLabel = topDiscardDef.titlePt || topDiscardDef.name;
+    defEffectNotes.push(`descartou [${topLabel}] (+${foeBoostDef})`);
+    visualLogs.push(`Defesa: Manxome Foe! Descartou [${topLabel}] (+${foeBoostDef} Boost)`);
+  }
   if (card.bonusVsHero && !atkFeinted && tempTarget.isHero) { atkPower = 5; atkEffectNotes.push('alvo é herói: ataque passou a 5'); visualLogs.push("Ataque: Claws That Catch! (Base: 5)"); }
   if (aliceSizeCombatBonus(owner, tempAttacker, 'attack')) { atkPower += 2; visualLogs.push("Ataque: +2 (Alice GIGANTE)"); }
   if (defCardUsed && aliceSizeCombatBonus(enemyOwner, tempTarget, 'defense')) { defPower += 1; visualLogs.push("Defesa: +1 (Alice PEQUENA)"); }
@@ -6241,6 +6294,78 @@ function brmBigfootTurnEnd(fighter, playerNum, done) {
              {label:'Não comprar',draw:false,score:avoidOverdraw?10:0}], playerNum,
              'Pé Grande — fim do turno', apply);
 }
+function brmHasPendingTurnStartAbility(nextFighter, finishedFighter) {
+  if (!nextFighter || !finishedFighter || nextFighter.hp <= 0 || finishedFighter.hp <= 0 || isGameOver) return false;
+  if (nextFighter.id === 'invisible' && nextFighter.vanished) return true;
+  if (nextFighter.id === 'jekyll') return true;
+  if (nextFighter.id === 'dracula') {
+    const enemyParty = [finishedFighter, ...(finishedFighter.sidekicks || []).filter(sk => sk.hp > 0 && sk.pos >= 0)];
+    const targets = [...enemyParty, ...(nextFighter.sidekicks || [])].filter(sk => sk.hp > 0 && sk.pos >= 0 && calcDistance(nextFighter.pos, sk.pos) === 1);
+    return targets.length > 0;
+  }
+  if (nextFighter.id === 'medusa') {
+    const enemyParty = [finishedFighter, ...(finishedFighter.sidekicks || []).filter(s => s.hp > 0 && s.pos >= 0)];
+    const targetsInZone = enemyParty.filter(target => target.hp > 0 && target.pos >= 0 && shareZone(nextFighter.pos, target.pos));
+    return targetsInZone.length > 0;
+  }
+  return false;
+}
+function brmRunTurnStartAbility(onDone = null) {
+  const nextFighter = (activePlayer === 1) ? fighter1 : fighter2;
+  const finishedFighter = (activePlayer === 1) ? fighter2 : fighter1;
+  const finish = () => {
+    if (typeof onDone === 'function') onDone();
+    v59ContinueTurnStart();
+  };
+  if (!isGameOver && nextFighter && finishedFighter && nextFighter.hp > 0 && finishedFighter.hp > 0) {
+    if (nextFighter.id === 'invisible' && nextFighter.vanished) {
+      const cells = BOARD_NODES.filter(n => !isNodeOccupied(n.id));
+      v59Choose(cells.map(n => ({ label: `Reaparecer na casa ${n.id + 1}`, pos: n.id, score: 0 })),
+        activePlayer, 'Homem Invisível: escolha onde reaparecer', picked => {
+          if (picked && Number.isInteger(picked.pos)) nextFighter.pos = picked.pos;
+          nextFighter.vanished = false;
+          updateArenaUI();
+          globalThis.BRMatchedFX?.vanishFX?.(nextFighter.pos, true);
+          finish();
+        });
+      return true;
+    }
+    if (nextFighter.id === 'jekyll') {
+      const choices = [{ label: 'Dr. Jekyll', form: 'JEKYLL', score: nextFighter.hp <= 5 ? 40 : 10 }, { label: 'Sr. Hyde', form: 'HYDE', score: nextFighter.hp > 5 ? 32 : 0 }];
+      v59Choose(choices, activePlayer, 'Transformação: escolha a forma', chosen => {
+        brm3SwitchForm(nextFighter, chosen?.form || nextFighter.form || 'JEKYLL');
+        finish();
+      });
+      return true;
+    }
+    if (nextFighter.id === 'dracula') {
+      const enemyParty = [finishedFighter, ...(finishedFighter.sidekicks || []).filter(sk => sk.hp > 0 && sk.pos >= 0)];
+      const targets = [...enemyParty, ...(nextFighter.sidekicks || [])].filter(sk => sk.hp > 0 && sk.pos >= 0 && calcDistance(nextFighter.pos, sk.pos) === 1);
+      if (targets.length) {
+        const opts = [...targets.map(t => ({ label: 'Causar 1 de dano a ' + t.name, target: t, score: t.isHero ? 40 : 15 })), { label: 'Não usar', target: null, score: -1 }];
+        v59Choose(opts, activePlayer, 'Drácula: drenar sangue e comprar', choice => {
+          if (choice?.target) { const tPos = choice.target.pos; globalThis.BRMatchedFX?.bloodDrain?.(tPos, nextFighter.pos); globalThis.BRMatchedFX?.heroAbility?.('dracula', nextFighter.pos, 'drain'); v59ApplyDamage(choice.target, 1, 'Habilidade de Drácula', activePlayer); if (!isGameOver) drawCard(nextFighter); }
+          finish();
+        });
+        return true;
+      }
+    }
+    if (nextFighter.id === 'medusa') {
+      let enemyParty = [finishedFighter, ...(finishedFighter.sidekicks || []).filter(s => s.hp > 0 && s.pos >= 0)];
+      let targetsInZone = enemyParty.filter(target => target.hp > 0 && target.pos >= 0 && shareZone(nextFighter.pos, target.pos));
+      if (targetsInZone.length > 0) {
+        const options = [...targetsInZone.map(t => ({ label: `${t.name} (${t.hp} PV)`, target: t, score: t.hp === 1 ? 100 : (t.isHero ? 30 : 10) })), { label: 'Não usar a habilidade de Medusa neste turno', target: null, score: -1 }];
+        v59Choose(options, activePlayer, 'Medusa: escolha quem recebe 1 de dano', choice => {
+          if (choice?.target) { window.BRMatchedFX?.heroAbility('medusa', choice.target.pos, 'gaze'); v59ApplyDamage(choice.target, 1, 'Habilidade da Medusa', activePlayer); }
+          finish();
+        });
+        return true;
+      }
+    }
+  }
+  finish();
+  return false;
+}
 function switchTurn() {
   if (!bigfootTurnEndProcessed && !isGameOver) {
     const ending = activePlayer === 1 ? fighter1 : fighter2;
@@ -6270,52 +6395,17 @@ function switchTurn() {
     });
   });
 
-  if (!isGameOver && nextFighter.hp > 0 && finishedFighter.hp > 0) {
-    if(nextFighter.id==='invisible' && nextFighter.vanished) {
-      const cells=BOARD_NODES.filter(n=>!isNodeOccupied(n.id));
-      v59Choose(cells.map(n=>({label:`Reaparecer na casa ${n.id+1}`,pos:n.id,score:0})),
-        activePlayer,'Homem Invisível: escolha onde reaparecer',picked=>{
-          if(picked&&Number.isInteger(picked.pos))nextFighter.pos=picked.pos;
-          nextFighter.vanished=false;
-          updateArenaUI();
-          globalThis.BRMatchedFX?.vanishFX?.(nextFighter.pos, true);
-          v59ContinueTurnStart();
-        });return;
-    }
-    if (nextFighter.id === 'jekyll') {
-      const choices=[{label:'Dr. Jekyll',form:'JEKYLL',score:nextFighter.hp<=5?40:10},{label:'Sr. Hyde',form:'HYDE',score:nextFighter.hp>5?32:0}];
-      v59Choose(choices,activePlayer,'Transformação: escolha a forma',chosen=>{
-        brm3SwitchForm(nextFighter,chosen?.form||nextFighter.form||'JEKYLL');
-        v59ContinueTurnStart();
-      });
-      return;
-    }
-    if (nextFighter.id === 'dracula') {
-      const enemyParty=[finishedFighter,...(finishedFighter.sidekicks||[]).filter(sk=>sk.hp>0&&sk.pos>=0)];
-      const targets=[...enemyParty,...(nextFighter.sidekicks||[])].filter(sk=>sk.hp>0&&sk.pos>=0&&calcDistance(nextFighter.pos,sk.pos)===1);
-      if (targets.length) {
-        const opts=[...targets.map(t=>({label:'Causar 1 de dano a '+t.name,target:t,score:t.isHero?40:15})),{label:'Não usar',target:null,score:-1}];
-        v59Choose(opts,activePlayer,'Drácula: drenar sangue e comprar',choice=>{
-          if(choice?.target){const tPos=choice.target.pos;globalThis.BRMatchedFX?.bloodDrain?.(tPos,nextFighter.pos);globalThis.BRMatchedFX?.heroAbility?.('dracula',nextFighter.pos,'drain');v59ApplyDamage(choice.target,1,'Habilidade de Drácula',activePlayer); if(!isGameOver)drawCard(nextFighter);}
-          v59ContinueTurnStart();
-        });return;
-      }
-    }
-    if (nextFighter.id === 'medusa') {
-      let enemyParty = [finishedFighter, ...(finishedFighter.sidekicks || []).filter(s => s.hp > 0 && s.pos >= 0)];
-      let targetsInZone = enemyParty.filter(target => target.hp > 0 && target.pos >= 0 && shareZone(nextFighter.pos, target.pos));
-      if (targetsInZone.length > 0) {
-        const options = [...targetsInZone.map(t => ({label: `${t.name} (${t.hp} PV)`, target: t, score: t.hp === 1 ? 100 : (t.isHero ? 30 : 10)})), {label: 'Não usar a habilidade de Medusa neste turno', target:null, score:-1}];
-        v59Choose(options, activePlayer, 'Medusa: escolha quem recebe 1 de dano', choice => {
-          if (choice?.target) { window.BRMatchedFX?.heroAbility('medusa', choice.target.pos, 'gaze'); v59ApplyDamage(choice.target, 1, 'Habilidade da Medusa', activePlayer); }
-          v59ContinueTurnStart();
-        });
-        return;
-      }
-    }
+  // No Multiplayer Online, a habilidade de início de turno (Medusa, Drácula, Jekyll/Hyde, Homem Invisível)
+  // deve abrir NO PC DO PRÓPRIO JOGADOR que está começando o turno, nunca ser decidida pela IA no PC de quem passou a vez.
+  if (currentGameMode === 'online' && activePlayer !== onlineMySeat && brmHasPendingTurnStartAbility(nextFighter, finishedFighter)) {
+    interactionState = 'ONLINE_TURN_START';
+    isProcessingTurn = false;
+    setBannerLog(`⏳ Aguardando ${nextFighter.name} resolver habilidade de início de turno (Online)...`, 'sys', true);
+    updateArenaUI();
+    return;
   }
 
-  v59ContinueTurnStart();
+  brmRunTurnStartAbility();
 }
 function v59ContinueTurnStart() {
   isProcessingTurn = false; updateArenaUI(); if (checkGameWinner()) return;
@@ -8024,6 +8114,17 @@ function onlineExportLocalState() {
       dist: pendingCombatMoveChoice.dist,
       cardLabel: pendingCombatMoveChoice.cardLabel || ''
     } : null,
+    pendingBigfootZoneSelection: pendingBigfootZoneSelection && pendingBigfootZoneSelection.unit ? {
+      unit: brmOnlineSerializeUnitRef({
+        player: pendingBigfootZoneSelection.ownerPlayer,
+        obj: pendingBigfootZoneSelection.unit,
+        isHero: pendingBigfootZoneSelection.unit.isHero !== false
+      }),
+      ownerPlayer: pendingBigfootZoneSelection.ownerPlayer,
+      label: pendingBigfootZoneSelection.label || 'Desengajar'
+    } : null,
+    pendingWingedFrenzyRevive: pendingWingedFrenzyRevive ? { player: pendingWingedFrenzyRevive.player } : null,
+    pendingOnlineEffect: pendingOnlineEffect ? Object.assign({}, pendingOnlineEffect) : null,
     lastCombatReveal: brmOnlineLastCombatReveal ? Object.assign({}, brmOnlineLastCombatReveal) : null,
     damageStats: typeof brmDamageStats !== 'undefined'
       ? { p1: Math.max(0, Number(brmDamageStats.p1) || 0), p2: Math.max(0, Number(brmDamageStats.p2) || 0) }
@@ -8089,6 +8190,26 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     dist: remote.pendingCombatMoveChoice.dist,
     cardLabel: remote.pendingCombatMoveChoice.cardLabel || ''
   } : null;
+  pendingBigfootZoneSelection = remote.pendingBigfootZoneSelection ? (() => {
+    const hydrated = brmOnlineHydrateUnitRef(remote.pendingBigfootZoneSelection.unit);
+    if (!hydrated?.obj) return null;
+    return {
+      unit: hydrated.obj,
+      ownerPlayer: remote.pendingBigfootZoneSelection.ownerPlayer || hydrated.player,
+      label: remote.pendingBigfootZoneSelection.label || 'Desengajar',
+      done: () => {
+        processNextPostCombatMove();
+        if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+          window.BRMatchedOnline.scheduleSync('bigfoot-zone-done');
+        }
+      }
+    };
+  })() : null;
+  pendingWingedFrenzyRevive = remote.pendingWingedFrenzyRevive ? {
+    player: remote.pendingWingedFrenzyRevive.player,
+    owner: remote.pendingWingedFrenzyRevive.player === 1 ? fighter1 : fighter2
+  } : null;
+  pendingOnlineEffect = remote.pendingOnlineEffect ? Object.assign({}, remote.pendingOnlineEffect) : null;
   pendingBoardPick = null;
   pendingHandPick = null;
   closeHandPickConfirmModal();
@@ -8134,6 +8255,122 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   if (interactionState === 'ONLINE_LOOKING_GLASS' && pendingLookingGlassPlayer === onlineMySeat) {
     const lgOwner = pendingLookingGlassPlayer === 1 ? fighter1 : fighter2;
     if (lgOwner) openLookingGlassModal(lgOwner);
+    return;
+  }
+  if (interactionState === 'ONLINE_TURN_START' && activePlayer === onlineMySeat) {
+    interactionState = 'IDLE';
+    brmRunTurnStartAbility(() => {
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('turn-start-resolved');
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_ROBIN_STEAL' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    const robinOwner = fx.ownerPlayer === 1 ? fighter1 : fighter2;
+    const finishSteal = () => {
+      brmRobinResumeScheme();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('robin-steal-resolved');
+      }
+    };
+    const opts = [
+      { label: 'Descartar 1 carta', discard: true, score: myFighter.hand.length ? 10 : -100 },
+      { label: 'Não descartar (Robin compra 1)', discard: false, score: 0 }
+    ];
+    if (!myFighter.hand.length) opts.shift();
+    v59Choose(opts, onlineMySeat, 'Roubo dos Ricos: escolha do oponente', choice => {
+      if (choice?.discard && myFighter.hand.length) {
+        const handOpts = myFighter.hand.map((c, i) => ({
+          label: `${c.titlePt || c.name} (REFORÇO ${c.boost || 0})`,
+          index: i, handPickOwner: myFighter, score: -(c.val || 0) - (c.boost || 0)
+        }));
+        v59Choose(handOpts, onlineMySeat, 'Roubo dos Ricos: descarte uma carta', pick => {
+          const removed = (pick && myFighter.hand[pick.index]) ? myFighter.hand.splice(pick.index, 1)[0] : null;
+          if (removed) {
+            myFighter.discard.push(removed);
+            addBattleLog(`🏹 Roubo dos Ricos: ${myFighter.name} descartou [${removed.titlePt || removed.name}].`, onlineMySeat === 1 ? 'p1' : 'p2');
+          }
+          finishSteal();
+        }, true);
+      } else {
+        drawCard(robinOwner);
+        addBattleLog(`🏹 Roubo dos Ricos: ${myFighter.name} não descartou — ${robinOwner.name} comprou +1 carta.`, fx.ownerPlayer === 1 ? 'p1' : 'p2');
+        finishSteal();
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_LARGE_HANDS' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    const fx = pendingOnlineEffect;
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    const card = [...(myFighter.discard || [])].reverse().find(c => c && c.name === (fx.cardName || 'What Large Hands You Have')) || null;
+    const hasFlor = !!fx.hasFlor;
+    const topOther = card ? brm4GetLittleRedBasketCard(myFighter, card) : null;
+    const hasRealTopDiscard = !!(topOther && !topOther.isStartingBasket && myFighter.discard.includes(topOther));
+    const opts = [];
+    if (hasFlor && hasRealTopDiscard) {
+      const topName = topOther.titlePt || topOther.name;
+      opts.push({ label: `🌸 [Flor] Recuperar [${topName}] do topo do descarte`, mode: 'top', card: topOther, score: (topOther.val || 0) * 3 + 8 });
+    }
+    if (card) opts.push({ label: `Retornar [${card.titlePt || card.name}] para a mão`, mode: 'self', card, score: 12 });
+    opts.push({ label: 'Deixar no descarte (manter símbolo [🐺 Lobo] na cesta)', mode: 'none', score: 2 });
+    v59Choose(opts, onlineMySeat, 'Que Mãos Grandes Você Tem: escolha o que retornar para a mão', pick => {
+      if (pick?.mode === 'self' && card) {
+        const idx = brmFindCardIndexInPile(myFighter.discard, card);
+        if (idx !== -1) {
+          brm4CleanCardFlags(card);
+          myFighter.hand.push(myFighter.discard.splice(idx, 1)[0]);
+          addBattleLog(`🧺 Que Mãos Grandes Você Tem: ${myFighter.name} retornou [${card.titlePt || card.name}] para a mão.`, onlineMySeat === 1 ? 'p1' : 'p2');
+        }
+      } else if (pick?.mode === 'top' && pick.card) {
+        const idx = brmFindCardIndexInPile(myFighter.discard, pick.card);
+        if (idx !== -1) {
+          brm4CleanCardFlags(pick.card);
+          myFighter.hand.push(myFighter.discard.splice(idx, 1)[0]);
+          globalThis.BRMatchedFX?.basketFX?.(myFighter.pos, 'flor');
+          addBattleLog(`🌸 Que Mãos Grandes Você Tem: ${myFighter.name} recuperou [${pick.card.titlePt || pick.card.name}] do descarte!`, onlineMySeat === 1 ? 'p1' : 'p2');
+        }
+      }
+      updateArenaUI();
+      processNextPostCombatMove();
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        window.BRMatchedOnline.scheduleSync('large-hands-resolved');
+      }
+    });
+    return;
+  }
+  if (interactionState === 'ONLINE_CODED_NOTES' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
+    pendingOnlineEffect = null;
+    interactionState = 'IDLE';
+    const myFighter = onlineMySeat === 1 ? fighter1 : fighter2;
+    for (let i = 0; i < 3; i++) if (!drawCard(myFighter)) break;
+    const returnOne = (left) => {
+      if (left <= 0 || !myFighter.hand.length) {
+        updateArenaUI();
+        processNextPostCombatMove();
+        if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+          window.BRMatchedOnline.scheduleSync('coded-notes-resolved');
+        }
+        return;
+      }
+      v59Choose(myFighter.hand.map((c, i) => ({
+        label: `Devolver ${c.titlePt || c.name}`,
+        index: i, handPickOwner: myFighter, actionVerb: 'devolver ao topo do baralho', score: -(c.val || 0)
+      })), onlineMySeat, 'Anotações Codificadas: escolha uma carta para o topo do baralho', pick => {
+        if (pick && myFighter.hand[pick.index]) {
+          myFighter.deck.push(myFighter.hand.splice(pick.index, 1)[0]);
+        }
+        returnOne(left - 1);
+      }, true);
+    };
+    returnOne(2);
     return;
   }
   // Quando o defensor envia sua carta de defesa no Online, o atacante recebe
@@ -8190,6 +8427,9 @@ function onlineStartFromServer(room, mySeat) {
   brmOnlineWasWaiting = false;
   brmOnlineLastAlertSig = '';
   brmOnlinePendingOpponentOps.length = 0;
+  pendingOnlineEffect = null;
+  pendingBigfootZoneSelection = null;
+  pendingWingedFrenzyRevive = null;
   initAudio();
   hideCardPreview();
   window.BRMatchedFinalFX?.reset();
