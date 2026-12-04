@@ -2782,11 +2782,11 @@ function processNextSetupStep() {
       setBannerLog(`🃏 MULLIGAN: Aguardando Jogador ${pNum} (${f.name}) decidir sobre a mão inicial (Online)...`, 'sys', true);
       updateArenaUI(true);
     } else if (currentGameMode === 'multi') {
-      setBannerLog(`🃏 MULLIGAN (Jogador ${pNum}): ${f.name} pode manter a mão inicial ou fazer Mulligan 1 vez.`, 'sys', true);
+      setBannerLog(`🃏 Jogador ${pNum} (${f.name}): deseja fazer Mulligan ou iniciar a partida com essas cartas?`, 'sys', true);
       updateArenaUI(true);
       if (!localHandLocked()) openMulliganModalForTask(currentSetupTask);
     } else {
-      setBannerLog(`🃏 MULLIGAN (Jogador ${pNum}): Revise suas 5 cartas iniciais — você pode fazer Mulligan 1 vez!`, 'sys', true);
+      setBannerLog(`🃏 Jogador ${pNum} (${f.name}): deseja fazer Mulligan ou iniciar a partida com essas cartas?`, 'sys', true);
       updateArenaUI(true);
       openMulliganModalForTask(currentSetupTask);
     }
@@ -2847,7 +2847,9 @@ function openMulliganModalForTask(task) {
   if (!modal) return;
   const f = task.fighter;
   const titleEl = document.getElementById('mulligan-modal-title');
-  if (titleEl) titleEl.textContent = `🃏 MULLIGAN — JOGADOR ${task.player} (${f.name.toUpperCase()})`;
+  if (titleEl) titleEl.textContent = `🃏 MÃO INICIAL — JOGADOR ${task.player} (${f.name.toUpperCase()})`;
+  const qEl = document.getElementById('mulligan-modal-question');
+  if (qEl) qEl.textContent = `Jogador ${task.player} (${f.name}), você deseja fazer Mulligan ou iniciar a partida com essas cartas?`;
   const grid = document.getElementById('mulligan-cards-grid');
   if (grid) {
     grid.replaceChildren();

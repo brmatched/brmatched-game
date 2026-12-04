@@ -778,11 +778,12 @@
 
   <div id="mulligan-modal" class="modal-overlay">
     <div class="decision-modal-content mulligan-modal-box">
-      <h2 id="mulligan-modal-title">🃏 MULLIGAN — MÃO INICIAL</h2>
-      <p id="mulligan-modal-desc" style="color:#cbd5e1; margin-bottom:14px;">Deseja jogar com estas 5 cartas iniciais? Cada jogador pode fazer <strong>Mulligan 1 vez</strong> (devolve as 5 cartas ao baralho, embaralha e compra 5 novas).</p>
+      <h2 id="mulligan-modal-title">🃏 MÃO INICIAL — MULLIGAN</h2>
+      <p id="mulligan-modal-question" class="mulligan-question">Você deseja fazer Mulligan ou iniciar a partida com essas cartas?</p>
+      <p id="mulligan-modal-desc" style="color:#cbd5e1; margin-bottom:14px; font-size:13.5px;">Cada jogador pode fazer <strong>Mulligan 1 vez</strong> antes de começar (devolve as 5 cartas ao baralho, embaralha e compra 5 novas). Clique em uma carta para ampliar.</p>
       <div id="mulligan-cards-grid" class="mulligan-cards-grid"></div>
       <div class="mulligan-actions">
-        <button type="button" class="btn-confirm mulligan-keep-btn" onclick="confirmMulliganDecision(false)">✓ MANTER MÃO INICIAL</button>
+        <button type="button" class="btn-confirm mulligan-keep-btn" onclick="confirmMulliganDecision(false)">⚔️ INICIAR PARTIDA COM ESSAS CARTAS</button>
         <button type="button" class="btn-action mulligan-redraw-btn" onclick="confirmMulliganDecision(true)">🔄 FAZER MULLIGAN (1x)</button>
       </div>
     </div>

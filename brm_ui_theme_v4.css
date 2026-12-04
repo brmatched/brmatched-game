@@ -2232,6 +2232,13 @@ body[data-brm-res="xs"] #arena-screen .hero-side-card.side-p2 .alice-marker { ri
   width: min(920px, 94vw) !important;
   padding: 22px 24px !important;
 }
+.mulligan-question {
+  color: #fde047;
+  font-size: 19px;
+  font-weight: 800;
+  margin: 4px 0 8px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
 .mulligan-cards-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(110px, 1fr));
