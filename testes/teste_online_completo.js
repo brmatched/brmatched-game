@@ -152,14 +152,25 @@ function makeClientSandbox() {
   assert(st1.f2Masked && st2.f1Masked && st2.f2Real, 'Privacidade das mãos deve ser preservada');
   ok('1. Lobby + Início em Heorot (Beowulf × Chapeuzinho) com mãos privadas');
 
-  // 2) Setup: respeita a ordem do sorteio inicial (startingPlayer = 1 ou 2)
+  // 2) Setup: Mulligan (1x por jogador) + posicionamento de ajudantes respeitando o sorteio inicial
   const firstSeat = initState.startingPlayer === 2 ? 2 : 1;
   const secondSeat = firstSeat === 1 ? 2 : 1;
-  assert(st1.taskP === firstSeat && st2.taskP === firstSeat, `Quem venceu o sorteio (J${firstSeat}) deve começar a preparação`);
+  assert(st1.is === 'SETUP_MULLIGAN' && st1.taskP === firstSeat && st2.taskP === firstSeat, `Quem venceu o sorteio (J${firstSeat}) deve decidir o Mulligan primeiro`);
   const firstCli = firstSeat === 1 ? p1 : p2;
   const firstTok = firstSeat === 1 ? c1.token : c2.token;
   const secondCli = secondSeat === 1 ? p1 : p2;
   const secondTok = secondSeat === 1 ? c1.token : c2.token;
+
+  // Primeiro jogador faz Mulligan (1x) e segundo mantém a mão inicial
+  vm.runInContext(`confirmMulliganDecision(true);`, firstCli.ctx);
+  await syncFrom(firstCli, firstTok, secondCli, secondSeat, secondTok, 'first-mulligan');
+  const afterFirstMul = vm.runInContext(`({ is: interactionState, taskP: currentSetupTask?.player, used: (${firstSeat} === 1 ? fighter1 : fighter2).mulliganUsed, tot: (${firstSeat} === 1 ? fighter1 : fighter2).hand.length + (${firstSeat} === 1 ? fighter1 : fighter2).deck.length })`, secondCli.ctx);
+  assert(afterFirstMul.is === 'SETUP_MULLIGAN' && afterFirstMul.taskP === secondSeat && afterFirstMul.used === true && afterFirstMul.tot === 30, `Após Mulligan de J${firstSeat}, J${secondSeat} deve decidir Mulligan (30 cartas conservadas)`);
+
+  vm.runInContext(`confirmMulliganDecision(false);`, secondCli.ctx);
+  await syncFrom(secondCli, secondTok, firstCli, firstSeat, firstTok, 'second-keep');
+  const afterAllMul = vm.runInContext(`({ is: interactionState, taskP: currentSetupTask?.player })`, firstCli.ctx);
+  assert(afterAllMul.is === 'SETUP_SIDEKICKS' && afterAllMul.taskP === firstSeat, `Após Mulligan de ambos, J${firstSeat} deve posicionar seu ajudante`);
 
   vm.runInContext(`
     const myF = ${firstSeat} === 1 ? fighter1 : fighter2;
@@ -183,7 +194,7 @@ function makeClientSandbox() {
     vm.runInContext(`activePlayer = 1; actionsLeft = 2; interactionState = 'IDLE';`, p1.ctx);
     await syncFrom(p1, c1.token, p2, 2, c2.token, 'force-p1-for-step4');
   }
-  ok(`2. Sorteio inicial (J${firstSeat}) + preparação bilateral sincronizada (Wiglaf e Caçador)`);
+  ok(`2. Sorteio inicial (J${firstSeat}) + Mulligan bilateral + preparação sincronizada (Wiglaf e Caçador)`);
 
   // 3) Porta Tática de Heorot sincronizada
   vm.runInContext(`

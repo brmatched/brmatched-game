@@ -212,7 +212,9 @@ async function startMatch(p1Hero, p2Hero, mapId) {
     const taskP = cli1.eval('currentSetupTask?.player || 0');
     const acting = taskP === 2 ? cli2 : cli1;
     const stNow = acting.eval('interactionState');
-    if (stNow === 'SETUP_ALICE_SIZE') {
+    if (stNow === 'SETUP_MULLIGAN') {
+      acting.eval(`confirmMulliganDecision(${taskP === 1 ? 'true' : 'false'})`);
+    } else if (stNow === 'SETUP_ALICE_SIZE') {
       acting.eval(`confirmAliceInitialSize('BIG')`);
     } else if (stNow === 'SETUP_SIDEKICKS') {
       const node = acting.eval(`getValidSidekickSetupNodes(currentSetupTask.fighter)[0]`);

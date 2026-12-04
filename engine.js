@@ -184,7 +184,7 @@ function localHandViewer() {
   if (interactionState === 'HAND_CARD_PICK' && pendingHandPick) return pendingHandPick.controller;
   if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) return pendingBoardPick.controller;
   if (interactionState === 'WINGED_FRENZY_REVIVE' && pendingWingedFrenzyRevive) return pendingWingedFrenzyRevive.player;
-  if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_FOG')
+  if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_MULLIGAN')
     return currentSetupTask ? currentSetupTask.player : 1;
   if (interactionState === 'DEFEND_SELECT_CARD' && tempTarget) return tempTarget.player;
   if (interactionState === 'LOOKING_GLASS_TELEPORT' && pendingTeleportUnit) {
@@ -213,7 +213,7 @@ function onlineControllingSeat() {
   if (interactionState === 'HAND_CARD_PICK' && pendingHandPick) return pendingHandPick.controller;
   if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) return pendingBoardPick.controller;
   if (interactionState === 'WINGED_FRENZY_REVIVE' && pendingWingedFrenzyRevive) return pendingWingedFrenzyRevive.player;
-  if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_FOG')
+  if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_MULLIGAN')
     return currentSetupTask ? currentSetupTask.player : 1;
   if (interactionState === 'DEFEND_SELECT_CARD' && tempTarget) return tempTarget.player;
   if (interactionState === 'LOOKING_GLASS_TELEPORT' && pendingTeleportController) return pendingTeleportController;
@@ -248,7 +248,7 @@ function refreshLocalHandoff() {
   hideCardPreview();
   // A mão é apagada antes de mostrar qualquer informação do novo jogador.
   document.getElementById('cards-hand-rack')?.replaceChildren();
-  for (const modalId of ['card-inspect-modal', 'inspect-hand-modal', 'opponent-hand-modal']) {
+  for (const modalId of ['card-inspect-modal', 'inspect-hand-modal', 'opponent-hand-modal', 'mulligan-modal']) {
     const modal = document.getElementById(modalId);
     if (modal) modal.classList.remove('active');
   }
@@ -265,6 +265,9 @@ function revealLocalHand() {
   localHandPendingPlayer = 0;
   document.getElementById('local-hand-pass-overlay').hidden = true;
   updateArenaUI();
+  if (interactionState === 'SETUP_MULLIGAN' && currentSetupTask && currentSetupTask.player === localHandAuthorizedPlayer && typeof openMulliganModalForTask === 'function') {
+    openMulliganModalForTask(currentSetupTask);
+  }
   if (localPrivateEffectCallback) {
     const next = localPrivateEffectCallback;
     localPrivateEffectCallback = null;
@@ -1189,7 +1192,7 @@ function drawCard(fighter, silent = false) {
 
 function getSidekickHUD(fighter) {
   if (!fighter.sidekick) return ''; let alive = (fighter.sidekicks || []).filter(s => s.hp > 0 && s.pos >= 0);
-  if (alive.length === 0 && interactionState !== 'SETUP_SIDEKICKS' && interactionState !== 'SETUP_ALICE_SIZE' && interactionState !== 'SETUP_FOG') return `<span style="font-size:10px; color:var(--accent-red); margin-left:6px;">(☠️ ${fighter.sidekick.name})</span>`;
+  if (alive.length === 0 && interactionState !== 'SETUP_SIDEKICKS' && interactionState !== 'SETUP_ALICE_SIZE' && interactionState !== 'SETUP_FOG' && interactionState !== 'SETUP_MULLIGAN') return `<span style="font-size:10px; color:var(--accent-red); margin-left:6px;">(☠️ ${fighter.sidekick.name})</span>`;
   const lifeSummary = fighter.id === 'robinhood' ? '' : ` ❤️${alive.reduce((sum, s) => sum + s.hp, 0)}`;
   return `<span style="font-size:11px; color:#aaa; margin-left:6px; font-weight:normal;">| ${fighter.sidekick.name} (x${alive.length})${lifeSummary}</span>`;
 }
@@ -1469,6 +1472,7 @@ function showScreen(id) {
   clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); clearTimeout(gameOverTimer); clearCombatTimers();
   isProcessingTurn = false; interactionState = 'IDLE'; hideCardPreview();
   const aliceModal = document.getElementById('alice-size-modal'); if (aliceModal) aliceModal.classList.remove('active');
+  const mulliganModal = document.getElementById('mulligan-modal'); if (mulliganModal) mulliganModal.classList.remove('active');
   const prophModal = document.getElementById('prophecy-modal'); if (prophModal) prophModal.classList.remove('active');
   const lgModal = document.getElementById('looking-glass-modal'); if (lgModal) lgModal.classList.remove('active');
   const oppModal = document.getElementById('opponent-hand-modal'); if (oppModal) oppModal.classList.remove('active');
@@ -2648,6 +2652,7 @@ function launchBattle(forcedStartingPlayer = null) {
     const discModal = document.getElementById('discard-modal'); if (discModal) discModal.classList.remove('active');
     const choiceModal = document.getElementById('v59-choice-modal'); if (choiceModal) choiceModal.classList.remove('active'); v59ChoiceActive = false;
     const aliceModal = document.getElementById('alice-size-modal'); if (aliceModal) aliceModal.classList.remove('active');
+  const mulliganModal = document.getElementById('mulligan-modal'); if (mulliganModal) mulliganModal.classList.remove('active');
     const prophModal = document.getElementById('prophecy-modal'); if (prophModal) prophModal.classList.remove('active');
     const inspModal = document.getElementById('inspect-hand-modal'); if (inspModal) inspModal.classList.remove('active');
     window.BRMatchedLearning?.newGame?.();
@@ -2660,8 +2665,8 @@ function launchBattle(forcedStartingPlayer = null) {
 
     const h1 = HEROES_DATA[p1HeroIdx] || HEROES_DATA[0]; const h2 = HEROES_DATA[p2HeroIdx] || HEROES_DATA[1];
     
-    fighter1 = { id: h1.id, name: h1.name, iconImg: h1.iconImg, iconFallback: h1.iconFallback, move: h1.move, range: h1.range, passive: h1.passive, sidekick: h1.sidekick, sidekicks: [], cardBack: h1.cardBack, abilityCard: h1.abilityCard, maxHp: h1.hp, hp: h1.hp, pos: startNode1, startTurnPos: startNode1, setupAnchorPos: startNode1, isHero: true, deck: createDeck(h1), hand: [], discard: [], size: (h1.id === 'alice' ? 'BIG' : null), form: (h1.id==='jekyll'?'JEKYLL':null), rage: (h1.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter1.owner = fighter1;
-    fighter2 = { id: h2.id, name: h2.name, iconImg: h2.iconImg, iconFallback: h2.iconFallback, move: h2.move, range: h2.range, passive: h2.passive, sidekick: h2.sidekick, sidekicks: [], cardBack: h2.cardBack, abilityCard: h2.abilityCard, maxHp: h2.hp, hp: h2.hp, pos: startNode2, startTurnPos: startNode2, setupAnchorPos: startNode2, isHero: true, deck: createDeck(h2), hand: [], discard: [], size: (h2.id === 'alice' ? 'BIG' : null), form: (h2.id==='jekyll'?'JEKYLL':null), rage: (h2.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter2.owner = fighter2;
+    fighter1 = { id: h1.id, name: h1.name, iconImg: h1.iconImg, iconFallback: h1.iconFallback, move: h1.move, range: h1.range, passive: h1.passive, sidekick: h1.sidekick, sidekicks: [], cardBack: h1.cardBack, abilityCard: h1.abilityCard, maxHp: h1.hp, hp: h1.hp, pos: startNode1, startTurnPos: startNode1, setupAnchorPos: startNode1, isHero: true, deck: createDeck(h1), hand: [], discard: [], mulliganUsed: false, size: (h1.id === 'alice' ? 'BIG' : null), form: (h1.id==='jekyll'?'JEKYLL':null), rage: (h1.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter1.owner = fighter1;
+    fighter2 = { id: h2.id, name: h2.name, iconImg: h2.iconImg, iconFallback: h2.iconFallback, move: h2.move, range: h2.range, passive: h2.passive, sidekick: h2.sidekick, sidekicks: [], cardBack: h2.cardBack, abilityCard: h2.abilityCard, maxHp: h2.hp, hp: h2.hp, pos: startNode2, startTurnPos: startNode2, setupAnchorPos: startNode2, isHero: true, deck: createDeck(h2), hand: [], discard: [], mulliganUsed: false, size: (h2.id === 'alice' ? 'BIG' : null), form: (h2.id==='jekyll'?'JEKYLL':null), rage: (h2.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter2.owner = fighter2;
     
     for (let i = 0; i < 5; i++) { drawCard(fighter1, true); drawCard(fighter2, true); }
     
@@ -2691,9 +2696,15 @@ function launchBattle(forcedStartingPlayer = null) {
     };
     if (currentGameMode === 'multi' || currentGameMode === 'online') {
       const setupOrder = startingPlayer === 2 ? [2, 1] : [1, 2];
+      setupOrder.forEach((pNum) => {
+        const f = pNum === 1 ? fighter1 : fighter2;
+        setupQueue.push({ type: 'MULLIGAN', player: pNum, fighter: f });
+      });
       setupOrder.forEach(enqueueSetupFor);
     } else {
+      setupQueue.push({ type: 'MULLIGAN', player: 1, fighter: fighter1 });
       enqueueSetupFor(1);
+      if (typeof brmAiEvaluateInitialMulligan === 'function') brmAiEvaluateInitialMulligan(fighter2);
       autoPlaceAiSidekicks(fighter2); if (fighter2.id === 'alice') fighter2.size = 'BIG'; brm3InitializeFog(fighter2);
     }
 
@@ -2760,6 +2771,26 @@ function processNextSetupStep() {
     setBannerLog(`🌫️ PREPARAÇÃO (Jogador ${currentSetupTask.player}): Posicione a ficha de névoa (${currentSetupTask.index}/${currentSetupTask.total}) em um espaço diferente da zona de ${currentSetupTask.fighter.name}. Clique num espaço verde!`, 'sys', true);
     updateArenaUI(true);
   }
+  else if (currentSetupTask.type === 'MULLIGAN') {
+    interactionState = 'SETUP_MULLIGAN';
+    const f = currentSetupTask.fighter;
+    const pNum = currentSetupTask.player;
+    const isBuildingOnlineInit = currentGameMode === 'online' && !(typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.());
+    if (isBuildingOnlineInit || (currentGameMode === 'online' && pNum !== onlineMySeat)) {
+      const m = document.getElementById('mulligan-modal');
+      if (m) m.classList.remove('active');
+      setBannerLog(`🃏 MULLIGAN: Aguardando Jogador ${pNum} (${f.name}) decidir sobre a mão inicial (Online)...`, 'sys', true);
+      updateArenaUI(true);
+    } else if (currentGameMode === 'multi') {
+      setBannerLog(`🃏 MULLIGAN (Jogador ${pNum}): ${f.name} pode manter a mão inicial ou fazer Mulligan 1 vez.`, 'sys', true);
+      updateArenaUI(true);
+      if (!localHandLocked()) openMulliganModalForTask(currentSetupTask);
+    } else {
+      setBannerLog(`🃏 MULLIGAN (Jogador ${pNum}): Revise suas 5 cartas iniciais — você pode fazer Mulligan 1 vez!`, 'sys', true);
+      updateArenaUI(true);
+      openMulliganModalForTask(currentSetupTask);
+    }
+  }
   else if (currentSetupTask.type === 'ALICE_SIZE') {
     interactionState = 'SETUP_ALICE_SIZE';
     let modal = document.getElementById('alice-size-modal');
@@ -2779,6 +2810,85 @@ function confirmAliceInitialSize(chosenSize) {
   if (isOnlineWaitingOpponent()) return;
   if (interactionState !== 'SETUP_ALICE_SIZE' || !currentSetupTask) return;
   let f = currentSetupTask.fighter; f.size = chosenSize; window.BRMatchedFX?.heroAbility('alice', f.pos, 'size'); document.getElementById('alice-size-modal').classList.remove('active'); playSoundEffect('confirm.mp3', 620, 'triangle', 0.15); addBattleLog(`🍄 ${f.name} iniciou no modo ${chosenSize === 'BIG' ? 'GIGANTE (+2 Ataque)' : 'PEQUENA (+1 Defesa)'}.`, currentSetupTask.player === 1 ? 'p1' : 'p2'); processNextSetupStep();
+}
+function brmShufflePile(pile) {
+  if (!Array.isArray(pile)) return;
+  for (let i = pile.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pile[i], pile[j]] = [pile[j], pile[i]];
+  }
+}
+function brmExecuteMulligan(fighter) {
+  if (!fighter || fighter.mulliganUsed) return false;
+  fighter.mulliganUsed = true;
+  const count = Array.isArray(fighter.hand) && fighter.hand.length > 0 ? fighter.hand.length : 5;
+  while (fighter.hand.length > 0) fighter.deck.push(fighter.hand.pop());
+  brmShufflePile(fighter.deck);
+  for (let i = 0; i < count; i++) {
+    if (!drawCard(fighter, true)) break;
+  }
+  return true;
+}
+function brmAiEvaluateInitialMulligan(aiFighter) {
+  if (!aiFighter || aiFighter.mulliganUsed || !Array.isArray(aiFighter.hand)) return false;
+  const hasOffense = aiFighter.hand.some(c => c && (c.type === 'ATAQUE' || c.type === 'VERSATIL'));
+  const hasDefense = aiFighter.hand.some(c => c && (c.type === 'DEFESA' || c.type === 'VERSATIL'));
+  if (!hasOffense || !hasDefense) {
+    if (brmExecuteMulligan(aiFighter)) {
+      addBattleLog(`🔄 MULLIGAN: ${aiFighter.name} (IA) embaralhou a mão inicial e comprou 5 novas cartas.`, 'p2');
+      return true;
+    }
+  }
+  return false;
+}
+function openMulliganModalForTask(task) {
+  if (!task || !task.fighter) return;
+  const modal = document.getElementById('mulligan-modal');
+  if (!modal) return;
+  const f = task.fighter;
+  const titleEl = document.getElementById('mulligan-modal-title');
+  if (titleEl) titleEl.textContent = `🃏 MULLIGAN — JOGADOR ${task.player} (${f.name.toUpperCase()})`;
+  const grid = document.getElementById('mulligan-cards-grid');
+  if (grid) {
+    grid.replaceChildren();
+    (f.hand || []).forEach((card) => {
+      const tile = document.createElement('div');
+      tile.className = 'mulligan-card-tile';
+      tile.title = `${card.titlePt || card.name} (${card.type} · Valor ${card.val || 0} · Reforço ${card.boost || 0}) — clique para ampliar`;
+      if (card.img && typeof formatCardUrl === 'function') {
+        tile.style.backgroundImage = formatCardUrl(card.img);
+      }
+      const fb = document.createElement('div');
+      fb.className = 'mulligan-card-fallback';
+      fb.textContent = `${card.titlePt || card.name} (${card.val || 0})`;
+      tile.appendChild(fb);
+      tile.onclick = () => { if (typeof inspectCard === 'function') inspectCard(card, f.id); };
+      grid.appendChild(tile);
+    });
+  }
+  const redrawBtn = modal.querySelector ? modal.querySelector('.mulligan-redraw-btn') : null;
+  if (redrawBtn) redrawBtn.disabled = !!f.mulliganUsed;
+  modal.classList.add('active');
+}
+function confirmMulliganDecision(doMulligan) {
+  if (localHandLocked() || isOnlineWaitingOpponent()) return;
+  if (interactionState !== 'SETUP_MULLIGAN' || !currentSetupTask) return;
+  const f = currentSetupTask.fighter;
+  const pNum = currentSetupTask.player;
+  const modal = document.getElementById('mulligan-modal');
+  if (modal) modal.classList.remove('active');
+  if (doMulligan && !f.mulliganUsed) {
+    brmExecuteMulligan(f);
+    playSoundEffect('card_draw.mp3', 560, 'triangle', 0.2);
+    addBattleLog(`🔄 MULLIGAN: Jogador ${pNum} (${f.name}) trocou a mão inicial (1/1) e comprou 5 novas cartas!`, pNum === 1 ? 'p1' : 'p2');
+    if (typeof brmOnlineShowTurnToast === 'function' && (currentGameMode !== 'online' || onlineMySeat === pNum)) {
+      brmOnlineShowTurnToast(`🔄 Mulligan feito! Nova mão de 5 cartas comprada.`, 'turn', 2600);
+    }
+  } else {
+    playSoundEffect('confirm.mp3', 620, 'triangle', 0.15);
+    addBattleLog(`✓ MÃO MANTIDA: Jogador ${pNum} (${f.name}) decidiu jogar com a mão inicial.`, pNum === 1 ? 'p1' : 'p2');
+  }
+  processNextSetupStep();
 }
 function resetBattle() {
   if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
@@ -3315,7 +3425,7 @@ function onCellClicked(cellId) {
     return;
   }
 
-  if (interactionState === 'IDLE' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'DEFEND_SELECT_CARD' || interactionState === 'ATTACK_BOOST_SELECT' || interactionState === 'ARTHUR_PRE_BOOST_SELECT' || interactionState === 'CHOOSE_COMBAT_MOVER') return;
+  if (interactionState === 'IDLE' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_MULLIGAN' || interactionState === 'DEFEND_SELECT_CARD' || interactionState === 'ATTACK_BOOST_SELECT' || interactionState === 'ARTHUR_PRE_BOOST_SELECT' || interactionState === 'CHOOSE_COMBAT_MOVER') return;
   let clicked = getFighterAt(cellId); let currentOwner = activePlayer === 1 ? fighter1 : fighter2;
   
   if (interactionState === 'MANEUVER_QUEUE') {
@@ -7531,6 +7641,7 @@ function exitToMenu() {
   document.getElementById('game-over-overlay').style.display = 'none';
   document.getElementById('discard-modal').classList.remove('active');
   document.getElementById('alice-size-modal').classList.remove('active');
+  const mExit = document.getElementById('mulligan-modal'); if (mExit) mExit.classList.remove('active');
   document.getElementById('prophecy-modal').classList.remove('active');
   document.getElementById('looking-glass-modal')?.classList.remove('active');
   document.getElementById('opponent-hand-modal')?.classList.remove('active');
@@ -7807,7 +7918,7 @@ function loadHeroLibrary(heroId) {
 function updateArenaUI(forceInitNodes = false) {
   if (typeof window !== 'undefined' && window.BRMatchedAudio) { window.BRMatchedAudio.healthChanged?.(fighter1); window.BRMatchedAudio.healthChanged?.(fighter2); }
   const privacyCoverActive = localHandLocked();
-  const isSetupState = (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_FOG'); const isDefendingState = (interactionState === 'DEFEND_SELECT_CARD'); const isAtkBoostState = (interactionState === 'ATTACK_BOOST_SELECT' || interactionState === 'ARTHUR_PRE_BOOST_SELECT'); const isHandPickState = (interactionState === 'HAND_CARD_PICK' && !!pendingHandPick);
+  const isSetupState = (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_MULLIGAN'); const isDefendingState = (interactionState === 'DEFEND_SELECT_CARD'); const isAtkBoostState = (interactionState === 'ATTACK_BOOST_SELECT' || interactionState === 'ARTHUR_PRE_BOOST_SELECT'); const isHandPickState = (interactionState === 'HAND_CARD_PICK' && !!pendingHandPick);
   const displayedPlayerNum = isHandPickState ? pendingHandPick.controller : (isSetupState ? (currentSetupTask ? currentSetupTask.player : 1) : (isDefendingState ? (activePlayer === 1 ? 2 : 1) : activePlayer)); const currentFighter = (displayedPlayerNum === 1) ? fighter1 : fighter2;
   
   let p1Extra = fighter1.id === 'alice' ? `<span class="size-pill ${fighter1.size.toLowerCase()}">${fighter1.size}</span>` : (fighter1.id === 'sinbad' ? `<span class="voyage-pill">Viagens: ${countVoyages(fighter1)}</span>` : '');
@@ -8384,9 +8495,9 @@ function brmOnlineNotifyTurnIfNeeded() {
       playSoundEffect('confirm.mp3', 620, 'sine', 0.2);
       brmOnlineShowTurnToast('⚔️ É A SUA VEZ!', 'turn');
       if (typeof document !== 'undefined' && document.hidden) document.title = '🔔 SUA VEZ! — BRMATCHED';
-    } else if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_ALICE_SIZE') {
+    } else if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_MULLIGAN') {
       playSoundEffect('confirm.mp3', 560, 'sine', 0.16);
-      brmOnlineShowTurnToast('📍 SUA VEZ NA PREPARAÇÃO!', 'turn');
+      brmOnlineShowTurnToast(interactionState === 'SETUP_MULLIGAN' ? '🃏 SUA VEZ: MULLIGAN DA MÃO INICIAL!' : '📍 SUA VEZ NA PREPARAÇÃO!', 'turn');
     }
   }
   brmOnlineWasWaiting = waitingNow;
@@ -8700,6 +8811,14 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
       aliceModal.classList.add('active');
     } else {
       aliceModal.classList.remove('active');
+    }
+  }
+  const mulliganModal = document.getElementById('mulligan-modal');
+  if (mulliganModal) {
+    if (interactionState === 'SETUP_MULLIGAN' && currentSetupTask && currentSetupTask.player === onlineMySeat) {
+      openMulliganModalForTask(currentSetupTask);
+    } else {
+      mulliganModal.classList.remove('active');
     }
   }
   if (onlineMySeat === 0) {
@@ -9258,7 +9377,7 @@ function onlineStartFromServer(room, mySeat) {
   hideCardPreview();
   window.BRMatchedFinalFX?.reset();
   const goOverlay = document.getElementById('game-over-overlay'); if (goOverlay) goOverlay.style.display = 'none';
-  ['discard-modal', 'v59-choice-modal', 'alice-size-modal', 'prophecy-modal', 'inspect-hand-modal'].forEach(id => {
+  ['discard-modal', 'v59-choice-modal', 'alice-size-modal', 'mulligan-modal', 'prophecy-modal', 'inspect-hand-modal'].forEach(id => {
     const el = document.getElementById(id); if (el) el.classList.remove('active');
   });
   v59ChoiceActive = false;
@@ -9323,6 +9442,10 @@ function brmOnlineHandleTurnTimeout() {
   if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) {
     const firstOpt = pendingBoardPick.options?.[0];
     if (firstOpt && typeof finishBoardDirectPick === 'function') { finishBoardDirectPick(firstOpt); return true; }
+  }
+  if (interactionState === 'SETUP_MULLIGAN' && typeof confirmMulliganDecision === 'function') {
+    confirmMulliganDecision(false);
+    return true;
   }
   if (interactionState === 'SETUP_ALICE_SIZE' && typeof confirmAliceInitialSize === 'function') {
     confirmAliceInitialSize('BIG');
