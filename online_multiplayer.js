@@ -390,6 +390,7 @@
   }
 
   let syncChain = Promise.resolve();
+  let syncTicket = 0;
   function scheduleSync(eventLabel = '', opponentOps = []) {
     if (!state.inMatch || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
     if (state.applyingRemote) {
@@ -410,11 +411,12 @@
       });
     }
     clearTimeout(state.syncTimer);
-    syncChain = syncChain.then(() => doPushStateNow(eventLabel, opponentOps)).catch(() => {});
+    const ticket = ++syncTicket;
+    syncChain = syncChain.then(() => doPushStateNow(eventLabel, opponentOps, ticket)).catch(() => {});
     return syncChain;
   }
 
-  async function doPushStateNow(eventLabel = '', opponentOps = []) {
+  async function doPushStateNow(eventLabel = '', opponentOps = [], ticket = syncTicket) {
     if (!state.inMatch || state.applyingRemote || !state.roomCode || !state.token || state.isSpectator || state.seat === 0) return;
     if (typeof window.onlineExportLocalState !== 'function') return;
     const exported = window.onlineExportLocalState();
@@ -461,7 +463,7 @@
       }
       if (res?.room) {
         state.room = res.room;
-        if (mergedOps.length && res.room.gameState) {
+        if (mergedOps.length && res.room.gameState && ticket === syncTicket && eventLabel !== 'combat-reveal') {
           applyRemoteState(res.room.gameState);
         }
       }
@@ -1088,10 +1090,20 @@
           return;
         }
         slotEl.classList.remove('is-ready');
-        slotEl.innerHTML =
-          `<div class="ol-slot-title">JOGADOR ${num} ${p.seat === state.seat ? '(VOCÊ)' : ''} · ${p.connected ? '🟢 Online' : '🟡 Offline'}</div>` +
-          `<div class="ol-slot-name">${p.name}</div>` +
-          `<div class="ol-slot-hero" style="color:#94a3b8;">Aguardando o 2º jogador para escolher heróis...</div>`;
+        slotEl.innerHTML = '';
+        const tDiv = document.createElement('div');
+        tDiv.className = 'ol-slot-title';
+        tDiv.textContent = `JOGADOR ${num} ${p.seat === state.seat ? '(VOCÊ)' : ''} · ${p.connected ? '🟢 Online' : '🟡 Offline'}`;
+        const nDiv = document.createElement('div');
+        nDiv.className = 'ol-slot-name';
+        nDiv.textContent = p.name || `Jogador ${num}`;
+        const hDiv = document.createElement('div');
+        hDiv.className = 'ol-slot-hero';
+        hDiv.style.color = '#94a3b8';
+        hDiv.textContent = 'Aguardando o 2º jogador para escolher heróis...';
+        slotEl.appendChild(tDiv);
+        slotEl.appendChild(nDiv);
+        slotEl.appendChild(hDiv);
       };
       renderSlot($('ol-slot-p1'), p1, 1);
       renderSlot($('ol-slot-p2'), p2, 2);
@@ -1107,9 +1119,10 @@
     renderOnlineHeroColumn(2, p2);
     renderOnlineArenaPreview(state.room.mapId);
 
-    const me = state.seat === 1 ? p1 : p2;
+    const me = state.seat === 1 ? p1 : (state.seat === 2 ? p2 : null);
     const randHeroBtn = $('ol-btn-random-hero');
     if (randHeroBtn) {
+      randHeroBtn.hidden = state.isSpectator || state.seat <= 0;
       const heroIsRandom = me?.heroId === 'random';
       randHeroBtn.classList.toggle('is-random-active', heroIsRandom);
       randHeroBtn.textContent = heroIsRandom ? '🎲 HERÓI: ALEATÓRIO ✓' : '🎲 HERÓI ALEATÓRIO';
@@ -1174,7 +1187,9 @@
       msgs.forEach((m) => {
         const div = document.createElement('div');
         div.className = `ol-chat-msg seat-${m.seat}`;
-        div.innerHTML = `<strong>${m.author}:</strong> `;
+        const strong = document.createElement('strong');
+        strong.textContent = `${m.author || 'Jogador'}: `;
+        div.appendChild(strong);
         const txt = document.createElement('span');
         txt.textContent = m.text;
         div.appendChild(txt);
