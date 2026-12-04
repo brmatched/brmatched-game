@@ -81,6 +81,7 @@
       const data = {
         version:VERSION, savedAt:new Date().toISOString(),
         mode:currentGameMode, player:activePlayer, actions:actionsLeft,
+        startingPlayer:(typeof startingPlayer !== 'undefined' && startingPlayer === 2) ? 2 : 1,
         f1:clone(fighter1), f2:clone(fighter2),
         heroIdx:[p1HeroIdx,p2HeroIdx], arena:activeArenaId,
         closedDoors: (typeof brm4ClosedDoors !== 'undefined' && brm4ClosedDoors instanceof Set) ? [...brm4ClosedDoors] : [],
@@ -164,6 +165,7 @@
       isMapEditorActive=false;draggedNodeId=null;edgeSourceNode=null;edgeDelSourceNode=null;
       fighter1=rebindFighter(state.f1,h1);fighter2=rebindFighter(state.f2,h2);
       activePlayer=state.player;actionsLeft=state.actions;
+      if (typeof startingPlayer !== 'undefined') startingPlayer = state.startingPlayer === 2 ? 2 : 1;
       activeArenaId=savedMapId; selectedBattleArena=savedMapId;
       // NUNCA autorizar a mão local automaticamente após retomar.
       localHandAuthorizedPlayer=0;localHandPendingPlayer=0;

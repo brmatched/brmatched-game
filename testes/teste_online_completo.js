@@ -152,23 +152,38 @@ function makeClientSandbox() {
   assert(st1.f2Masked && st2.f1Masked && st2.f2Real, 'Privacidade das mãos deve ser preservada');
   ok('1. Lobby + Início em Heorot (Beowulf × Chapeuzinho) com mãos privadas');
 
-  // 2) Setup: J1 coloca Wiglaf -> sync -> J2 coloca Caçador -> sync
-  vm.runInContext(`
-    const valid1 = BOARD_NODES.map(n=>n.id).find(id => id !== fighter1.pos && id !== fighter2.pos && isSameConnectedSetupArea(fighter1.pos, id));
-    onCellClicked(valid1);
-  `, p1.ctx);
-  await syncFrom(p1, c1.token, p2, 2, c2.token, 'p1-setup-wiglaf');
-  const afterP1Setup = vm.runInContext(`({ is: interactionState, taskP: currentSetupTask?.player, wiglafs: fighter1.sidekicks.length })`, p2.ctx);
-  assert(afterP1Setup.is === 'SETUP_SIDEKICKS' && afterP1Setup.taskP === 2 && afterP1Setup.wiglafs === 1, 'J2 deve receber a vez de posicionar o Caçador');
+  // 2) Setup: respeita a ordem do sorteio inicial (startingPlayer = 1 ou 2)
+  const firstSeat = initState.startingPlayer === 2 ? 2 : 1;
+  const secondSeat = firstSeat === 1 ? 2 : 1;
+  assert(st1.taskP === firstSeat && st2.taskP === firstSeat, `Quem venceu o sorteio (J${firstSeat}) deve começar a preparação`);
+  const firstCli = firstSeat === 1 ? p1 : p2;
+  const firstTok = firstSeat === 1 ? c1.token : c2.token;
+  const secondCli = secondSeat === 1 ? p1 : p2;
+  const secondTok = secondSeat === 1 ? c1.token : c2.token;
 
   vm.runInContext(`
-    const valid2 = BOARD_NODES.map(n=>n.id).find(id => !isNodeOccupied(id) && isSameConnectedSetupArea(fighter2.pos, id));
+    const myF = ${firstSeat} === 1 ? fighter1 : fighter2;
+    const valid1 = BOARD_NODES.map(n=>n.id).find(id => id !== fighter1.pos && id !== fighter2.pos && isSameConnectedSetupArea(myF.pos, id));
+    onCellClicked(valid1);
+  `, firstCli.ctx);
+  await syncFrom(firstCli, firstTok, secondCli, secondSeat, secondTok, 'first-setup');
+  const afterFirstSetup = vm.runInContext(`({ is: interactionState, taskP: currentSetupTask?.player, skFirst: (${firstSeat} === 1 ? fighter1 : fighter2).sidekicks.length })`, secondCli.ctx);
+  assert(afterFirstSetup.is === 'SETUP_SIDEKICKS' && afterFirstSetup.taskP === secondSeat && afterFirstSetup.skFirst === 1, `J${secondSeat} deve receber a vez da preparação após J${firstSeat}`);
+
+  vm.runInContext(`
+    const myF = ${secondSeat} === 1 ? fighter1 : fighter2;
+    const valid2 = BOARD_NODES.map(n=>n.id).find(id => !isNodeOccupied(id) && isSameConnectedSetupArea(myF.pos, id));
     onCellClicked(valid2);
-  `, p2.ctx);
-  await syncFrom(p2, c2.token, p1, 1, c1.token, 'p2-setup-hunter');
-  const afterAllSetup = vm.runInContext(`({ is: interactionState, ap: activePlayer, al: actionsLeft, hunters: fighter2.sidekicks.length })`, p1.ctx);
-  assert(afterAllSetup.is === 'IDLE' && afterAllSetup.ap === 1 && afterAllSetup.al === 2 && afterAllSetup.hunters === 1, 'Preparação completa deve iniciar Turno 1 do J1');
-  ok('2. Preparação bilateral sincronizada (J1 posicionou Wiglaf, J2 posicionou Caçador)');
+  `, secondCli.ctx);
+  await syncFrom(secondCli, secondTok, firstCli, firstSeat, firstTok, 'second-setup');
+  const afterAllSetup = vm.runInContext(`({ is: interactionState, ap: activePlayer, al: actionsLeft, wiglafs: fighter1.sidekicks.length, hunters: fighter2.sidekicks.length })`, firstCli.ctx);
+  assert(afterAllSetup.is === 'IDLE' && afterAllSetup.ap === firstSeat && afterAllSetup.al === 2 && afterAllSetup.wiglafs === 1 && afterAllSetup.hunters === 1, `Preparação completa deve iniciar Turno 1 do sorteado (J${firstSeat})`);
+  // Garantir J1 ativo para os testes fixos dos passos 3 e 4
+  if (firstSeat !== 1) {
+    vm.runInContext(`activePlayer = 1; actionsLeft = 2; interactionState = 'IDLE';`, p1.ctx);
+    await syncFrom(p1, c1.token, p2, 2, c2.token, 'force-p1-for-step4');
+  }
+  ok(`2. Sorteio inicial (J${firstSeat}) + preparação bilateral sincronizada (Wiglaf e Caçador)`);
 
   // 3) Porta Tática de Heorot sincronizada
   vm.runInContext(`

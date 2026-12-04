@@ -288,7 +288,7 @@ function releaseLocalPrivateEffectViewer() {
   updateArenaUI();
 }
 
-let fighter1 = {}, fighter2 = {}, activePlayer = 1, actionsLeft = 2, isGameOver = false, isProcessingTurn = false;
+let fighter1 = {}, fighter2 = {}, activePlayer = 1, startingPlayer = 1, actionsLeft = 2, isGameOver = false, isProcessingTurn = false;
 let lastDefeatByExhaustion = false;
 let interactionState = 'IDLE', maneuverFightersQueue = [], currentManeuverActor = null, currentManeuverBoostBonus = 0, isSelectingBoostCard = false;
 let tempAttackCardIdx = -1, tempAttacker = null, tempTarget = null, pendingAttackCard = null, pendingDefenseCard = null, pendingArthurBoostCard = null;
@@ -2633,7 +2633,7 @@ function autoPlaceAiSidekicks(fighter) {
   }
 }
 
-function launchBattle() {
+function launchBattle(forcedStartingPlayer = null) {
   try {
     if (!p1Confirmed || (currentGameMode === 'multi' && !p2Confirmed)) {
       updateConfirmButtons(); return;
@@ -2665,7 +2665,15 @@ function launchBattle() {
     
     for (let i = 0; i < 5; i++) { drawCard(fighter1, true); drawCard(fighter2, true); }
     
-    activePlayer = 1; actionsLeft = 2; isGameOver = false; lastDefeatByExhaustion = false; isProcessingTurn = false; maneuverFightersQueue = []; currentManeuverActor = null; currentManeuverBoostBonus = 0; isSelectingBoostCard = false; postCombatQueue = []; pendingWingedFrenzyRevive = null; pendingJackalopeHorns = null; bigfootTurnEndProcessed = false; pendingBigfootZoneSelection = null; pendingBoardPick = null; pendingHandPick = null; closeHandPickConfirmModal(); pendingInspectHandCallback = null; tempAttackCardIdx = -1; tempAttacker = null; tempTarget = null; pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null; pendingTeleportUnit = null; pendingBewildermentChoice = false; pendingTeleportController = 0; pendingBewildermentAfterEffect = null; pendingCombatMoveChoice = null;
+    startingPlayer = (forcedStartingPlayer === 1 || forcedStartingPlayer === 2)
+      ? forcedStartingPlayer
+      : ((Math.random() < 0.5) ? 1 : 2);
+    activePlayer = (currentGameMode === 'solo') ? 1 : startingPlayer; actionsLeft = 2; isGameOver = false; lastDefeatByExhaustion = false; isProcessingTurn = false; maneuverFightersQueue = []; currentManeuverActor = null; currentManeuverBoostBonus = 0; isSelectingBoostCard = false; postCombatQueue = []; pendingWingedFrenzyRevive = null; pendingJackalopeHorns = null; bigfootTurnEndProcessed = false; pendingBigfootZoneSelection = null; pendingBoardPick = null; pendingHandPick = null; closeHandPickConfirmModal(); pendingInspectHandCallback = null; tempAttackCardIdx = -1; tempAttacker = null; tempTarget = null; pendingAttackCard = null; pendingDefenseCard = null; pendingArthurBoostCard = null; pendingTeleportUnit = null; pendingBewildermentChoice = false; pendingTeleportController = 0; pendingBewildermentAfterEffect = null; pendingCombatMoveChoice = null;
+    const starterFighter = startingPlayer === 1 ? fighter1 : fighter2;
+    const starterLabel = (currentGameMode === 'solo' && startingPlayer === 2)
+      ? `${starterFighter.name} (IA)`
+      : `Jogador ${startingPlayer} (${starterFighter.name})`;
+    addBattleLog(`🎲 SORTEIO INICIAL: ${starterLabel} venceu o sorteio e começa a partida!`, startingPlayer === 1 ? 'p1' : 'p2');
     
     const hudP1Ico = document.getElementById('hud-p1-ico'); if (hudP1Ico) { if (fighter1.iconImg) { hudP1Ico.style.backgroundImage = safeBgImg(fighter1.iconImg); hudP1Ico.innerText = ''; } else { hudP1Ico.style.backgroundImage = 'none'; hudP1Ico.innerText = fighter1.iconFallback; } }
     const p1Pass = document.getElementById('hud-p1-passive'); if (p1Pass) p1Pass.innerText = fighter1.passive;
@@ -2675,21 +2683,74 @@ function launchBattle() {
     
     applyArenaMap(activeArenaId); drawBoardSvg();
     setupQueue = [];
-    if (fighter1.sidekick) { for (let i = 0; i < fighter1.sidekick.count; i++) { setupQueue.push({ type: 'PLACE_SIDEKICK', player: 1, fighter: fighter1, index: i + 1, total: fighter1.sidekick.count }); } }
-    if (fighter1.id === 'alice') { setupQueue.push({ type: 'ALICE_SIZE', player: 1, fighter: fighter1 }); }
-    if (fighter1.id === 'invisible') { fighter1.fogNodes = []; for (let i = 0; i < 3; i++) { setupQueue.push({ type: 'PLACE_FOG', player: 1, fighter: fighter1, index: i + 1, total: 3 }); } }
+    const enqueueSetupFor = (playerNum) => {
+      const f = playerNum === 1 ? fighter1 : fighter2;
+      if (f.sidekick) { for (let i = 0; i < f.sidekick.count; i++) { setupQueue.push({ type: 'PLACE_SIDEKICK', player: playerNum, fighter: f, index: i + 1, total: f.sidekick.count }); } }
+      if (f.id === 'alice') { setupQueue.push({ type: 'ALICE_SIZE', player: playerNum, fighter: f }); }
+      if (f.id === 'invisible') { f.fogNodes = []; for (let i = 0; i < 3; i++) { setupQueue.push({ type: 'PLACE_FOG', player: playerNum, fighter: f, index: i + 1, total: 3 }); } }
+    };
     if (currentGameMode === 'multi' || currentGameMode === 'online') {
-      if (fighter2.sidekick) { for (let i = 0; i < fighter2.sidekick.count; i++) { setupQueue.push({ type: 'PLACE_SIDEKICK', player: 2, fighter: fighter2, index: i + 1, total: fighter2.sidekick.count }); } }
-      if (fighter2.id === 'alice') { setupQueue.push({ type: 'ALICE_SIZE', player: 2, fighter: fighter2 }); }
-      if (fighter2.id === 'invisible') { fighter2.fogNodes = []; for (let i = 0; i < 3; i++) { setupQueue.push({ type: 'PLACE_FOG', player: 2, fighter: fighter2, index: i + 1, total: 3 }); } }
-    } else { autoPlaceAiSidekicks(fighter2); if (fighter2.id === 'alice') fighter2.size = 'BIG'; brm3InitializeFog(fighter2); }
+      const setupOrder = startingPlayer === 2 ? [2, 1] : [1, 2];
+      setupOrder.forEach(enqueueSetupFor);
+    } else {
+      enqueueSetupFor(1);
+      autoPlaceAiSidekicks(fighter2); if (fighter2.id === 'alice') fighter2.size = 'BIG'; brm3InitializeFog(fighter2);
+    }
 
-    showScreen('arena-screen'); window.BRMatchedExtraFX?.opening(); playSoundEffect('battle_start.mp3', 523, 'sine', 0.25); processNextSetupStep();
+    showScreen('arena-screen'); window.BRMatchedExtraFX?.opening(); playSoundEffect('battle_start.mp3', 523, 'sine', 0.25);
+    if (currentGameMode !== 'online' && typeof brmOnlineShowTurnToast === 'function') {
+      brmOnlineShowTurnToast(`🎲 SORTEIO: ${starterLabel} começa a partida!`, 'turn', 4200);
+    }
+    processNextSetupStep();
   } catch(e) { console.error("Erro ao Iniciar Batalha:", e); alert("Erro ao iniciar a batalha: " + e.message); }
 }
 
 function processNextSetupStep() {
-  if (setupQueue.length === 0) { interactionState = 'IDLE'; currentSetupTask = null; activePlayer = 1; actionsLeft = 2; setBannerLog(`⚔️ Preparação concluída! Turno de ${fighter1.name} iniciado!`, 'sys'); updateArenaUI(true); return; }
+  if (setupQueue.length === 0) {
+    interactionState = 'IDLE';
+    currentSetupTask = null;
+    activePlayer = startingPlayer === 2 ? 2 : 1;
+    actionsLeft = 2;
+    const starter = activePlayer === 1 ? fighter1 : fighter2;
+    const other = activePlayer === 1 ? fighter2 : fighter1;
+    const starterLabel = (currentGameMode === 'solo' && activePlayer === 2)
+      ? `${starter.name} (IA)`
+      : `Jogador ${activePlayer} (${starter.name})`;
+    const isBuildingOnlineInit = currentGameMode === 'online' && !(typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.());
+    if (isBuildingOnlineInit) {
+      if (typeof brmHasPendingTurnStartAbility === 'function' && brmHasPendingTurnStartAbility(starter, other)) {
+        interactionState = 'ONLINE_TURN_START';
+      }
+      setBannerLog(`🎲 Sorteio inicial: ${starterLabel} começa o Turno 1!`, 'sys');
+      updateArenaUI(true);
+      return;
+    }
+    if (currentGameMode === 'online' && activePlayer !== onlineMySeat && typeof brmHasPendingTurnStartAbility === 'function' && brmHasPendingTurnStartAbility(starter, other)) {
+      interactionState = 'ONLINE_TURN_START';
+      isProcessingTurn = false;
+      setBannerLog(`⏳ Aguardando ${starter.name} resolver habilidade de início de turno (Online)...`, 'sys', true);
+      updateArenaUI(true);
+      return;
+    }
+    setBannerLog(`⚔️ Preparação concluída! Turno 1 de ${starterLabel} iniciado!`, 'sys');
+    updateArenaUI(true);
+    if (currentGameMode === 'solo' && activePlayer === 2) {
+      brmRunTurnStartAbility();
+      return;
+    }
+    if (typeof brmHasPendingTurnStartAbility === 'function' && brmHasPendingTurnStartAbility(starter, other)) {
+      if (currentGameMode === 'online') {
+        brmRunTurnStartAbility(() => {
+          if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+            window.BRMatchedOnline.scheduleSync('turn-start-resolved');
+          }
+        });
+      } else {
+        brmRunTurnStartAbility();
+      }
+    }
+    return;
+  }
   currentSetupTask = setupQueue.shift();
   if (currentSetupTask.type === 'PLACE_SIDEKICK') { interactionState = 'SETUP_SIDEKICKS'; let f = currentSetupTask.fighter; let countTxt = currentSetupTask.total > 1 ? ` (${currentSetupTask.index}/${currentSetupTask.total})` : ''; setBannerLog(`📍 PREPARAÇÃO (Jogador ${currentSetupTask.player}): Onde deseja posicionar o ajudante ${f.sidekick.name}${countTxt} em uma casa livre da mesma região contínua de ${f.name}? Clique num espaço verde!`, 'sys', true); updateArenaUI(true); }
   else if (currentSetupTask.type === 'PLACE_FOG') {
@@ -6741,7 +6802,8 @@ function switchTurn() {
   brmAiLearnSettle();
   if (isGameOver) return; clearTimeout(aiTimer); clearTimeout(turnTransitionTimer); hideCardPreview();
   const finishedFighter = (activePlayer === 1) ? fighter1 : fighter2; const nextFighter = (activePlayer === 1) ? fighter2 : fighter1;
-  if (activePlayer === 2) brmBattleRound++;
+  const secondPlayer = (startingPlayer === 2) ? 1 : 2;
+  if (activePlayer === secondPlayer) brmBattleRound++;
   activePlayer = (activePlayer === 1) ? 2 : 1; actionsLeft = 2; interactionState = 'IDLE'; currentManeuverActor = null; maneuverFightersQueue = []; currentManeuverBoostBonus = 0; isSelectingBoostCard = false;
   // V97.8.2: Momentous Shift usa o INÍCIO DO TURNO ATUAL,
   // inclusive para quem defende no turno do adversário.
@@ -7787,7 +7849,7 @@ function updateArenaUI(forceInitNodes = false) {
     ? (onlineMySeat === 2 ? fighter2 : fighter1)
     : (currentGameMode === 'solo' ? fighter1 : (currentGameMode === 'multi' ? (localHandViewer() === 1 ? fighter1 : fighter2) : currentFighter));
   const waitingOnline = isOnlineWaitingOpponent();
-  const botIsActing = waitingOnline || (currentGameMode === 'solo' && activePlayer === 2 && !isDefendingState && !(isHandPickState && pendingHandPick.controller === 1));
+  const botIsActing = waitingOnline || (currentGameMode === 'solo' && activePlayer === 2 && !isSetupState && !isDefendingState && !(isHandPickState && pendingHandPick.controller === 1));
   const handCountLabel = document.getElementById('hand-count-display');
   if (handCountLabel) handCountLabel.textContent = `${handOwner.hand.length} ${handOwner.hand.length === 1 ? 'carta' : 'cartas'}`;
   const actionLabel=`Ações: ${actionsLeft} / 2`;
@@ -8284,7 +8346,7 @@ function brmDiscardRandomFromVictim(victim) {
   victim.discard.push(removed);
   return removed;
 }
-function brmOnlineShowTurnToast(text, kind = 'turn') {
+function brmOnlineShowTurnToast(text, kind = 'turn', durationMs = 3000) {
   if (typeof document === 'undefined' || !document.body) return;
   let el = document.getElementById('brm-online-turn-toast');
   if (!el) {
@@ -8299,7 +8361,7 @@ function brmOnlineShowTurnToast(text, kind = 'turn') {
   void el.offsetWidth;
   el.classList.add('is-show');
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => el.classList.remove('is-show'), 3000);
+  el._hideTimer = setTimeout(() => el.classList.remove('is-show'), Math.max(1200, Number(durationMs) || 3000));
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('focus', () => {
@@ -8457,6 +8519,7 @@ function onlineExportLocalState() {
   return {
     activeArenaId,
     activePlayer,
+    startingPlayer: startingPlayer === 2 ? 2 : 1,
     actionsLeft,
     interactionState,
     isGameOver,
@@ -8561,6 +8624,7 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   const hudP2Ico = document.getElementById('hud-p2-ico'); if (hudP2Ico) { if (fighter2.iconImg) { hudP2Ico.style.backgroundImage = safeBgImg(fighter2.iconImg); hudP2Ico.innerText = ''; } else { hudP2Ico.style.backgroundImage = 'none'; hudP2Ico.innerText = fighter2.iconFallback || ''; } }
   const p2Pass = document.getElementById('hud-p2-passive'); if (p2Pass) p2Pass.innerText = fighter2.passive || '';
   activePlayer = remote.activePlayer || 1;
+  startingPlayer = remote.startingPlayer === 2 ? 2 : 1;
   actionsLeft = Number.isInteger(remote.actionsLeft) ? remote.actionsLeft : 2;
   interactionState = remote.interactionState || 'IDLE';
   const wasAlreadyGameOver = isGameOver;
@@ -8674,11 +8738,14 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
   }
   if (interactionState === 'ONLINE_TURN_START' && activePlayer === onlineMySeat) {
     interactionState = 'IDLE';
-    brmRunTurnStartAbility(() => {
-      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
-        window.BRMatchedOnline.scheduleSync('turn-start-resolved');
-      }
-    });
+    setTimeout(() => {
+      if (isGameOver || activePlayer !== onlineMySeat) return;
+      brmRunTurnStartAbility(() => {
+        if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+          window.BRMatchedOnline.scheduleSync('turn-start-resolved');
+        }
+      });
+    }, 0);
     return;
   }
   if (interactionState === 'ONLINE_ROBIN_STEAL' && pendingOnlineEffect?.controllerPlayer === onlineMySeat) {
@@ -9204,6 +9271,12 @@ function onlineStartFromServer(room, mySeat) {
   if (typeof showScreen === 'function') showScreen('arena-screen');
   if (room.gameState) {
     onlineApplyServerState(room.gameState, mySeat, true);
+    const stP = startingPlayer === 2 ? 2 : 1;
+    const stF = stP === 1 ? fighter1 : fighter2;
+    const starterToast = (mySeat === stP)
+      ? `🎲 SORTEIO: VOCÊ (${stF?.name || 'J' + stP}) começa a partida!`
+      : `🎲 SORTEIO: Jogador ${stP} (${stF?.name || 'J' + stP}) começa a partida!`;
+    brmOnlineShowTurnToast(starterToast, 'turn', 4200);
   } else if (fighter1?.id && fighter2?.id) {
     updateArenaUI(true);
   }

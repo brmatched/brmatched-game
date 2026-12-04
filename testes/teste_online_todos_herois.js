@@ -87,7 +87,11 @@ function createClient(seat, roomCode, token, syncState) {
       isActive: () => !!syncState.started,
       isApplyingRemote: () => !!syncState.applying[seat],
       scheduleSync: (ev = '') => {
-        if (syncState.applying[seat] || seat === 0) return;
+        if (seat === 0) return;
+        if (syncState.applying[seat]) {
+          if (ev) setTimeout(() => ctx.BRMatchedOnline.scheduleSync(ev), 10);
+          return;
+        }
         pendingSync = pendingSync.then(() => syncState.pushFrom(seat, ev));
       },
       peekOpponentHand: async (reason = '') => {
@@ -218,6 +222,15 @@ async function startMatch(p1Hero, p2Hero, mapId) {
       const node = acting.eval(`getValidFogSetupNodes(currentSetupTask.fighter)[0]`);
       assert(Number.isInteger(node), `Sem casa válida de setup névoa para J${taskP}`);
       acting.eval(`onCellClicked(${node})`);
+    } else if (is1 === 'ONLINE_TURN_START' || is2 === 'ONLINE_TURN_START' || cli1.eval('v59ChoiceActive') || cli2.eval('v59ChoiceActive')) {
+      if (cli1.eval('v59ChoiceActive')) cli1.eval('typeof v59ActiveAutoResolve === "function" && v59ActiveAutoResolve()');
+      if (cli2.eval('v59ChoiceActive')) cli2.eval('typeof v59ActiveAutoResolve === "function" && v59ActiveAutoResolve()');
+      await sleep(25);
+      await cli1.flush();
+      await cli2.flush();
+      await syncState.pull(1);
+      await syncState.pull(2);
+      continue;
     } else {
       break;
     }
@@ -225,6 +238,11 @@ async function startMatch(p1Hero, p2Hero, mapId) {
     await syncState.pull(1);
     await syncState.pull(2);
   }
+  await sleep(30);
+  await cli1.flush();
+  await cli2.flush();
+  await syncState.pull(1);
+  await syncState.pull(2);
   assert(cli1.eval('interactionState') === 'IDLE' && cli2.eval('interactionState') === 'IDLE',
     `Setup não concluiu para ${p1Hero}×${p2Hero}: J1=${cli1.eval('interactionState')}, J2=${cli2.eval('interactionState')}`);
 
