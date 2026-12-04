@@ -2847,7 +2847,7 @@ function openMulliganModalForTask(task) {
   if (!modal) return;
   const f = task.fighter;
   const titleEl = document.getElementById('mulligan-modal-title');
-  if (titleEl) titleEl.textContent = `🃏 MÃO INICIAL — JOGADOR ${task.player} (${f.name.toUpperCase()})`;
+  if (titleEl) titleEl.textContent = `MÃO INICIAL — JOGADOR ${task.player} (${f.name.toUpperCase()})`;
   const qEl = document.getElementById('mulligan-modal-question');
   if (qEl) qEl.textContent = `Jogador ${task.player} (${f.name}), você deseja fazer Mulligan ou iniciar a partida com essas cartas?`;
   const grid = document.getElementById('mulligan-cards-grid');
@@ -2859,11 +2859,12 @@ function openMulliganModalForTask(task) {
       tile.title = `${card.titlePt || card.name} (${card.type} · Valor ${card.val || 0} · Reforço ${card.boost || 0}) — clique para ampliar`;
       if (card.img && typeof formatCardUrl === 'function') {
         tile.style.backgroundImage = formatCardUrl(card.img);
+      } else {
+        const fb = document.createElement('div');
+        fb.className = 'mulligan-card-fallback';
+        fb.textContent = `${card.titlePt || card.name} (${card.val || 0})`;
+        tile.appendChild(fb);
       }
-      const fb = document.createElement('div');
-      fb.className = 'mulligan-card-fallback';
-      fb.textContent = `${card.titlePt || card.name} (${card.val || 0})`;
-      tile.appendChild(fb);
       tile.onclick = () => { if (typeof inspectCard === 'function') inspectCard(card, f.id); };
       grid.appendChild(tile);
     });
