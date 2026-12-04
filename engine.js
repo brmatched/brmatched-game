@@ -321,6 +321,7 @@ let prophecySelected = [];
 let prophecyAvailable = [];
 let v59PendingChoices = [];
 let v59ChoiceActive = false;
+let v59ActiveAutoResolve = null;
 
 // V59: escolha explícita para efeitos com múltiplos alvos ou descartes.
 // O jogador que sofre o descarte escolhe qual carta perde; o autor do
@@ -601,6 +602,7 @@ function v59StartDirectHandPick(options, controllerPlayer, title, onChosen, priv
   const modal = document.getElementById('v59-choice-modal');
   if (modal) modal.classList.remove('active');
   v59ChoiceActive = false;
+  v59ActiveAutoResolve = null;
   const handOwner = controllerPlayer === 1 ? fighter1 : fighter2;
   const byCardIndex = new Map();
   let stopOption = null;
@@ -708,6 +710,7 @@ function v59StartDirectBoardPick(kind, options, controllerPlayer, title, onChose
   const modal = document.getElementById('v59-choice-modal');
   if (modal) modal.classList.remove('active');
   v59ChoiceActive = false;
+  v59ActiveAutoResolve = null;
   const prevState = interactionState;
   if (kind === 'FOG') {
     const fogOwner = options[0].fogOwner;
@@ -782,12 +785,15 @@ function v59Choose(options, controllerPlayer, title, onChosen, privateHand = fal
     v59ChoiceActive = true;
     const finalize = (opt) => {
       if (!v59ChoiceActive) return;
+      v59ActiveAutoResolve = null;
       if (typeof hideCardPreview === 'function') hideCardPreview();
-      v59ChoiceActive = false; modal.classList.remove('active', 'v59-simple-mode', 'v59-value-picker', 'v59-card-gallery', 'v59-target-mode');
+      v59ChoiceActive = false;
+  v59ActiveAutoResolve = null; modal.classList.remove('active', 'v59-simple-mode', 'v59-value-picker', 'v59-card-gallery', 'v59-target-mode');
       if (privateHand) releaseLocalPrivateEffectViewer();
       if (typeof window !== 'undefined') window.BRMatchedOptimizeFX?.choiceDone();
       onChosen(opt);
     };
+    v59ActiveAutoResolve = () => finalize(options[0]);
     if (typeof v59IsTargetSelectionMode === 'function' && v59IsTargetSelectionMode(options, title)) {
       v59BuildTargetChoiceModal(modal, options, title, finalize);
     } else if (typeof v59BuildSimpleChoiceModal === 'function') {
@@ -8533,10 +8539,10 @@ function onlineExportLocalState() {
   };
 }
 function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
-  if (!remote || !remote.fighter1 || !remote.fighter2) return;
-  if (brmOnlineCombatAnimating && !forceInitNodes) return;
-  if (v59ChoiceActive && !remote.isGameOver && !forceInitNodes) return;
-  if (isGameOver && !remote.isGameOver && !forceInitNodes) return;
+  if (!remote || !remote.fighter1 || !remote.fighter2) return true;
+  if (brmOnlineCombatAnimating && !forceInitNodes) return false;
+  if (v59ChoiceActive && !remote.isGameOver && !forceInitNodes) return false;
+  if (isGameOver && !remote.isGameOver && !forceInitNodes) return true;
   onlineMySeat = (mySeat === 0) ? 0 : (mySeat || onlineMySeat || 1);
   currentGameMode = 'online';
   const targetArena = (remote.activeArenaId && ARENAS_DATA[remote.activeArenaId]) ? remote.activeArenaId : activeArenaId;
@@ -9189,6 +9195,7 @@ function onlineStartFromServer(room, mySeat) {
     const el = document.getElementById(id); if (el) el.classList.remove('active');
   });
   v59ChoiceActive = false;
+  v59ActiveAutoResolve = null;
   brmResetHistory();
   const targetMap = room.gameState?.activeArenaId || room.mapId || 'marmoreal';
   selectedBattleArena = ARENAS_DATA[targetMap] ? targetMap : 'marmoreal';
@@ -9204,15 +9211,90 @@ function onlineStartFromServer(room, mySeat) {
   playSoundEffect('battle_start.mp3', 523, 'sine', 0.25);
 }
 function brmOnlineHandleTurnTimeout() {
-  if (currentGameMode !== 'online' || isGameOver || brmOnlineCombatAnimating) return;
-  if (onlineMySeat <= 0 || onlineControllingSeat() !== onlineMySeat) return;
+  if (currentGameMode !== 'online' || isGameOver || brmOnlineCombatAnimating) return false;
+  if (onlineMySeat <= 0 || onlineControllingSeat() !== onlineMySeat) return false;
+  const lgModal = document.getElementById('looking-glass-modal');
+  if (lgModal && lgModal.classList.contains('active')) {
+    if (typeof toggleLookingGlassChoice === 'function' && typeof confirmLookingGlassChoices === 'function') {
+      toggleLookingGlassChoice('draw');
+      toggleLookingGlassChoice('heal');
+      confirmLookingGlassChoices();
+      return true;
+    }
+  }
+  const inspectModal = document.getElementById('inspect-hand-modal');
+  if (inspectModal && inspectModal.classList.contains('active') && typeof closeInspectHandModal === 'function') {
+    closeInspectHandModal();
+    return true;
+  }
+  const oppHandModal = document.getElementById('opponent-hand-modal');
+  if (oppHandModal && oppHandModal.classList.contains('active')) {
+    const firstCard = document.getElementById('opponent-hand-grid')?.children?.[0];
+    if (firstCard && typeof firstCard.click === 'function') { firstCard.click(); return true; }
+  }
+  if (v59ChoiceActive && typeof v59ActiveAutoResolve === 'function') {
+    v59ActiveAutoResolve();
+    return true;
+  }
+  const v59Modal = document.getElementById('v59-choice-modal');
+  if (v59ChoiceActive || (v59Modal && v59Modal.classList.contains('active'))) {
+    const firstBtn = document.getElementById('v59-choice-options')?.querySelector?.('button')
+      || document.getElementById('v59-choice-options')?.children?.[0]
+      || v59Modal?.querySelector?.('button');
+    if (firstBtn && typeof firstBtn.click === 'function') { firstBtn.click(); return true; }
+  }
+  if (interactionState === 'HAND_CARD_PICK' && pendingHandPick) {
+    const firstOpt = pendingHandPick.options?.[0];
+    if (firstOpt && typeof finishHandCardPick === 'function') { finishHandCardPick(firstOpt); return true; }
+  }
+  if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) {
+    const firstOpt = pendingBoardPick.options?.[0];
+    if (firstOpt && typeof finishBoardDirectPick === 'function') { finishBoardDirectPick(firstOpt); return true; }
+  }
+  if (interactionState === 'SETUP_ALICE_SIZE' && typeof confirmAliceInitialSize === 'function') {
+    confirmAliceInitialSize('BIG');
+    return true;
+  }
+  if ((interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_FOG') && currentSetupTask && typeof onCellClicked === 'function') {
+    const f = currentSetupTask.fighter;
+    const node = interactionState === 'SETUP_FOG'
+      ? (BOARD_NODES.map(n => n.id).find(id => f && shareZone(f.pos, id) && !(f.fogNodes || []).includes(id) && !isNodeOccupied(id))
+        ?? BOARD_NODES.map(n => n.id).find(id => f && shareZone(f.pos, id) && !(f.fogNodes || []).includes(id)))
+      : (BOARD_NODES.map(n => n.id).find(id => f && shareZone(f.pos, id) && !isNodeOccupied(id))
+        ?? BOARD_NODES.map(n => n.id).find(id => !isNodeOccupied(id)));
+    if (Number.isInteger(node)) { onCellClicked(node); return true; }
+  }
   if (interactionState === 'DEFEND_SELECT_CARD') {
     addBattleLog('⏱️ Tempo esgotado na defesa: ataque recebido sem defesa.', onlineMySeat === 1 ? 'p1' : 'p2');
     onHumanDefenseSelected(-1);
-    return;
+    return true;
+  }
+  if (interactionState === 'ATTACK_BOOST_SELECT') {
+    addBattleLog('⏱️ Tempo esgotado no reforço: seguindo sem reforçar.', onlineMySeat === 1 ? 'p1' : 'p2');
+    onHumanAttackBoostSelected(-1);
+    return true;
   }
   if (['ATTACK_SELECT_ATTACKER', 'ATTACK_SELECT_TARGET', 'ARTHUR_PRE_BOOST_SELECT'].includes(interactionState)) {
     if (typeof cancelAttackSelection === 'function') cancelAttackSelection();
+  }
+  if (interactionState === 'BIGFOOT_ZONE_SELECT' && pendingBigfootZoneSelection?.unit && typeof onCellClicked === 'function') {
+    onCellClicked(pendingBigfootZoneSelection.unit.pos);
+    return true;
+  }
+  if (interactionState === 'WINGED_FRENZY_REVIVE' && pendingWingedFrenzyRevive?.owner && typeof onCellClicked === 'function') {
+    const f = pendingWingedFrenzyRevive.owner;
+    const node = BOARD_NODES.map(n => n.id).find(id => !isNodeOccupied(id) && shareZone(f.pos, id))
+      ?? BOARD_NODES.map(n => n.id).find(id => !isNodeOccupied(id));
+    if (Number.isInteger(node)) { onCellClicked(node); return true; }
+  }
+  if (interactionState === 'RESTLESS_SPIRITS_SELECT' && typeof onCellClicked === 'function') {
+    const me = activePlayer === 1 ? fighter1 : fighter2;
+    const m = (me?.sidekicks || []).find(s => s.hp > 0 && s.pos >= 0);
+    if (m) { onCellClicked(m.pos); return true; }
+  }
+  if (interactionState === 'RESTLESS_SPIRITS_ADJACENT' && Number.isInteger(restlessSpiritsPrimaryNode) && typeof onCellClicked === 'function') {
+    const adj = ADJ_LIST[restlessSpiritsPrimaryNode]?.[0];
+    if (Number.isInteger(adj)) { onCellClicked(adj); return true; }
   }
   if (interactionState === 'MANEUVER_QUEUE' && typeof skipCurrentFighterMove === 'function') {
     let guard = 0;
@@ -9222,8 +9304,21 @@ function brmOnlineHandleTurnTimeout() {
     let guard = 0;
     while (['POST_COMBAT_MOVE', 'CHOOSE_COMBAT_MOVER'].includes(interactionState) && !isGameOver && guard++ < 16) skipCurrentFighterMove();
   }
-  if (interactionState === 'LOOKING_GLASS_TELEPORT' && pendingBewildermentChoice && typeof skipCurrentFighterMove === 'function') {
-    skipCurrentFighterMove();
+  if (interactionState === 'LOOKING_GLASS_TELEPORT') {
+    if (pendingBewildermentChoice && typeof skipCurrentFighterMove === 'function') {
+      skipCurrentFighterMove();
+      return true;
+    }
+    const freeNode = BOARD_NODES.map(n => n.id).find(id => !isNodeOccupied(id));
+    if (Number.isInteger(freeNode) && typeof onCellClicked === 'function') { onCellClicked(freeNode); return true; }
+  }
+  if (interactionState === 'DISCARD_EXCESS') {
+    const me = activePlayer === 1 ? fighter1 : fighter2;
+    let guard = 0;
+    while (interactionState === 'DISCARD_EXCESS' && me && me.hand.length > 7 && guard++ < 16) {
+      manualDiscardCard(me.hand.length - 1);
+    }
+    return true;
   }
   if (interactionState === 'IDLE' && activePlayer === onlineMySeat) {
     actionsLeft = 0;
@@ -9237,7 +9332,9 @@ function brmOnlineHandleTurnTimeout() {
     if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
       window.BRMatchedOnline.scheduleSync('turn-timeout');
     }
+    return true;
   }
+  return false;
 }
 if (typeof window !== 'undefined') {
   window.onlineExportLocalState = onlineExportLocalState;

@@ -261,7 +261,8 @@
     const active = state.inMatch && state.room?.phase === 'PLAYING' && sec > 0 && startedAt > 0 && !(typeof isGameOver !== 'undefined' && isGameOver);
     el.hidden = !active;
     if (!active) return;
-    const rem = Math.max(0, Math.ceil((startedAt + sec * 1000 - Date.now()) / 1000));
+    const nowSynced = Date.now() + (Number(state.clockOffsetMs) || 0);
+    const rem = Math.max(0, Math.ceil((startedAt + sec * 1000 - nowSynced) / 1000));
     el.textContent = `⏱️ ${rem}s`;
     el.dataset.level = rem <= 5 ? 'crit' : (rem <= 15 ? 'warn' : 'ok');
     const isMyControl = !state.isSpectator && state.seat > 0 && typeof onlineControllingSeat === 'function' && onlineControllingSeat() === state.seat;
@@ -271,9 +272,11 @@
     }
     if (isMyControl && rem === 0 && state.lastTimerAutoEndAt !== startedAt) {
       if (typeof interactionState !== 'undefined' && typeof brmOnlineHandleTurnTimeout === 'function') {
-        state.lastTimerAutoEndAt = startedAt;
-        if (typeof brmOnlineShowTurnToast === 'function') brmOnlineShowTurnToast('⏱️ Tempo esgotado! Ação automática aplicada.', 'turn');
-        brmOnlineHandleTurnTimeout();
+        const handled = brmOnlineHandleTurnTimeout();
+        if (handled !== false) {
+          state.lastTimerAutoEndAt = startedAt;
+          if (typeof brmOnlineShowTurnToast === 'function') brmOnlineShowTurnToast('⏱️ Tempo esgotado! Ação automática aplicada.', 'turn');
+        }
       }
     }
   }
@@ -281,6 +284,8 @@
   function leaveLocalState() {
     closeStream();
     clearTimeout(state.syncTimer);
+    clearTimeout(deferredApplyTimer);
+    deferredApplyTimer = null;
     state.roomCode = '';
     state.seat = 0;
     state.isSpectator = false;
@@ -299,15 +304,32 @@
     renderLobbyUI();
   }
 
+  let deferredApplyTimer = null;
   function onRoomUpdate(room, kind) {
     if (!room) return;
+    if (Number.isFinite(Number(room.serverNow)) && Number(room.serverNow) > 0) {
+      state.clockOffsetMs = Number(room.serverNow) - Date.now();
+    }
     const prevRev = state.revision || 0;
+    const incomingRevNum = Number(room.revision || 0);
+    // Ignora respostas atrasadas de polling/SSE com revisão anterior durante a mesma partida
+    if (
+      state.inMatch &&
+      state.room?.phase === room.phase &&
+      (room.phase === 'PLAYING' || room.phase === 'FINISHED') &&
+      kind !== 'start' &&
+      kind !== 'retry' &&
+      incomingRevNum > 0 &&
+      incomingRevNum < prevRev
+    ) {
+      return;
+    }
     const prevBoth = hasBothPlayers(state.room);
     const prevChatLen = state.room?.chat?.length || 0;
     state.room = room;
     state.seat = (room.yourSeat === 0) ? 0 : (room.yourSeat || state.seat);
     state.isSpectator = !!room.isSpectator || state.seat === 0;
-    state.revision = room.revision || state.revision;
+    state.revision = (room.phase === 'LOBBY' || kind === 'start') ? incomingRevNum : Math.max(prevRev, incomingRevNum);
 
     if (!prevBoth && hasBothPlayers(room) && room.phase === 'LOBBY') {
       setStatus('🎉 Os dois jogadores estão na sala! Escolham seus heróis (ou 🎲 Aleatório), a arena e cliquem em CONFIRMAR PRONTO.', 'ok');
@@ -353,8 +375,17 @@
         applyRemoteState(room.gameState);
         state.lastAppliedRevision = incomingRev;
       } else if (incomingRev > state.lastAppliedRevision && room.gameState.lastActorSeat !== state.seat) {
-        applyRemoteState(room.gameState);
-        state.lastAppliedRevision = incomingRev;
+        const applied = applyRemoteState(room.gameState);
+        if (applied !== false) {
+          state.lastAppliedRevision = incomingRev;
+        } else if (!deferredApplyTimer) {
+          deferredApplyTimer = setTimeout(() => {
+            deferredApplyTimer = null;
+            if (state.inMatch && state.room?.gameState && Number(state.room.revision || 0) > state.lastAppliedRevision) {
+              onRoomUpdate(state.room, 'retry');
+            }
+          }, 250);
+        }
       }
     }
   }
@@ -380,10 +411,11 @@
   }
 
   function applyRemoteState(remoteState) {
-    if (!remoteState || typeof window.onlineApplyServerState !== 'function') return;
+    if (!remoteState || typeof window.onlineApplyServerState !== 'function') return true;
     state.applyingRemote = true;
     try {
-      window.onlineApplyServerState(remoteState, state.seat);
+      const res = window.onlineApplyServerState(remoteState, state.seat);
+      return res !== false;
     } finally {
       state.applyingRemote = false;
     }
@@ -431,15 +463,20 @@
       sk1: (exported.fighter1?.sidekicks || []).map(s => [s.hp, s.pos]),
       sk2: (exported.fighter2?.sidekicks || []).map(s => [s.hp, s.pos]),
       pa: exported.pendingAttackCard?.name || null,
+      ab: exported.pendingArthurBoostCard?.name || null,
       pd: exported.pendingDefenseCard ? [exported.pendingDefenseCard.name || null, exported.pendingDefenseCard.brm3ElementaryPrediction ?? null, exported.pendingDefenseCard.brm4WarKingSpent ?? null, exported.pendingDefenseCard.brm3DeduceChoice ?? null, !!exported.pendingDefenseCard.brm4EqualGrendelResolved] : null,
       pe: exported.pendingOnlineEffect ? [exported.pendingOnlineEffect.type || null, exported.pendingOnlineEffect.controllerPlayer || 0] : null,
       pm: exported.pendingOnlineAfterMover ? exported.pendingOnlineAfterMover.player : 0,
+      cm: exported.pendingCombatMoveChoice ? [exported.pendingCombatMoveChoice.controllerPlayer || 0, exported.pendingCombatMoveChoice.dist || 0] : null,
       pt: exported.pendingTeleportController || 0,
       lg: exported.pendingLookingGlassPlayer || 0,
       wf: exported.pendingWingedFrenzyRevive ? exported.pendingWingedFrenzyRevive.player : 0,
       jh: exported.pendingJackalopeHorns ? exported.pendingJackalopeHorns.player : 0,
       rs: exported.restlessSpiritsPrimaryNode ?? null,
       bf: exported.pendingBigfootZoneSelection ? 1 : 0,
+      ta: exported.tempAttacker ? [exported.tempAttacker.player, exported.tempAttacker.isHero, exported.tempAttacker.skIdx] : null,
+      tt: exported.tempTarget ? [exported.tempTarget.player, exported.tempTarget.isHero, exported.tempTarget.skIdx] : null,
+      tk: exported.pendingCombatResolveToken || '',
       rc: exported.lastCombatReveal?.id || 0,
       ds: exported.damageStats || null,
       sq: exported.setupQueue?.length || 0,
