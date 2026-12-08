@@ -458,8 +458,8 @@
     const hash = JSON.stringify({
       ap: exported.activePlayer, al: exported.actionsLeft, is: exported.interactionState,
       cd: exported.closedDoors || [],
-      f1: [exported.fighter1?.hp, exported.fighter1?.pos, exported.fighter1?.form, exported.fighter1?.rage, exported.fighter1?.size, !!exported.fighter1?.vanished, exported.fighter1?.hand?.length, exported.fighter1?.deck?.length, exported.fighter1?.discard?.length, exported.fighter1?.discard?.slice(-1)?.[0]?.name || null, exported.fighter1?.fogNodes],
-      f2: [exported.fighter2?.hp, exported.fighter2?.pos, exported.fighter2?.form, exported.fighter2?.rage, exported.fighter2?.size, !!exported.fighter2?.vanished, exported.fighter2?.hand?.length, exported.fighter2?.deck?.length, exported.fighter2?.discard?.length, exported.fighter2?.discard?.slice(-1)?.[0]?.name || null, exported.fighter2?.fogNodes],
+      f1: [exported.fighter1?.hp, exported.fighter1?.pos, exported.fighter1?.form, exported.fighter1?.rage, exported.fighter1?.size, !!exported.fighter1?.vanished, !!exported.fighter1?.patroclusFallen, Number(exported.fighter1?.actionsTakenThisTurn || 0), Number(exported.fighter1?.clonesInReserve || 0), exported.fighter1?.hand?.length, exported.fighter1?.deck?.length, exported.fighter1?.discard?.length, exported.fighter1?.discard?.slice(-1)?.[0]?.name || null, exported.fighter1?.fogNodes],
+      f2: [exported.fighter2?.hp, exported.fighter2?.pos, exported.fighter2?.form, exported.fighter2?.rage, exported.fighter2?.size, !!exported.fighter2?.vanished, !!exported.fighter2?.patroclusFallen, Number(exported.fighter2?.actionsTakenThisTurn || 0), Number(exported.fighter2?.clonesInReserve || 0), exported.fighter2?.hand?.length, exported.fighter2?.deck?.length, exported.fighter2?.discard?.length, exported.fighter2?.discard?.slice(-1)?.[0]?.name || null, exported.fighter2?.fogNodes],
       sk1: (exported.fighter1?.sidekicks || []).map(s => [s.hp, s.pos]),
       sk2: (exported.fighter2?.sidekicks || []).map(s => [s.hp, s.pos]),
       pa: exported.pendingAttackCard?.name || null,
@@ -570,7 +570,7 @@
       setStatus('⏳ Acordando servidor oficial 24h (na primeira conexão do dia leva ~20s)...', 'info');
     }, 3000);
     try {
-      const res = await api('POST', '/api/rooms', { playerName: state.playerName });
+      const res = await api('POST', '/api/rooms', { playerName: state.playerName, protocolVersion: 5 });
       state.roomCode = res.roomCode;
       state.seat = res.seat;
       state.token = res.token;
@@ -611,6 +611,7 @@
         roomCode: code,
         playerName: state.playerName,
         spectate: !!asSpectator,
+        protocolVersion: 5,
       });
       state.roomCode = res.roomCode;
       state.seat = res.seat;
@@ -842,7 +843,10 @@
         state.room = res.room;
         state.revision = res.room.revision || state.revision;
         state.lastAppliedRevision = Math.max(state.lastAppliedRevision, state.revision);
-        if (res.room.gameState) applyRemoteState(res.room.gameState);
+        if ((res.room.phase === 'PLAYING' || res.room.phase === 'FINISHED') && res.room.gameState) {
+          if (!state.inMatch) enterOnlineArenaFromRoom(res.room);
+          else applyRemoteState(res.room.gameState);
+        }
         renderArenaBar();
         renderChatMessages();
       }
@@ -983,7 +987,7 @@
           `<div class="ol-random-art-card">` +
             `<div class="ol-random-dice">🎲</div>` +
             `<div class="ol-random-title">ALEATÓRIO</div>` +
-            `<div class="ol-random-sub">Um dos 12 heróis será sorteado automaticamente ao iniciar a batalha!</div>` +
+            `<div class="ol-random-sub">Um dos ${typeof HEROES_DATA !== 'undefined' ? HEROES_DATA.length : 16} heróis será sorteado automaticamente ao iniciar a batalha!</div>` +
           `</div>`;
       } else if (hero) {
         cardArt.innerHTML = '';
@@ -1027,7 +1031,7 @@
           `<div class="ol-random-art-card">` +
             `<div class="ol-random-dice">🎲</div>` +
             `<div class="ol-random-title">MAPA ALEATÓRIO</div>` +
-            `<div class="ol-random-sub">Uma das 7 arenas será sorteada ao iniciar a partida!</div>` +
+            `<div class="ol-random-sub">Uma das ${typeof ARENAS_DATA !== 'undefined' ? Object.values(ARENAS_DATA).filter((m) => m && m.ready !== false).length : 8} arenas será sorteada ao iniciar a partida!</div>` +
           `</div>`;
       }
       return;

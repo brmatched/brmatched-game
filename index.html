@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BRMATCHED — Beta 4.0 (Salas Online 24h)</title>
+  <title>BRMATCHED — Beta 5.0 (Salas Online 24h)</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="interface_v62.css">
   <link rel="stylesheet" href="interface_v94.css">
@@ -18,6 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="audio_v96_12.css">
   <link rel="stylesheet" href="brm_ui_theme_v4.css">
+  <link rel="stylesheet" href="beta5/ui_hud_beta5.css">
 </head>
 <body>
 
@@ -90,7 +91,7 @@
     <div class="ol-frame-corner top-right" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-left" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-right" aria-hidden="true"></div>
-    <div class="ol-version-badge" aria-hidden="true">BETA 4.0</div>
+    <div class="ol-version-badge" aria-hidden="true">BETA 5.0</div>
 
     <div class="brm-theme-shell" onclick="event.stopPropagation()">
       <div class="brm-std-window">
@@ -133,6 +134,7 @@
             <p><b>⚖️ LIMITE DE MÃO:</b> Ao encerrar o turno com mais de <b>7 cartas</b>, escolha e descarte o excesso.</p>
             <p><b>💀 EXAUSTÃO:</b> Compra exigida com o baralho vazio causa <b>2 de dano</b> em cada combatente vivo.</p>
             <p><b>🚪 HEOROT &amp; BASKERVILLE:</b> Em Heorot, feche até 3 portas (0 mov.) ou abra (1 mov.) durante a Manobra; em Baskerville, use as 4 Passagens Secretas!</p>
+            <p><b>⛰️ JARDINS SUSPENSOS (BETA 5.0):</b> Atacar seguindo uma <b>seta amarela +1</b> de Terreno Elevado concede <b>+1 de ataque</b> (incancelável e vale em Ataques Bônus!).</p>
           </div>
         </div>
 
@@ -142,7 +144,7 @@
 
         <div class="brm-win-footer">
           <span class="ol-gold-flare left" aria-hidden="true"></span>
-          <span>SISTEMA DBT · 12 HERÓIS · 7 ARENAS</span>
+          <span>SISTEMA DBT · 16 HERÓIS · 8 ARENAS</span>
           <span class="ol-gold-flare right" aria-hidden="true"></span>
         </div>
       </div>
@@ -155,7 +157,7 @@
     <div class="ol-frame-corner top-right" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-left" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-right" aria-hidden="true"></div>
-    <div class="ol-version-badge" aria-hidden="true">BETA 4.0</div>
+    <div class="ol-version-badge" aria-hidden="true">BETA 5.0</div>
 
     <div class="brm-theme-shell" onclick="event.stopPropagation()">
       <img src="LAYOUT/titulo_menu.png" alt="BRMatched" class="ol-hero-logo brm-modal-logo" onerror="this.hidden=true;">
@@ -362,7 +364,7 @@
               </div>
               <div class="brm-diamond-divider" aria-hidden="true" style="margin:10px 0 6px;"></div>
               <div class="brm-upd-settings-row">
-                <div class="brm-tiny-status">Versão instalada: <strong id="brm-upd-version-label" style="color:#fde047;">v4.0.0</strong></div>
+                <div class="brm-tiny-status">Versão instalada: <strong id="brm-upd-version-label" style="color:#fde047;">v5.0.0</strong></div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
                   <button type="button" class="brm-btn brm-btn-gold brm-btn-sm" style="flex:1;" onclick="BRMatchedUpdater.check(true)">🔄 VERIFICAR ATUALIZAÇÕES</button>
                   <button type="button" id="brm-upd-reset-btn" class="brm-btn brm-btn-steel brm-btn-sm" onclick="BRMatchedUpdater.reset()" hidden>↩️ RESTAURAR BASE</button>
@@ -395,7 +397,7 @@
 
         <div class="brm-win-footer">
           <span class="ol-gold-flare left" aria-hidden="true"></span>
-          <span>PREFERÊNCIAS SALVAS AUTOMATICAMENTE · BETA 4.0</span>
+          <span>PREFERÊNCIAS SALVAS AUTOMATICAMENTE · BETA 5.0</span>
           <span class="ol-gold-flare right" aria-hidden="true"></span>
         </div>
       </div>
@@ -846,7 +848,7 @@
         <h1>🃏 COLEÇÃO DE BARALHOS</h1>
         <span class="brm-lib-line" aria-hidden="true"></span>
       </div>
-      <div class="brm-lib-version-pill">12 HERÓIS · 360 CARTAS</div>
+      <div class="brm-lib-version-pill">16 HERÓIS · 480 CARTAS</div>
     </div>
 
     <div class="library-container">
@@ -927,7 +929,7 @@
     <div class="ol-frame-corner top-right" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-left" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-right" aria-hidden="true"></div>
-    <div class="ol-version-badge" aria-hidden="true">BETA 4.0</div>
+    <div class="ol-version-badge" aria-hidden="true">BETA 5.0</div>
 
     <div class="brm-theme-shell" onclick="event.stopPropagation()">
       <img src="LAYOUT/titulo_menu.png" alt="BRMatched" class="ol-hero-logo brm-modal-logo" onerror="this.hidden=true;">
@@ -979,6 +981,7 @@
               <p><b>⏱️ COMBATE:</b> Imediatamente → Durante o Combate → Dano → Após o Combate. Defensor resolve primeiro!</p>
               <p><b>⚖️ MÃO &amp; EXAUSTÃO:</b> Máximo de <b>7 cartas</b> no fim do turno. Baralho vazio = <b>-2 PV</b> em cada combatente vivo.</p>
               <p><b>🚪 HEOROT (BETA 4.0):</b> Feche até <b>3 portas</b> (0 mov.) para bloquear rotas e dividir zonas; abrir custa <b>1 mov.</b></p>
+              <p><b>⛰️ JARDINS SUSPENSOS (BETA 5.0):</b> Atacar seguindo uma <b>seta +1</b> de Terreno Elevado concede <b>+1 de ataque</b> incancelável.</p>
             </div>
             <p class="brm-tutorial-footnote" style="margin:4px 0 0; font-size:12px; color:#94a3b8; font-style:italic;">Consulta às regras sem alterar a partida em andamento.</p>
           </div>
@@ -986,7 +989,7 @@
 
         <div class="brm-win-footer">
           <span class="ol-gold-flare left" aria-hidden="true"></span>
-          <span>12 HERÓIS · 7 ARENAS · SISTEMA DBT</span>
+          <span>16 HERÓIS · 8 ARENAS · SISTEMA DBT</span>
           <span class="ol-gold-flare right" aria-hidden="true"></span>
         </div>
       </div>
@@ -1029,7 +1032,7 @@
     <div class="ol-frame-corner top-right" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-left" aria-hidden="true"></div>
     <div class="ol-frame-corner bottom-right" aria-hidden="true"></div>
-    <div class="ol-version-badge" aria-hidden="true">BETA 4.0</div>
+    <div class="ol-version-badge" aria-hidden="true">BETA 5.0</div>
 
     <div class="ol-shell">
       <!-- Cabeçalho Épico da Entrada Online (Oculto quando já estiver dentro da sala) -->
@@ -1092,7 +1095,7 @@
         <button type="button" class="ol-back-pill" onclick="BRMatchedOnline.leaveRoom(true)">← VOLTAR AO MENU</button>
         <div class="ol-footer-tagline">
           <span class="ol-gold-flare left" aria-hidden="true"></span>
-          <span>12 HERÓIS · 7 ARENAS · DUELOS EM TEMPO REAL</span>
+          <span>16 HERÓIS · 8 ARENAS · DUELOS EM TEMPO REAL</span>
           <span class="ol-gold-flare right" aria-hidden="true"></span>
         </div>
       </div>
@@ -1240,6 +1243,12 @@
 
   <!-- SCRIPTS -->
   <script src="dados.js"></script>
+  <script src="beta5/regras_beta5.js"></script>
+  <script src="beta5/ia_beta5.js"></script>
+  <script src="beta5/online_sync_beta5.js"></script>
+  <script src="beta5/online_client_beta5.js"></script>
+  <script src="beta5/ui_hud_beta5.js"></script>
+  <script src="beta5/modais_beta5.js"></script>
   <script src="assets_v98_4_5.js"></script>
   <script src="auditoria_cartas_v98.js"></script>
   <script src="render_v64.js"></script>
@@ -1248,6 +1257,7 @@
   <script src="resources_v98_4_5.js"></script>
   <script src="ia_aprendizado_v98_2_3.js"></script>
   <script src="engine.js"></script>
+  <script src="beta5/engine_beta5_bridge.js"></script>
   <script src="online_multiplayer.js"></script>
   <script src="atualizador_ui.js"></script>
   <script src="calibrador_mapas_v98_4_9.js"></script>
@@ -1274,7 +1284,7 @@
     <button type="button" data-cal-mode="start2">🏁 Inicial J2</button>
     <button type="button" data-cal-mode="secret" title="Marcar ou desmarcar casas com Passagem Secreta / Teleporte (apenas movimento, nunca ataque)">🔑 Passagem secreta (Teleporte)</button>
     <button type="button" data-cal-mode="delete">🗑️ Excluir casa</button>
-    <label>Cor <select id="brm-cal-color"><option value="green">Verde</option><option value="blue">Azul</option><option value="dark_blue">Azul escuro</option><option value="gold">Dourado</option><option value="purple">Roxo</option><option value="red">Vermelho</option><option value="brown">Marrom</option><option value="light_gray">Cinza claro</option><option value="dark_gray">Cinza escuro</option><option value="dark_green">Verde escuro</option><option value="light_green">Verde claro</option><option value="pink">Rosa</option><option value="light_brown">Marrom claro</option><option value="dark_brown">Marrom escuro</option><option value="orange">Laranja</option></select></label>
+    <label>Cor <select id="brm-cal-color"><option value="green">Verde</option><option value="blue">Azul</option><option value="dark_blue">Azul escuro</option><option value="gold">Dourado</option><option value="purple">Roxo</option><option value="red">Vermelho</option><option value="brown">Marrom</option><option value="light_gray">Cinza claro</option><option value="dark_gray">Cinza escuro</option><option value="dark_green">Verde escuro</option><option value="light_green">Verde claro</option><option value="pink">Rosa</option><option value="light_brown">Marrom claro</option><option value="dark_brown">Marrom escuro</option><option value="orange">Laranja</option><option value="cream">Creme</option></select></label>
     <label>Fatia <select id="brm-cal-slice"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
     <button type="button" id="brm-cal-divisions">◴ Divisões: 1</button>
     <button type="button" id="brm-cal-size-minus" title="Diminuir diâmetro da casa selecionada">− Diâmetro</button>

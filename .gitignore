@@ -3,6 +3,8 @@ node_modules/
 dist/
 dist-beta-2.0/
 dist-beta-3.0/
+dist-beta-4.0/
+dist-beta-5.0/
 dist-expansao/
 .DS_Store
 Thumbs.db

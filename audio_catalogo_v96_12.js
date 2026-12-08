@@ -12,6 +12,7 @@ window.BRMatchedAudioCatalog = Object.freeze({
     soho: 'soho_theme.mp3',
     mansao_baskerville: 'mansao_baskerville_theme.mp3',
     heorot: 'heorot_theme.mp3',
+    jardins_suspensos: 'sarpedon_theme.mp3',
     victory: 'victory_theme.mp3',
     defeat: 'defeat_theme.mp3',
     danger: 'damage_theme.mp3'
@@ -69,6 +70,10 @@ window.BRMatchedAudioCatalog = Object.freeze({
     jekyll:'jekyllehyde_atack.mp3', hyde:'jekyllehyde_atack.mp3',
     beowulf:'beowulf_atack.mp3', wiglaf:'reiarthur_atack.mp3',
     littlered:'chapeuzinho_atack.mp3', chapeuzinho:'chapeuzinho_atack.mp3', chapeuzinhovermelho:'chapeuzinho_atack.mp3',
-    cacador:'robin hood_atack.mp3', 'caçador':'robin hood_atack.mp3'
+    cacador:'robin hood_atack.mp3', 'caçador':'robin hood_atack.mp3',
+    aquiles:'reiarthur_atack.mp3', patroclo:'reiarthur_atack.mp3', 'pátroclo':'reiarthur_atack.mp3',
+    maria_sangrenta:'alice_atack.mp3', 'bloody mary':'alice_atack.mp3',
+    sun_wukong:'sinbad_atack.mp3', clone:'sinbad_atack.mp3', clones:'sinbad_atack.mp3',
+    yennenga:'robin hood_atack.mp3', arqueira:'robin hood_atack.mp3', arqueiras:'robin hood_atack.mp3'
   })
 });

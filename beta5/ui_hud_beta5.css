@@ -1,0 +1,253 @@
+/* ============================================================================
+   BRMATCHED — ESTILOS & HUD DA BETA 5.0 (STAGING ISOLADO — NÃO CARREGADO NO 4.0)
+   Cores temáticas dos 4 heróis do Volume 2, badges de passivas e Terreno Elevado
+   ============================================================================ */
+
+/* --- 1. Paletas Temáticas dos 4 Heróis --- */
+.color-aquiles {
+  --hero-primary: #c98a2c;
+  --hero-secondary: #6e1c1c;
+  --hero-accent: #f4d06f;
+  border-color: #d99b38 !important;
+  box-shadow: 0 0 14px rgba(217, 155, 56, 0.35);
+}
+
+.color-maria-sangrenta {
+  --hero-primary: #a6112b;
+  --hero-secondary: #1e2430;
+  --hero-accent: #d8e2ee;
+  border-color: #c81d3d !important;
+  box-shadow: 0 0 14px rgba(200, 29, 61, 0.4);
+}
+
+.color-sun-wukong {
+  --hero-primary: #e09f1f;
+  --hero-secondary: #8c2318;
+  --hero-accent: #ffe066;
+  border-color: #f0b429 !important;
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.4);
+}
+
+.color-yennenga {
+  --hero-primary: #2d8a4e;
+  --hero-secondary: #8a5a1b;
+  --hero-accent: #f2c14e;
+  border-color: #38a169 !important;
+  box-shadow: 0 0 14px rgba(56, 161, 105, 0.35);
+}
+
+/* --- 2. Badges de Estado no HUD --- */
+.b5-hud-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.b5-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 16, 28, 0.85);
+  color: #f8fafc;
+}
+
+.b5-badge--fury {
+  background: linear-gradient(135deg, #991b1b, #d97706);
+  border-color: #fde047;
+  color: #fffbeb;
+}
+
+.b5-badge--third-action {
+  background: linear-gradient(135deg, #881337, #be123c);
+  border-color: #fda4af;
+  color: #fff1f2;
+}
+
+.b5-badge--clones {
+  background: linear-gradient(135deg, #92400e, #b45309);
+  border-color: #fcd34d;
+  color: #fef3c7;
+}
+
+.b5-badge--archers {
+  background: linear-gradient(135deg, #14532d, #15803d);
+  border-color: #86efac;
+  color: #f0fdf4;
+}
+
+.b5-badge--high-ground {
+  background: linear-gradient(135deg, #78350f, #ca8a04);
+  border-color: #fef08a;
+  color: #fefce8;
+}
+
+/* --- 3. Overlay de Setas de Terreno Elevado (Jardins Suspensos) --- */
+.b5-high-ground-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.b5-high-ground-arrow {
+  stroke: #facc15;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0.88;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.85));
+}
+
+.b5-high-ground-pill {
+  fill: rgba(15, 23, 42, 0.88);
+  stroke: #facc15;
+  stroke-width: 1.4;
+}
+
+.b5-high-ground-text {
+  fill: #fef08a;
+  font-size: 9px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: system-ui, sans-serif;
+}
+
+/* --- 4. Banner de Ataque Bônus em Cadeia --- */
+.b5-bonus-attack-banner {
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.96), rgba(180, 83, 9, 0.96));
+  border: 2px solid #facc15;
+  border-radius: 12px;
+  padding: 10px 16px;
+  color: #fffbeb;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* --- 5. Modais Padronizados Beta 5.0 (Padrão Visual Mulligan 4.0) --- */
+.b5-modal-box {
+  background: linear-gradient(180deg, rgba(16, 25, 42, 0.97) 0%, rgba(9, 15, 27, 0.98) 100%);
+  border: 2px solid #facc15;
+  border-radius: 16px;
+  padding: 20px 22px;
+  max-width: 560px;
+  width: 100%;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  color: #f8fafc;
+  text-align: center;
+}
+
+.b5-modal-badge {
+  display: inline-block;
+  font-family: 'Bangers', Impact, sans-serif;
+  font-style: italic;
+  letter-spacing: 1px;
+  font-size: 1.25rem;
+  color: #fde047;
+  margin-bottom: 10px;
+}
+
+.b5-modal-question {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.b5-modal-sub {
+  font-size: 0.86rem;
+  color: #cbd5e1;
+  background: rgba(6, 10, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.b5-split-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.b5-split-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(6, 10, 18, 0.78);
+  border: 1px solid rgba(134, 239, 172, 0.28);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.b5-split-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.b5-step-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #facc15;
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.b5-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.b5-btn {
+  font-family: 'Bangers', Impact, sans-serif;
+  font-style: italic;
+  letter-spacing: 0.8px;
+  font-size: 1.05rem;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+}
+
+.b5-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.b5-btn-green {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  color: #04190e;
+  border-color: #86efac;
+}
+
+.b5-btn-gold {
+  background: linear-gradient(135deg, #facc15, #d97706);
+  color: #111827;
+  border-color: #fef08a;
+}
+
+.b5-btn-ghost {
+  background: rgba(30, 41, 59, 0.9);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.4);
+}

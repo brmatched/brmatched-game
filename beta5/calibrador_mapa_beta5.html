@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRMATCHED Beta 5.0 — Calibrador Visual de Mapas (Staging)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1120; color: #f8fafc; padding: 16px;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; color: #facc15; }
+    .sub { margin: 0 0 14px; font-size: 13px; color: #94a3b8; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: #111827; border: 1px solid #334155; padding: 10px 12px;
+      border-radius: 10px; margin-bottom: 12px;
+    }
+    button, select, input[type="text"] {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+      border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    button.active { background: #ca8a04; border-color: #fde047; color: #0f172a; font-weight: 700; }
+    button.primary { background: #15803d; border-color: #4ade80; font-weight: 700; }
+    button.danger { background: #991b1b; border-color: #f87171; }
+    .stage-wrap {
+      position: relative; width: 900px; height: 520px;
+      border: 2px solid #facc15; border-radius: 10px; overflow: hidden;
+      background: #0f172a; user-select: none;
+    }
+    #mapImg {
+      position: absolute; inset: 0; width: 900px; height: 520px;
+      object-fit: fill; pointer-events: none;
+    }
+    #overlaySvg {
+      position: absolute; inset: 0; width: 900px; height: 520px; cursor: crosshair;
+    }
+    .grid { display: grid; grid-template-columns: 900px 1fr; gap: 16px; align-items: start; }
+    textarea {
+      width: 100%; height: 420px; background: #020617; color: #a7f3d0;
+      border: 1px solid #334155; border-radius: 8px; padding: 10px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+    }
+    .status { font-size: 13px; margin: 8px 0; color: #fde047; }
+    .zone-checks { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+    .zone-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px; background: #1e293b; border: 1px solid #475569;
+    }
+  </style>
+</head>
+<body>
+  <h1>🗺️ BRMATCHED Beta 5.0 — Calibrador Visual de Mapas (Jardins Suspensos &amp; Mapa Extra)</h1>
+  <p class="sub">Ferramenta 100% offline na pasta <code>beta5/</code>. Carregue a arte final (900×520), marque os espaços, conecte as arestas, desenhe as setas de Terreno Elevado (+1) e copie o JSON pronto para <code>dados_beta5.js</code>.</p>
+
+  <div class="toolbar">
+    <input type="file" id="fileInput" accept="image/*" />
+    <button id="modeNode" class="active">1. Espaços (Nodes)</button>
+    <button id="modeEdge">2. Arestas (Edges)</button>
+    <button id="modeHG">3. Terreno Elevado (+1)</button>
+    <button id="modeStart">4. Inícios (P1/P2)</button>
+    <button id="btnUndo">Desfazer Nó</button>
+    <button id="btnClear" class="danger">Limpar Tudo</button>
+    <button id="btnValidate" class="primary">Validar &amp; Exportar JSON</button>
+  </div>
+
+  <div class="toolbar">
+    <span style="font-size:12px;color:#cbd5e1;">Zonas do próximo espaço:</span>
+    <div class="zone-checks" id="zoneChecks"></div>
+  </div>
+
+  <div class="grid">
+    <div class="stage-wrap">
+      <img id="mapImg" alt="Carregue a imagem do mapa (900x520)" />
+      <svg id="overlaySvg" viewBox="0 0 900 520">
+        <defs>
+          <marker id="hgHead" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
+            <polygon points="0 0, 7 3.5, 0 7" fill="#facc15" />
+          </marker>
+        </defs>
+        <g id="edgesLayer"></g>
+        <g id="hgLayer"></g>
+        <g id="nodesLayer"></g>
+      </svg>
+    </div>
+
+    <div>
+      <div class="status" id="statusBar">Espaços: 0 | Arestas: 0 | Setas Terreno Elevado: 0 | Inícios: []</div>
+      <textarea id="outputJson" placeholder="Clique em 'Validar & Exportar JSON' para gerar o bloco pronto para dados_beta5.js..."></textarea>
+    </div>
+  </div>
+
+  <script>
+    const ZONES = ['green', 'blue', 'gold', 'brown', 'orange', 'purple', 'red', 'dark_blue'];
+    let mode = 'node';
+    let nodes = [];
+    let edges = [];
+    let highGroundEdges = [];
+    let startNodes = [];
+    let selectedNodeId = null;
+
+    const zoneChecksEl = document.getElementById('zoneChecks');
+    ZONES.forEach((z, i) => {
+      const lbl = document.createElement('label');
+      lbl.className = 'zone-pill';
+      lbl.innerHTML = `<input type="checkbox" value="${z}" ${i === 0 ? 'checked' : ''} /> ${z}`;
+      zoneChecksEl.appendChild(lbl);
+    });
+
+    function getCheckedZones() {
+      const checked = [...zoneChecksEl.querySelectorAll('input:checked')].map(i => i.value);
+      return checked.length ? checked : ['green'];
+    }
+
+    function setMode(m) {
+      mode = m;
+      selectedNodeId = null;
+      document.querySelectorAll('.toolbar button[id^="mode"]').forEach(b => b.classList.remove('active'));
+      const mapBtn = { node: 'modeNode', edge: 'modeEdge', hg: 'modeHG', start: 'modeStart' };
+      document.getElementById(mapBtn[m]).classList.add('active');
+      render();
+    }
+
+    document.getElementById('modeNode').onclick = () => setMode('node');
+    document.getElementById('modeEdge').onclick = () => setMode('edge');
+    document.getElementById('modeHG').onclick = () => setMode('hg');
+    document.getElementById('modeStart').onclick = () => setMode('start');
+
+    document.getElementById('fileInput').onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.getElementById('mapImg').src = URL.createObjectURL(f);
+    };
+
+    document.getElementById('btnUndo').onclick = () => {
+      const popped = nodes.pop();
+      if (!popped) return;
+      edges = edges.filter(([a, b]) => a !== popped.id && b !== popped.id);
+      highGroundEdges = highGroundEdges.filter(([a, b]) => a !== popped.id && b !== popped.id);
+      startNodes = startNodes.filter(id => id !== popped.id);
+      render();
+    };
+
+    document.getElementById('btnClear').onclick = () => {
+      nodes = []; edges = []; highGroundEdges = []; startNodes = []; selectedNodeId = null;
+      render();
+    };
+
+    function findNodeNear(x, y) {
+      return nodes.find(n => Math.hypot(n.x - x, n.y - y) <= 18) || null;
+    }
+
+    const svg = document.getElementById('overlaySvg');
+    svg.addEventListener('click', (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * 900);
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * 520);
+      const hit = findNodeNear(x, y);
+
+      if (mode === 'node') {
+        if (hit) return;
+        const zones = getCheckedZones();
+        nodes.push({ id: nodes.length, x, y, zones, colors: [...zones], divisions: zones.length, diameter: 8.6 });
+        render();
+        return;
+      }
+
+      if (!hit) return;
+
+      if (mode === 'start') {
+        if (startNodes.includes(hit.id)) startNodes = startNodes.filter(id => id !== hit.id);
+        else if (startNodes.length < 2) startNodes.push(hit.id);
+        render();
+        return;
+      }
+
+      if (mode === 'edge' || mode === 'hg') {
+        if (selectedNodeId === null) {
+          selectedNodeId = hit.id;
+        } else if (selectedNodeId !== hit.id) {
+          const a = selectedNodeId, b = hit.id;
+          if (mode === 'edge') {
+            const exists = edges.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+            if (!exists) edges.push([Math.min(a, b), Math.max(a, b)]);
+          } else {
+            // Seta direcional a -> b (também garante que [a,b] exista como aresta!)
+            const edgeExists = edges.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+            if (!edgeExists) edges.push([Math.min(a, b), Math.max(a, b)]);
+            const hgExists = highGroundEdges.some(([u, v]) => u === a && v === b);
+            if (!hgExists) highGroundEdges.push([a, b]);
+          }
+          selectedNodeId = null;
+        } else {
+          selectedNodeId = null;
+        }
+        render();
+      }
+    });
+
+    function render() {
+      const edgesLayer = document.getElementById('edgesLayer');
+      const hgLayer = document.getElementById('hgLayer');
+      const nodesLayer = document.getElementById('nodesLayer');
+
+      edgesLayer.innerHTML = edges.map(([a, b]) => {
+        const na = nodes[a], nb = nodes[b];
+        if (!na || !nb) return '';
+        return `<line x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}" stroke="#38bdf8" stroke-width="2" opacity="0.7" />`;
+      }).join('');
+
+      hgLayer.innerHTML = highGroundEdges.map(([a, b]) => {
+        const na = nodes[a], nb = nodes[b];
+        if (!na || !nb) return '';
+        const dx = nb.x - na.x, dy = nb.y - na.y, d = Math.hypot(dx, dy) || 1;
+        const x1 = na.x + (dx / d) * 16, y1 = na.y + (dy / d) * 16;
+        const x2 = nb.x - (dx / d) * 18, y2 = nb.y - (dy / d) * 18;
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#facc15" stroke-width="3.5" marker-end="url(#hgHead)" />`;
+      }).join('');
+
+      nodesLayer.innerHTML = nodes.map(n => {
+        const isSel = selectedNodeId === n.id;
+        const isStart = startNodes.includes(n.id);
+        const stroke = isSel ? '#f43f5e' : isStart ? '#4ade80' : '#f8fafc';
+        return `<g>
+          <circle cx="${n.x}" cy="${n.y}" r="14" fill="rgba(15,23,42,0.82)" stroke="${stroke}" stroke-width="${isSel || isStart ? 3 : 1.5}" />
+          <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${n.id}</text>
+        </g>`;
+      }).join('');
+
+      document.getElementById('statusBar').textContent =
+        `Espaços: ${nodes.length} | Arestas: ${edges.length} | Setas Terreno Elevado: ${highGroundEdges.length} | Inícios: [${startNodes.join(', ')}]`;
+    }
+
+    document.getElementById('btnValidate').onclick = () => {
+      const payload = {
+        calibrationVersion: 1,
+        calibrated: true,
+        ready: true,
+        width: 900,
+        height: 520,
+        highGroundEdges,
+        nodes,
+        edges,
+        startNodes
+      };
+      document.getElementById('outputJson').value = JSON.stringify(payload, null, 2);
+    };
+  </script>
+</body>
+</html>

@@ -30,6 +30,7 @@
         (typeof pendingBigfootZoneSelection !== 'undefined' && pendingBigfootZoneSelection) ||
         (typeof pendingBoardPick !== 'undefined' && pendingBoardPick) ||
         (typeof pendingHandPick !== 'undefined' && pendingHandPick) ||
+        (typeof brm5PendingBonusAttack !== 'undefined' && brm5PendingBonusAttack) ||
         (typeof v59ChoiceActive !== 'undefined' && v59ChoiceActive)) return false;
     return true;
   }

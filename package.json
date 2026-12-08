@@ -1,12 +1,14 @@
 {
   "name": "brmatched-beta-offline",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "author": "BRMATCHED",
   "private": true,
-  "description": "BRMATCHED Beta 4.0 — Beowulf vs Chapeuzinho Vermelho, Arena Heorot + Salas Online 24h (12 Heróis, 7 Arenas, 360 Cartas, PT-BR)",
+  "description": "BRMATCHED Beta 5.0 — Aquiles, Bloody Mary, Sun Wukong, Yennenga & Jardins Suspensos + Salas Online 24h (16 Heróis, 8 Arenas, 480 Cartas, PT-BR)",
   "scripts": {
     "desktop": "electron .",
     "verificar:beta": "node testes/verificar_beta4.js",
+    "verificar:beta5": "node testes/verificar_beta5.js",
+    "test:beta5": "node beta5/rodar_todos_testes_beta5.js && node testes/teste_integracao_beta5_live.js && node testes/teste_caca_bugs_beta5.js",
     "test:offline": "node scripts/testar_beta_offline_v98.js",
     "gerar-instalador": "npm run verificar:beta && npm run test:offline && electron-builder --win nsis --x64",
     "gerar-portatil": "npm run verificar:beta && npm run test:offline && electron-builder --win portable --x64",
@@ -28,6 +30,7 @@
     "test:online": "node testes/teste_online_completo.js && node testes/teste_online_avancado.js && node testes/teste_online_todos_herois.js",
     "gerar-instalador:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win nsis --x64",
     "gerar-instalador:beta4": "npm run verificar:beta && npm run test:beta3:rules && npm run test:beta4 && electron-builder --win nsis --x64",
+    "gerar-instalador:beta5": "npm run verificar:beta5 && npm run test:beta3:rules && npm run test:beta4 && npm run test:beta5 && electron-builder --win nsis --x64",
     "publicar:patch": "node ferramentas/publicar_patch.cjs",
     "gerar-portatil:beta3": "npm run verificar:beta && npm run test:beta3:rules && electron-builder --win portable --x64"
   },
@@ -40,17 +43,25 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.brmatched.beta4",
-    "productName": "BRMATCHED Beta 4.0",
+    "appId": "com.brmatched.beta5",
+    "productName": "BRMATCHED Beta 5.0",
     "asar": true,
     "directories": {
-      "output": "dist-beta-4.0"
+      "output": "dist-beta-5.0"
     },
     "files": [
       "!online.html",
       "*.html",
       "*.js",
       "*.css",
+      "beta5/regras_beta5.js",
+      "beta5/ia_beta5.js",
+      "beta5/online_sync_beta5.js",
+      "beta5/online_client_beta5.js",
+      "beta5/ui_hud_beta5.js",
+      "beta5/ui_hud_beta5.css",
+      "beta5/modais_beta5.js",
+      "beta5/engine_beta5_bridge.js",
       "MAPAS_BETA/**/*",
       "LAYOUT/**/*",
       "BARALHOS/**/*",
@@ -78,6 +89,7 @@
       "!dist-beta-3.0/**/*",
       "!dist-beta-3.1/**/*",
       "!dist-beta-4.0/**/*",
+      "!dist-beta-5.0/**/*",
       "!node_modules/.cache/**/*",
       "!RESULTADOS_BOTS_BETA3.json"
     ],
@@ -93,7 +105,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "BRMATCHED-Beta-4.0-Portatil-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-5.0-Portatil-Windows-${arch}.${ext}"
     },
     "npmRebuild": false,
     "nsis": {
@@ -103,7 +115,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "BRMATCHED",
-      "artifactName": "BRMATCHED-Beta-4.0-Setup-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-5.0-Setup-Windows-${arch}.${ext}"
     }
   }
 }
