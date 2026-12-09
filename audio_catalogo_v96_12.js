@@ -12,7 +12,7 @@ window.BRMatchedAudioCatalog = Object.freeze({
     soho: 'soho_theme.mp3',
     mansao_baskerville: 'mansao_baskerville_theme.mp3',
     heorot: 'heorot_theme.mp3',
-    jardins_suspensos: 'sarpedon_theme.mp3',
+    jardins_suspensos: 'jardim suspensso_theme.mp3',
     victory: 'victory_theme.mp3',
     defeat: 'defeat_theme.mp3',
     danger: 'damage_theme.mp3'
@@ -54,6 +54,12 @@ window.BRMatchedAudioCatalog = Object.freeze({
     'jekyllehyde_atack.mp3': 'jekyllehyde_atack.mp3',
     'beowulf_atack.mp3': 'beowulf_atack.mp3',
     'chapeuzinho_atack.mp3': 'chapeuzinho_atack.mp3',
+    'aquiles_atack.mp3': 'aquiles_atack.mp3',
+    'maria sangrenta atack.mp3': 'maria sangrenta atack.mp3',
+    'sun wukong_atack.mp3': 'sun wukong_atack.mp3',
+    'yennenga_atack.mp3': 'yennenga_atack.mp3',
+    'genio_atack.mp3': 'genio_atack.mp3',
+    'houdini_atack.mp3': 'houdini_atack.mp3',
     'door_open.mp3': 'porta abrindo.mp3',
     'door_close.mp3': 'porta fechando.mp3',
     'porta abrindo.mp3': 'porta abrindo.mp3',
@@ -71,9 +77,9 @@ window.BRMatchedAudioCatalog = Object.freeze({
     beowulf:'beowulf_atack.mp3', wiglaf:'reiarthur_atack.mp3',
     littlered:'chapeuzinho_atack.mp3', chapeuzinho:'chapeuzinho_atack.mp3', chapeuzinhovermelho:'chapeuzinho_atack.mp3',
     cacador:'robin hood_atack.mp3', 'caçador':'robin hood_atack.mp3',
-    aquiles:'reiarthur_atack.mp3', patroclo:'reiarthur_atack.mp3', 'pátroclo':'reiarthur_atack.mp3',
-    maria_sangrenta:'alice_atack.mp3', 'bloody mary':'alice_atack.mp3',
-    sun_wukong:'sinbad_atack.mp3', clone:'sinbad_atack.mp3', clones:'sinbad_atack.mp3',
-    yennenga:'robin hood_atack.mp3', arqueira:'robin hood_atack.mp3', arqueiras:'robin hood_atack.mp3'
+    aquiles:'aquiles_atack.mp3', patroclo:'aquiles_atack.mp3', 'pátroclo':'aquiles_atack.mp3',
+    maria_sangrenta:'maria sangrenta atack.mp3', 'bloody mary':'maria sangrenta atack.mp3',
+    sun_wukong:'sun wukong_atack.mp3', clone:'sun wukong_atack.mp3', clones:'sun wukong_atack.mp3',
+    yennenga:'yennenga_atack.mp3', arqueira:'yennenga_atack.mp3', arqueiras:'yennenga_atack.mp3'
   })
 });

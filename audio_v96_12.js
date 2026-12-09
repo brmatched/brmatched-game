@@ -112,17 +112,19 @@ function playEffect(name,fallback){
  return true;
 }
 function playAttack(piece,owner){
- if(owner?.id && window.BRM5_SFX && typeof window.BRM5_SFX.playAttackForHero==='function'){
-  if(window.BRM5_SFX.playAttackForHero(owner.id,piece)) return true;
- }
  const sideName=(piece?.obj?.name||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  let hero='';
  if(piece?.isHero) hero=owner?.id||'';
  else if(sideName.includes('merlin')) hero='merlin';
  else if(sideName.includes('watson')) hero='watson';
  else if(sideName.includes('irma')) hero='irmas';
+ else if(sideName.includes('patroclo')) hero='patroclo';
+ else if(sideName.includes('clone')) hero='clone';
+ else if(sideName.includes('arqueir')) hero='arqueira';
+ else hero=owner?.id||'';
  const key=cat().attacks?.[hero];
- return playEffect(key||'sword_hit.mp3');
+ const fallbackSynth=()=>window.BRM5_SFX?.playAttackForHero?.(owner?.id,piece);
+ return playEffect(key||'sword_hit.mp3',fallbackSynth);
 }
 function playDanger(){
  if(channel('music')<=0||typeof Audio!=='function')return false;
@@ -150,7 +152,7 @@ function saveTracks(){
  try{localStorage.setItem(KEY,JSON.stringify(trackOverrides));}catch{}
  currentKey='';stop(music);music=null;stop(ambience);ambience=null;sync();return true;
 }
-function updateLabel(){const status=$('cfg-audio-status');if(!status)return;const names={menu:'Menu',selection:'Seleção de heróis',marmoreal:'Marmoreal',sarpedon:'Sarpedon',floresta_sherwood:'Floresta de Sherwood',yukon:'Yukon',soho:'Soho',mansao_baskerville:'Mansão Baskerville',victory:'Vitória',defeat:'Derrota',danger:'Perigo'};status.textContent='Trilha selecionada: '+(names[destination()]||'Jogo')+' · arquivos em SONS/BGM e SONS/SFX';}
+function updateLabel(){const status=$('cfg-audio-status');if(!status)return;const names={menu:'Menu',selection:'Seleção de heróis',marmoreal:'Marmoreal',sarpedon:'Sarpedon',floresta_sherwood:'Floresta de Sherwood',yukon:'Yukon',soho:'Soho',mansao_baskerville:'Mansão Baskerville',heorot:'Heorot',jardins_suspensos:'Jardins Suspensos',victory:'Vitória',defeat:'Derrota',danger:'Perigo'};status.textContent='Trilha selecionada: '+(names[destination()]||'Jogo')+' · arquivos em SONS/BGM e SONS/SFX';}
 // V96.17 — diagnóstico local dos 23 MP3, sem acessar a internet.
 // Apenas identifica arquivos acessíveis; não toca áudio e não expõe cartas.
 async function checkLocalAudioAssets(){
