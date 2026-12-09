@@ -2647,6 +2647,37 @@ body[data-brm-res="xs"] .mulligan-btn {
   }
 }
 
+/* ============================================================================
+   PRÉ-REVELAÇÃO DE CARTAS VIRADAS ANTES DE ESCOLHAS DURANTE O COMBATE
+   Mantém ataque e defesa visíveis na metade superior enquanto o jogador decide.
+   ============================================================================ */
+#combat-reveal-overlay.brm-pre-reveal-holding {
+  z-index: 10900 !important;
+  justify-content: flex-start !important;
+  padding-top: clamp(18px, 3.6vh, 42px) !important;
+  background: rgba(2, 6, 18, 0.86) !important;
+}
+#combat-reveal-overlay.brm-pre-reveal-holding .rev-card-box {
+  width: clamp(168px, 16vw, 224px) !important;
+  height: clamp(235px, 22.4vw, 314px) !important;
+}
+#combat-reveal-overlay.brm-pre-reveal-holding #rev-log-text {
+  margin-top: 8px !important;
+  font-size: clamp(16px, 1.4vw, 22px) !important;
+}
+body.brm-has-pre-reveal #v59-choice-modal.active {
+  z-index: 11200 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  align-items: flex-end !important;
+  padding-bottom: clamp(14px, 3vh, 34px) !important;
+}
+body.brm-has-pre-reveal #v59-choice-modal .v59-choice-panel {
+  max-height: 44dvh !important;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.94), 0 0 24px rgba(250, 204, 21, 0.3) !important;
+}
+
+
 
 
 

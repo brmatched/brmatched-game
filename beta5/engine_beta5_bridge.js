@@ -74,6 +74,7 @@ function brm5GetEligibleYennengaArchers(yennenga) {
 
 function brm5CleanCardFlags(card) {
   if (!card) return;
+  delete card._brmPreChoiceRevealed;
   delete card._b5HelmResolved;
   delete card._b5SwappedToPatroclus;
   delete card._b5SurpriseVolleyResolved;
@@ -351,10 +352,28 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
   const delegateToDefenderOnline = (fxObj, bannerMsg) => {
     pendingAttackCard = card;
     pendingDefenseCard = defCardUsed;
-    pendingOnlineEffect = Object.assign({ controllerPlayer: defPlayer }, fxObj);
+    pendingOnlineEffect = Object.assign({
+      controllerPlayer: defPlayer,
+      attackCardPreview: card ? {
+        name: card.name,
+        titlePt: card.titlePt || card.name,
+        val: Number(card.val || 0),
+        img: card.img || ''
+      } : null
+    }, fxObj);
     interactionState = 'ONLINE_DEFENDER_COMBAT_CHOICE';
     setBannerLog(bannerMsg, 'sys', true);
     updateArenaUI();
+    return true;
+  };
+
+  const withHumanReveal = (controllerPlayer, revealLabel, openChoiceFn) => {
+    const isHuman = !(currentGameMode === 'solo' && controllerPlayer === 2) && !(isOnline && controllerPlayer !== onlineMySeat);
+    if (isHuman && typeof brmRevealCardsBeforeCombatChoice === 'function') {
+      brmRevealCardsBeforeCombatChoice(card, defCardUsed, revealLabel, openChoiceFn);
+    } else {
+      openChoiceFn();
+    }
     return true;
   };
 
@@ -386,24 +405,25 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
       const aiSwap = globalThis.BRM5_IA?.brm5BotShouldSwapPatroclus
         ? globalThis.BRM5_IA.brm5BotShouldSwapPatroclus(defender, patroclus, Number(card?.val || 0), (defender.hand || []).length)
         : (Number(card?.val || 0) >= 4);
-      v59Choose([
-        { label: `🛡️ Trocar de espaço com Pátroclo (Pátroclo ${patroclus.hp} PV vira o defensor)`, swap: true, score: aiSwap ? 30 : 0 },
-        { label: `Manter Aquiles (${defender.hp} PV) defendendo`, swap: false, score: aiSwap ? 0 : 30 }
-      ], defPlayer, 'Sob o Elmo de Aquiles (INSTANTÂNEO): trocar com Pátroclo?', pick => {
-        defCardUsed._b5HelmResolved = true;
-        if (pick?.swap && patroclus.hp > 0) {
-          const pA = defender.pos, pP = patroclus.pos;
-          defender.pos = pP; patroclus.pos = pA;
-          defCardUsed._b5SwappedToPatroclus = true;
-          window.BRMatchedFX?.moveUnit?.(defender, pA, pP, 'teleport');
-          window.BRMatchedFX?.moveUnit?.(patroclus, pP, pA, 'teleport');
-          tempTarget = { player: defPlayer, obj: patroclus, isHero: false, owner: defender };
-          addBattleLog(`🛡️ Sob o Elmo de Aquiles: Aquiles trocou de espaço com Pátroclo (#${pA + 1} ↔ #${pP + 1})! Pátroclo agora defende!`, defPlayer === 1 ? 'p1' : 'p2');
-          updateArenaUI();
-        }
-        resume();
+      return withHumanReveal(defPlayer, 'Sob o Elmo de Aquiles (INSTANTÂNEO)', () => {
+        v59Choose([
+          { label: `🛡️ Trocar de espaço com Pátroclo (Pátroclo ${patroclus.hp} PV vira o defensor)`, swap: true, score: aiSwap ? 30 : 0 },
+          { label: `Manter Aquiles (${defender.hp} PV) defendendo`, swap: false, score: aiSwap ? 0 : 30 }
+        ], defPlayer, 'Sob o Elmo de Aquiles (INSTANTÂNEO): trocar com Pátroclo?', pick => {
+          defCardUsed._b5HelmResolved = true;
+          if (pick?.swap && patroclus.hp > 0) {
+            const pA = defender.pos, pP = patroclus.pos;
+            defender.pos = pP; patroclus.pos = pA;
+            defCardUsed._b5SwappedToPatroclus = true;
+            window.BRMatchedFX?.moveUnit?.(defender, pA, pP, 'teleport');
+            window.BRMatchedFX?.moveUnit?.(patroclus, pP, pA, 'teleport');
+            tempTarget = { player: defPlayer, obj: patroclus, isHero: false, owner: defender };
+            addBattleLog(`🛡️ Sob o Elmo de Aquiles: Aquiles trocou de espaço com Pátroclo (#${pA + 1} ↔ #${pP + 1})! Pátroclo agora defende!`, defPlayer === 1 ? 'p1' : 'p2');
+            updateArenaUI();
+          }
+          resume();
+        });
       });
-      return true;
     }
     defCardUsed._b5HelmResolved = true;
   }
@@ -450,18 +470,19 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
         doRevive();
         return true;
       }
-      v59Choose([
-        { label: 'Descartar 1 carta para impedir Yennenga de reviver Arqueira', discard: true, score: owner.hand.length >= 4 ? 20 : 2 },
-        { label: 'Não descartar (Yennenga revive 1 Arqueira na zona)', discard: false, score: owner.hand.length >= 4 ? 8 : 20 }
-      ], atkPlayer, 'Escudo Protetor (INSTANTÂNEO): descartar 1 carta?', choice => {
-        defCardUsed._b5ShieldResolved = true;
-        if (choice?.discard && owner.hand.length) {
-          v59ChooseDiscard(owner, atkPlayer, 'Escudo Protetor', () => resume());
-        } else {
-          doRevive();
-        }
+      return withHumanReveal(atkPlayer, 'Escudo Protetor (INSTANTÂNEO)', () => {
+        v59Choose([
+          { label: 'Descartar 1 carta para impedir Yennenga de reviver Arqueira', discard: true, score: owner.hand.length >= 4 ? 20 : 2 },
+          { label: 'Não descartar (Yennenga revive 1 Arqueira na zona)', discard: false, score: owner.hand.length >= 4 ? 8 : 20 }
+        ], atkPlayer, 'Escudo Protetor (INSTANTÂNEO): descartar 1 carta?', choice => {
+          defCardUsed._b5ShieldResolved = true;
+          if (choice?.discard && owner.hand.length) {
+            v59ChooseDiscard(owner, atkPlayer, 'Escudo Protetor', () => resume());
+          } else {
+            doRevive();
+          }
+        });
       });
-      return true;
     }
     defCardUsed._b5ShieldResolved = true;
   }
@@ -475,22 +496,23 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
         ...zoneSpaces.map(id => ({ label: `🏹 Reviver Arqueira na Casa #${id + 1} (ela vira a atacante)`, pos: id, score: 24 + calcDistance(id, tempTarget.obj.pos) })),
         { label: 'Não reviver — Ganhar +1 ação neste turno', pos: -1, score: 22 }
       ];
-      v59Choose(opts, atkPlayer, 'Voleio Surpresa (INSTANTÂNEO): reviver Arqueira na zona do alvo ou ganhar +1 ação?', pick => {
-        card._b5SurpriseVolleyResolved = true;
-        if (pick && Number.isInteger(pick.pos) && pick.pos >= 0 && !isNodeOccupied(pick.pos)) {
-          fallenArcher.hp = fallenArcher.maxHp || 2;
-          fallenArcher.pos = pick.pos;
-          fallenArcher.startTurnPos = pick.pos;
-          tempAttacker = { player: atkPlayer, obj: fallenArcher, isHero: false, owner };
-          addBattleLog(`🏹 Voleio Surpresa: Arqueira revivida na Casa #${pick.pos + 1} assume o ataque!`, atkPlayer === 1 ? 'p1' : 'p2');
-          updateArenaUI();
-        } else {
-          actionsLeft += 1;
-          addBattleLog(`🏹 Voleio Surpresa: Yennenga ganhou +1 ação!`, atkPlayer === 1 ? 'p1' : 'p2');
-        }
-        resume();
+      return withHumanReveal(atkPlayer, 'Voleio Surpresa (INSTANTÂNEO)', () => {
+        v59Choose(opts, atkPlayer, 'Voleio Surpresa (INSTANTÂNEO): reviver Arqueira na zona do alvo ou ganhar +1 ação?', pick => {
+          card._b5SurpriseVolleyResolved = true;
+          if (pick && Number.isInteger(pick.pos) && pick.pos >= 0 && !isNodeOccupied(pick.pos)) {
+            fallenArcher.hp = fallenArcher.maxHp || 2;
+            fallenArcher.pos = pick.pos;
+            fallenArcher.startTurnPos = pick.pos;
+            tempAttacker = { player: atkPlayer, obj: fallenArcher, isHero: false, owner };
+            addBattleLog(`🏹 Voleio Surpresa: Arqueira revivida na Casa #${pick.pos + 1} assume o ataque!`, atkPlayer === 1 ? 'p1' : 'p2');
+            updateArenaUI();
+          } else {
+            actionsLeft += 1;
+            addBattleLog(`🏹 Voleio Surpresa: Yennenga ganhou +1 ação!`, atkPlayer === 1 ? 'p1' : 'p2');
+          }
+          resume();
+        });
       });
-      return true;
     }
     card._b5SurpriseVolleyResolved = true;
     actionsLeft += 1;
@@ -519,19 +541,20 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
       const aiDiscard = globalThis.BRM5_IA?.brm5BotShouldDiscardForTauntingLaughter
         ? globalThis.BRM5_IA.brm5BotShouldDiscardForTauntingLaughter(defender.hand, Number(defCardUsed.val || 0), tempTarget.obj.hp, Number(card.val || 3))
         : (Number(defCardUsed.val || 0) >= 3);
-      v59Choose([
-        { label: `Descartar 1 carta para manter defesa (${defCardUsed.val})`, discard: true, score: aiDiscard ? 28 : 4 },
-        { label: `Não descartar (valor de [${defCardUsed.titlePt || defCardUsed.name}] será ignorado)`, discard: false, score: aiDiscard ? 4 : 28 }
-      ], defPlayer, 'Risos Zombeteiros (INSTANTÂNEO): descartar 1 carta?', choice => {
-        card._b5TauntingResolved = true;
-        if (choice?.discard && defender.hand.length) {
-          v59ChooseDiscard(defender, defPlayer, 'Risos Zombeteiros', () => resume());
-        } else {
-          card._b5TauntingIgnoredDef = true;
-          resume();
-        }
+      return withHumanReveal(defPlayer, 'Risos Zombeteiros (INSTANTÂNEO)', () => {
+        v59Choose([
+          { label: `Descartar 1 carta para manter defesa (${defCardUsed.val})`, discard: true, score: aiDiscard ? 28 : 4 },
+          { label: `Não descartar (valor de [${defCardUsed.titlePt || defCardUsed.name}] será ignorado)`, discard: false, score: aiDiscard ? 4 : 28 }
+        ], defPlayer, 'Risos Zombeteiros (INSTANTÂNEO): descartar 1 carta?', choice => {
+          card._b5TauntingResolved = true;
+          if (choice?.discard && defender.hand.length) {
+            v59ChooseDiscard(defender, defPlayer, 'Risos Zombeteiros', () => resume());
+          } else {
+            card._b5TauntingIgnoredDef = true;
+            resume();
+          }
+        });
       });
-      return true;
     }
   }
 
@@ -540,19 +563,20 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
     const aiDoom = globalThis.BRM5_IA?.brm5BotShouldUseDoomSelfDamage
       ? globalThis.BRM5_IA.brm5BotShouldUseDoomSelfDamage(tempAttacker.obj, Number(tempTarget?.obj?.hp || 10), (owner.hand || []).length)
       : (tempAttacker.obj.hp > 2);
-    v59Choose([
-      { label: `⚔️ Causar 2 de dano em Pátroclo (${tempAttacker.obj.hp}→${Math.max(0, tempAttacker.obj.hp - 2)} PV) para valor 5`, buff: true, score: aiDoom ? 30 : 4 },
-      { label: 'Não causar dano (manter valor 3)', buff: false, score: aiDoom ? 4 : 30 }
-    ], atkPlayer, 'O Dia da Sua Ruína (DURANTE O COMBATE): causar 2 de dano em Pátroclo?', pick => {
-      card._b5DoomResolved = true;
-      if (pick?.buff) {
-        card._b5DoomBuffed = true;
-        v59ApplyDamage(tempAttacker.obj, 2, 'O Dia da Sua Ruína', atkPlayer);
-      }
-      if (checkGameWinner()) return;
-      resume();
+    return withHumanReveal(atkPlayer, 'O Dia da Sua Ruína (DURANTE O COMBATE)', () => {
+      v59Choose([
+        { label: `⚔️ Causar 2 de dano em Pátroclo (${tempAttacker.obj.hp}→${Math.max(0, tempAttacker.obj.hp - 2)} PV) para valor 5`, buff: true, score: aiDoom ? 30 : 4 },
+        { label: 'Não causar dano (manter valor 3)', buff: false, score: aiDoom ? 4 : 30 }
+      ], atkPlayer, 'O Dia da Sua Ruína (DURANTE O COMBATE): causar 2 de dano em Pátroclo?', pick => {
+        card._b5DoomResolved = true;
+        if (pick?.buff) {
+          card._b5DoomBuffed = true;
+          v59ApplyDamage(tempAttacker.obj, 2, 'O Dia da Sua Ruína', atkPlayer);
+        }
+        if (checkGameWinner()) return;
+        resume();
+      });
     });
-    return true;
   }
 
   // 6. OX FORM (ATK, Sun Wukong, UNCANCELLABLE — defensor pode REFORÇAR sua defesa)
@@ -582,17 +606,18 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
           score: ((c.boost || 0) * 10) - ((c.val || 0) * 2)
         }))
       ];
-      v59Choose(opts, defPlayer, 'Forma de Boi (DURANTE O COMBATE): você pode REFORÇAR sua defesa', pick => {
-        card._b5OxBoostResolved = true;
-        if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && defender.hand[pick.idx]) {
-          const boostC = defender.hand.splice(pick.idx, 1)[0];
-          defender.discard.push(boostC);
-          defCardUsed._b5OppBoostVal = Number(boostC.boost) || 0;
-          addBattleLog(`🐂 Forma de Boi: ${defender.name} reforçou a defesa com [${boostC.titlePt || boostC.name}] (+${defCardUsed._b5OppBoostVal})!`, defPlayer === 1 ? 'p1' : 'p2');
-        }
-        resume();
-      }, true);
-      return true;
+      return withHumanReveal(defPlayer, 'Forma de Boi (DURANTE O COMBATE)', () => {
+        v59Choose(opts, defPlayer, 'Forma de Boi (DURANTE O COMBATE): você pode REFORÇAR sua defesa', pick => {
+          card._b5OxBoostResolved = true;
+          if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && defender.hand[pick.idx]) {
+            const boostC = defender.hand.splice(pick.idx, 1)[0];
+            defender.discard.push(boostC);
+            defCardUsed._b5OppBoostVal = Number(boostC.boost) || 0;
+            addBattleLog(`🐂 Forma de Boi: ${defender.name} reforçou a defesa com [${boostC.titlePt || boostC.name}] (+${defCardUsed._b5OppBoostVal})!`, defPlayer === 1 ? 'p1' : 'p2');
+          }
+          resume();
+        }, true);
+      });
     }
   }
 
@@ -607,17 +632,18 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
         score: ((c.boost || 0) * 10) - ((c.val || 0) * 2)
       }))
     ];
-    v59Choose(opts, atkPlayer, 'Forma de Tartaruga (DURANTE O COMBATE): você pode REFORÇAR seu ataque', pick => {
-      defCardUsed._b5TortoiseBoostResolved = true;
-      if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && owner.hand[pick.idx]) {
-        const boostC = owner.hand.splice(pick.idx, 1)[0];
-        owner.discard.push(boostC);
-        card._b5OppBoostVal = Number(boostC.boost) || 0;
-        addBattleLog(`🐢 Forma de Tartaruga: ${owner.name} reforçou o ataque com [${boostC.titlePt || boostC.name}] (+${card._b5OppBoostVal})!`, atkPlayer === 1 ? 'p1' : 'p2');
-      }
-      resume();
-    }, true);
-    return true;
+    return withHumanReveal(atkPlayer, 'Forma de Tartaruga (DURANTE O COMBATE)', () => {
+      v59Choose(opts, atkPlayer, 'Forma de Tartaruga (DURANTE O COMBATE): você pode REFORÇAR seu ataque', pick => {
+        defCardUsed._b5TortoiseBoostResolved = true;
+        if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && owner.hand[pick.idx]) {
+          const boostC = owner.hand.splice(pick.idx, 1)[0];
+          owner.discard.push(boostC);
+          card._b5OppBoostVal = Number(boostC.boost) || 0;
+          addBattleLog(`🐢 Forma de Tartaruga: ${owner.name} reforçou o ataque com [${boostC.titlePt || boostC.name}] (+${card._b5OppBoostVal})!`, atkPlayer === 1 ? 'p1' : 'p2');
+        }
+        resume();
+      }, true);
+    });
   }
 
   // 8. BROKEN GLASS (VERSATIL, Bloody Mary, DEF ou ATK — escolher -1, 0 ou +1)
@@ -636,78 +662,98 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
       );
     }
     const oppV = Number(card?.val || 0);
+    const oppTitle = card?.titlePt || card?.name || 'Ataque';
     const aiDelta = globalThis.BRM5_IA?.brm5BotChooseBrokenGlassDelta
       ? globalThis.BRM5_IA.brm5BotChooseBrokenGlassDelta(3, oppV)
       : (oppV === 4 ? 1 : (oppV === 2 ? -1 : 0));
-    v59Choose([
-      { label: 'Diminuir em -1 (Valor 2)', delta: -1, score: aiDelta === -1 ? 30 : 4 },
-      { label: 'Manter 0 (Valor 3)', delta: 0, score: aiDelta === 0 ? 30 : 4 },
-      { label: 'Aumentar em +1 (Valor 4)', delta: 1, score: aiDelta === 1 ? 30 : 4 }
-    ], defPlayer, `Vidro Estilhaçado (Contra ataque de valor ${oppV}): ajustar valor?`, pick => {
-      defCardUsed._b5BrokenGlassDelta = Number(pick?.delta || 0);
-      defCardUsed._b5BrokenGlassResolved = true;
-      resume();
+    return withHumanReveal(defPlayer, `Vidro Estilhaçado — ajustar valor contra [${oppTitle}]`, () => {
+      v59Choose([
+        { label: 'Diminuir em -1 (Valor 2)', delta: -1, score: aiDelta === -1 ? 30 : 4 },
+        { label: 'Manter 0 (Valor 3)', delta: 0, score: aiDelta === 0 ? 30 : 4 },
+        { label: 'Aumentar em +1 (Valor 4)', delta: 1, score: aiDelta === 1 ? 30 : 4 }
+      ], defPlayer, `Vidro Estilhaçado (contra [${oppTitle}] · valor ${oppV}): ajustar valor?`, pick => {
+        defCardUsed._b5BrokenGlassDelta = Number(pick?.delta || 0);
+        defCardUsed._b5BrokenGlassResolved = true;
+        resume();
+      });
     });
-    return true;
   }
   if (card?.name === 'Broken Glass' && owner.id === 'maria_sangrenta' && !atkCanceledPre && !card._b5BrokenGlassResolved) {
     const oppV = defCardUsed ? Number(defCardUsed.val || 0) : 0;
+    const oppTitle = defCardUsed ? (defCardUsed.titlePt || defCardUsed.name || 'Defesa') : 'Sem defesa';
     const aiDelta = globalThis.BRM5_IA?.brm5BotChooseBrokenGlassDelta
       ? globalThis.BRM5_IA.brm5BotChooseBrokenGlassDelta(3, oppV)
       : (oppV === 4 ? 1 : (oppV === 2 ? -1 : 1));
-    v59Choose([
-      { label: 'Diminuir em -1 (Valor 2)', delta: -1, score: aiDelta === -1 ? 30 : 4 },
-      { label: 'Manter 0 (Valor 3)', delta: 0, score: aiDelta === 0 ? 30 : 4 },
-      { label: 'Aumentar em +1 (Valor 4)', delta: 1, score: aiDelta === 1 ? 30 : 4 }
-    ], atkPlayer, `Vidro Estilhaçado (Contra defesa de valor ${oppV}): ajustar valor?`, pick => {
-      card._b5BrokenGlassDelta = Number(pick?.delta || 0);
-      card._b5BrokenGlassResolved = true;
-      resume();
+    return withHumanReveal(atkPlayer, `Vidro Estilhaçado — ajustar valor contra [${oppTitle}]`, () => {
+      v59Choose([
+        { label: 'Diminuir em -1 (Valor 2)', delta: -1, score: aiDelta === -1 ? 30 : 4 },
+        { label: 'Manter 0 (Valor 3)', delta: 0, score: aiDelta === 0 ? 30 : 4 },
+        { label: 'Aumentar em +1 (Valor 4)', delta: 1, score: aiDelta === 1 ? 30 : 4 }
+      ], atkPlayer, `Vidro Estilhaçado (contra [${oppTitle}] · valor ${oppV}): ajustar valor?`, pick => {
+        card._b5BrokenGlassDelta = Number(pick?.delta || 0);
+        card._b5BrokenGlassResolved = true;
+        resume();
+      });
     });
-    return true;
   }
 
+  if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
   return false;
 }
 
 // Handler no PC do defensor para escolhas Online da Beta 5.0
 function brm5HandleOnlineDefenderChoice(fx, myFighter, onlineSeat, sendBackToResolve) {
   if (!fx || !fx.type || !String(fx.type).startsWith('B5_')) return false;
-  if (fx.type === 'B5_ACHILLES_HELM' && pendingDefenseCard) {
-    v59Choose([
-      { label: `🛡️ Trocar de espaço com Pátroclo (${fx.patroclusHp} PV vira o defensor)`, swap: true, score: 20 },
-      { label: `Manter Aquiles (${fx.achillesHp} PV) defendendo`, swap: false, score: 10 }
-    ], onlineSeat, 'Sob o Elmo de Aquiles (INSTANTÂNEO): trocar com Pátroclo?', pick => {
-      pendingDefenseCard._b5OnlineChoiceResult = !!pick?.swap;
-      sendBackToResolve('b5-helm-chosen');
-    });
+  const finishSend = (tag) => {
+    if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
+    sendBackToResolve(tag);
+  };
+  const runAfterOnlineReveal = (label, openFn) => {
+    const atkPreview = fx.attackCardPreview || pendingAttackCard;
+    if (atkPreview && typeof brmRevealCardsBeforeCombatChoice === 'function') {
+      brmRevealCardsBeforeCombatChoice(atkPreview, pendingDefenseCard, label, openFn);
+    } else {
+      openFn();
+    }
     return true;
+  };
+  if (fx.type === 'B5_ACHILLES_HELM' && pendingDefenseCard) {
+    return runAfterOnlineReveal('Sob o Elmo de Aquiles (INSTANTÂNEO)', () => {
+      v59Choose([
+        { label: `🛡️ Trocar de espaço com Pátroclo (${fx.patroclusHp} PV vira o defensor)`, swap: true, score: 20 },
+        { label: `Manter Aquiles (${fx.achillesHp} PV) defendendo`, swap: false, score: 10 }
+      ], onlineSeat, 'Sob o Elmo de Aquiles (INSTANTÂNEO): trocar com Pátroclo?', pick => {
+        pendingDefenseCard._b5OnlineChoiceResult = !!pick?.swap;
+        finishSend('b5-helm-chosen');
+      });
+    });
   }
   if (fx.type === 'B5_SHIELD_REVIVE' && pendingDefenseCard) {
     const spaces = Array.isArray(fx.zoneSpaces) ? fx.zoneSpaces : [];
     v59Choose(spaces.map(id => ({ label: `🏹 Reviver Arqueira na Casa #${id + 1}`, pos: id, score: 10 })),
       onlineSeat, 'Escudo Protetor: escolha o espaço na zona de Yennenga para reviver a Arqueira', pick => {
         pendingDefenseCard._b5OnlineChoiceResult = Number.isInteger(pick?.pos) ? pick.pos : spaces[0];
-        sendBackToResolve('b5-shield-revive-chosen');
+        finishSend('b5-shield-revive-chosen');
       });
     return true;
   }
   if (fx.type === 'B5_TAUNTING_LAUGHTER' && pendingAttackCard) {
-    v59Choose([
-      { label: `Descartar 1 carta para manter defesa (${fx.defVal})`, discard: true, score: 15 },
-      { label: 'Não descartar (valor da defesa será ignorado)', discard: false, score: 10 }
-    ], onlineSeat, 'Risos Zombeteiros (INSTANTÂNEO): descartar 1 carta?', choice => {
-      if (choice?.discard && myFighter.hand.length) {
-        v59ChooseDiscard(myFighter, onlineSeat, 'Risos Zombeteiros', () => {
-          pendingAttackCard._b5OnlineChoiceResult = { discarded: true };
-          sendBackToResolve('b5-taunt-discarded');
-        });
-      } else {
-        pendingAttackCard._b5OnlineChoiceResult = { discarded: false };
-        sendBackToResolve('b5-taunt-ignored');
-      }
+    return runAfterOnlineReveal('Risos Zombeteiros (INSTANTÂNEO)', () => {
+      v59Choose([
+        { label: `Descartar 1 carta para manter defesa (${fx.defVal})`, discard: true, score: 15 },
+        { label: 'Não descartar (valor da defesa será ignorado)', discard: false, score: 10 }
+      ], onlineSeat, 'Risos Zombeteiros (INSTANTÂNEO): descartar 1 carta?', choice => {
+        if (choice?.discard && myFighter.hand.length) {
+          v59ChooseDiscard(myFighter, onlineSeat, 'Risos Zombeteiros', () => {
+            pendingAttackCard._b5OnlineChoiceResult = { discarded: true };
+            finishSend('b5-taunt-discarded');
+          });
+        } else {
+          pendingAttackCard._b5OnlineChoiceResult = { discarded: false };
+          finishSend('b5-taunt-ignored');
+        }
+      });
     });
-    return true;
   }
   if (fx.type === 'B5_OX_FORM_BOOST' && pendingAttackCard) {
     const opts = [
@@ -719,28 +765,31 @@ function brm5HandleOnlineDefenderChoice(fx, myFighter, onlineSeat, sendBackToRes
         score: (c.boost || 0) * 10
       }))
     ];
-    v59Choose(opts, onlineSeat, 'Forma de Boi (DURANTE O COMBATE): REFORÇAR sua defesa?', pick => {
-      let bVal = 0;
-      if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && myFighter.hand[pick.idx]) {
-        const boostC = myFighter.hand.splice(pick.idx, 1)[0];
-        myFighter.discard.push(boostC);
-        bVal = Number(boostC.boost) || 0;
-      }
-      pendingAttackCard._b5OnlineChoiceResult = bVal;
-      sendBackToResolve('b5-ox-boost-chosen');
-    }, true);
-    return true;
+    return runAfterOnlineReveal('Forma de Boi (DURANTE O COMBATE)', () => {
+      v59Choose(opts, onlineSeat, 'Forma de Boi (DURANTE O COMBATE): REFORÇAR sua defesa?', pick => {
+        let bVal = 0;
+        if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && myFighter.hand[pick.idx]) {
+          const boostC = myFighter.hand.splice(pick.idx, 1)[0];
+          myFighter.discard.push(boostC);
+          bVal = Number(boostC.boost) || 0;
+        }
+        pendingAttackCard._b5OnlineChoiceResult = bVal;
+        finishSend('b5-ox-boost-chosen');
+      }, true);
+    });
   }
   if (fx.type === 'B5_BROKEN_GLASS_DEF' && pendingDefenseCard) {
-    v59Choose([
-      { label: 'Diminuir em -1 (Valor 2)', delta: -1, score: 10 },
-      { label: 'Manter 0 (Valor 3)', delta: 0, score: 10 },
-      { label: 'Aumentar em +1 (Valor 4)', delta: 1, score: 10 }
-    ], onlineSeat, `Vidro Estilhaçado (Contra ataque valor ${fx.oppVal}): ajustar valor?`, pick => {
-      pendingDefenseCard._b5OnlineChoiceResult = Number(pick?.delta || 0);
-      sendBackToResolve('b5-glass-chosen');
+    const oppTitle = fx.attackCardPreview?.titlePt || fx.attackCardPreview?.name || 'Ataque';
+    return runAfterOnlineReveal(`Vidro Estilhaçado — contra [${oppTitle}]`, () => {
+      v59Choose([
+        { label: 'Diminuir em -1 (Valor 2)', delta: -1, score: 10 },
+        { label: 'Manter 0 (Valor 3)', delta: 0, score: 10 },
+        { label: 'Aumentar em +1 (Valor 4)', delta: 1, score: 10 }
+      ], onlineSeat, `Vidro Estilhaçado (contra [${oppTitle}] · valor ${fx.oppVal}): ajustar valor?`, pick => {
+        pendingDefenseCard._b5OnlineChoiceResult = Number(pick?.delta || 0);
+        finishSend('b5-glass-chosen');
+      });
     });
-    return true;
   }
   return false;
 }

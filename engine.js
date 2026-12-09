@@ -5579,6 +5579,67 @@ function revealBeforeDuringBoost(card, defCardUsed, onRevealed) {
   }, 2200);
 }
 
+function brmHidePreCombatReveal() {
+  if (typeof document === 'undefined') return;
+  const overlay = document.getElementById('combat-reveal-overlay');
+  if (overlay && overlay.classList.contains('brm-pre-reveal-holding')) {
+    overlay.classList.remove('brm-pre-reveal-holding');
+    overlay.style.display = 'none';
+  }
+  document.body?.classList?.remove('brm-has-pre-reveal');
+}
+
+// Vira e exibe ambas as cartas face-up ANTES de escolhas INSTANTÂNEO / DURANTE O COMBATE
+// (ex.: Vidro Estilhaçado, O Dia da Sua Ruína, Sob o Elmo de Aquiles, Forma de Boi/Tartaruga).
+// Mantém as duas cartas visíveis acima da caixa de decisão para o jogador ler a carta oponente!
+function brmRevealCardsBeforeCombatChoice(card, defCardUsed, labelText, onReady) {
+  const hasRealDom = typeof document !== 'undefined' && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function';
+  const overlay = hasRealDom ? document.getElementById('combat-reveal-overlay') : null;
+  const atk = hasRealDom ? document.getElementById('rev-atk-box') : null;
+  const def = hasRealDom ? document.getElementById('rev-def-box') : null;
+  const defWrap = hasRealDom ? document.getElementById('rev-def-wrapper') : null;
+  const isDomInteractive = !!(overlay && typeof overlay.getBoundingClientRect === 'function' && typeof window.getComputedStyle === 'function');
+  const isTestEnv = typeof navigator !== 'undefined' && /node-test|headless/i.test(navigator.userAgent || '');
+  if (!overlay || !atk || !def || !defWrap || !card || card._brmPreChoiceRevealed || !isDomInteractive || isTestEnv) {
+    if (card) card._brmPreChoiceRevealed = true;
+    onReady();
+    return;
+  }
+  card._brmPreChoiceRevealed = true;
+  const owner = activePlayer === 1 ? fighter1 : fighter2;
+  const other = activePlayer === 1 ? fighter2 : fighter1;
+  brmOnlineCombatAnimating = true;
+  brmRenderRevealFighterName(document.getElementById('rev-atk-name'), tempAttacker);
+  brmRenderRevealFighterName(document.getElementById('rev-def-name'), tempTarget);
+  document.getElementById('rev-atk-front').style.backgroundImage = card.img ? formatCardUrl(card.img) : 'none';
+  document.getElementById('rev-atk-back').style.backgroundImage = owner?.cardBack ? formatCardUrl(owner.cardBack) : 'none';
+  document.getElementById('rev-def-front').style.backgroundImage = defCardUsed?.img ? formatCardUrl(defCardUsed.img) : 'none';
+  document.getElementById('rev-def-back').style.backgroundImage = (defCardUsed && other?.cardBack) ? formatCardUrl(other.cardBack) : 'none';
+  document.getElementById('rev-atk-cross').style.opacity = '0';
+  document.getElementById('rev-def-cross').style.opacity = '0';
+  document.getElementById('rev-atk-pow').style.opacity = '1';
+  document.getElementById('rev-atk-pow').textContent = String(card.val ?? 0);
+  document.getElementById('rev-def-pow').style.opacity = '1';
+  document.getElementById('rev-def-pow').textContent = defCardUsed ? String(defCardUsed.val ?? 0) : '0';
+  const logEl = document.getElementById('rev-log-text');
+  if (logEl) {
+    logEl.textContent = `CARTAS REVELADAS — ${labelText || (card.titlePt || card.name)}`;
+    logEl.style.color = '#facc15';
+  }
+  defWrap.style.opacity = defCardUsed ? '1' : '.4';
+  atk.classList.remove('flipped');
+  def.classList.remove('flipped');
+  overlay.classList.add('brm-pre-reveal-holding');
+  document.body?.classList?.add('brm-has-pre-reveal');
+  overlay.style.display = 'flex';
+  playSoundEffect('card_flip.mp3', 600, 'triangle', 0.2);
+  trackTimeout(() => brmFlipCombatCardsTogether(atk, def, !!defCardUsed), 140);
+  trackTimeout(() => {
+    brmOnlineCombatAnimating = false;
+    if (!isGameOver) onReady();
+  }, 920);
+}
+
 
 function startDuringCombatBoostChoice(card, defCardUsed) {
   const owner = activePlayer === 1 ? fighter1 : fighter2;
@@ -6455,6 +6516,8 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
 }
 
 function playCombatReveal(state) {
+  brmHidePreCombatReveal();
+  if (state?.card) delete state.card._brmPreChoiceRevealed;
   brmOnlineCombatAnimating = true;
   const overlay = document.getElementById('combat-reveal-overlay'); overlay.style.display = 'flex';
   brmRenderRevealFighterName(document.getElementById('rev-atk-name'), state.tempAttacker);
