@@ -8621,16 +8621,31 @@ function updateArenaUI(forceInitNodes = false) {
            coin.className = 'jekyll-token-coin';
            const frontFace = document.createElement('div');
            frontFace.className = 'jekyll-token-face jekyll-token-front';
-           frontFace.style.backgroundImage = safeBgImg('LAYOUT/ICONES DOS HEROIS/jekyll.png');
+           const frontImg = document.createElement('img');
+           frontImg.className = 'token-art-img';
+           frontImg.src = encodeURI('LAYOUT/ICONES DOS HEROIS/jekyll.png');
+           frontImg.alt = '';
+           frontImg.draggable = false;
+           frontFace.appendChild(frontImg);
            const backFace = document.createElement('div');
            backFace.className = 'jekyll-token-face jekyll-token-back';
-           backFace.style.backgroundImage = safeBgImg('LAYOUT/ICONES DOS HEROIS/hyde.png');
+           const backImg = document.createElement('img');
+           backImg.className = 'token-art-img';
+           backImg.src = encodeURI('LAYOUT/ICONES DOS HEROIS/hyde.png');
+           backImg.alt = '';
+           backImg.draggable = false;
+           backFace.appendChild(backImg);
            coin.append(frontFace, backFace);
            tokenWrap.appendChild(coin);
            div.replaceChildren(tokenWrap);
          }
        } else {
-         let extraAliceClass = (piece.isHero && piece.obj.id === 'alice') ? (piece.obj.size === 'BIG' ? 'alice-big' : 'alice-small') : ''; let bgImgStyle = piece.obj.iconImg ? `background-image: ${safeBgImg(piece.obj.iconImg)};` : ''; let innerTxt = piece.obj.iconImg ? '' : (piece.obj.iconFallback || piece.obj.icon || '★'); let hpBadge = (!piece.isHero && piece.owner.id !== 'robinhood') ? `<div class="token-hp-badge">❤️${piece.obj.hp}</div>` : '';
+         let extraAliceClass = (piece.isHero && piece.obj.id === 'alice') ? (piece.obj.size === 'BIG' ? 'alice-big' : 'alice-small') : '';
+         const tokenImgSrc = piece.obj.iconImg ? encodeURI(piece.obj.iconImg) : '';
+         const tokenArtHtml = tokenImgSrc
+           ? `<img class="token-art-img" src="${tokenImgSrc}" alt="" draggable="false" decoding="async">`
+           : (piece.obj.iconFallback || piece.obj.icon || '★');
+         let hpBadge = (!piece.isHero && piece.owner.id !== 'robinhood') ? `<div class="token-hp-badge">❤️${piece.obj.hp}</div>` : '';
          let bonusTagHtml = '';
          if (div.classList.contains('valid-target') && tempAttacker && typeof brm5GetAttackPreviewBonuses === 'function') {
            const atkOwner = activePlayer === 1 ? fighter1 : fighter2;
@@ -8642,7 +8657,7 @@ function updateArenaUI(forceInitNodes = false) {
              bonusTagHtml = `<div class="b5-target-bonus-tag">${shortTxt}${valPart}</div>`;
            }
          }
-         const nextToken = `<div class="${cssClass} ${pClass} ${extraAliceClass}" style="${bgImgStyle}" title="${piece.obj.name}">${innerTxt}${hpBadge}${bonusTagHtml}</div>`;
+         const nextToken = `<div class="${cssClass} ${pClass} ${extraAliceClass}" title="${piece.obj.name}">${tokenArtHtml}${hpBadge}${bonusTagHtml}</div>`;
          if (div.innerHTML !== nextToken) div.innerHTML = nextToken;
        }
     } else {

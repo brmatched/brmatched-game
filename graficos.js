@@ -162,6 +162,7 @@
     root.style.setProperty('--gfx-text-scale', String(state.text/100));
     root.style.setProperty('--gfx-board-brightness', String(state.brightness/100));
     root.style.setProperty('--gfx-board-contrast', String(state.contrast/100));
+    b.classList.toggle('gfx-board-filter-active', state.brightness !== 100 || state.contrast !== 100);
     boardScale(); handLayout(); controls(); updateInfo();
   }
   function updateInfo() {

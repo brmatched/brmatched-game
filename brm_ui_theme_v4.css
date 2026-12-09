@@ -2083,15 +2083,18 @@ body[data-brm-res="xl"] #library-screen .library-cards-grid {
   animation: brmScreenFadeIn 0.22s ease-out;
 }
 
-/* 18.2 Composição GPU limpa e fluidez em grades grandes (Coleção & Descarte) */
+/* 18.2 Nitidez HD nativa no tabuleiro (sem pré-rasterização 1x borrada do will-change/filter) */
 #board-nodes-container {
-  backface-visibility: hidden;
-  will-change: transform;
+  backface-visibility: visible !important;
+  will-change: auto !important;
+  filter: none !important;
+}
+body.gfx-board-filter-active #board-nodes-container {
+  filter: brightness(var(--gfx-board-brightness, 1)) contrast(var(--gfx-board-contrast, 1)) !important;
 }
 #cards-hand-rack .deck-card,
 #library-screen .library-cards-grid .deck-card,
 #discard-modal .discard-cards-grid .deck-card {
-  backface-visibility: hidden;
   -webkit-font-smoothing: antialiased;
 }
 #library-screen .library-cards-grid .deck-card,
@@ -2100,32 +2103,62 @@ body[data-brm-res="xl"] #library-screen .library-cards-grid {
   contain-intrinsic-size: 185px 258px;
 }
 
-/* 18.3 Peças físicas no tabuleiro (profundidade, sombra de contato e anel por jogador) */
-#arena-screen #board-nodes-container .cell-token,
-#arena-screen #board-nodes-container .sidekick-token {
-  backface-visibility: hidden;
+/* 18.3 Peças físicas HD no tabuleiro (<img> em resolução nativa + anel nítido por jogador) */
+#arena-screen #board-nodes-container .cell-token {
+  width: 67px !important;
+  height: 67px !important;
+  position: relative;
+  overflow: visible;
+  background-color: transparent !important;
+  border: none !important;
+  backface-visibility: visible !important;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease;
+}
+#arena-screen #board-nodes-container .sidekick-token {
+  width: 57px !important;
+  height: 57px !important;
+  position: relative;
+  overflow: visible;
+  background-color: transparent !important;
+  border: none !important;
+  backface-visibility: visible !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease;
+}
+#arena-screen #board-nodes-container .token-art-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+  user-select: none;
+  image-rendering: auto;
+  filter: contrast(1.04) saturate(1.04);
 }
 #arena-screen #board-nodes-container .cell-token.token-1,
 #arena-screen #board-nodes-container .sidekick-token.token-1 {
   box-shadow:
-    0 6px 12px rgba(0, 0, 0, 0.78),
-    0 0 0 2px rgba(250, 204, 21, 0.78),
-    0 0 12px rgba(245, 158, 11, 0.42),
-    inset 0 2px 4px rgba(255, 255, 255, 0.3);
+    0 5px 12px rgba(0, 0, 0, 0.82),
+    0 0 0 2.2px rgba(250, 204, 21, 0.92),
+    0 0 11px rgba(245, 158, 11, 0.42);
 }
 #arena-screen #board-nodes-container .cell-token.token-2,
 #arena-screen #board-nodes-container .sidekick-token.token-2 {
   box-shadow:
-    0 6px 12px rgba(0, 0, 0, 0.78),
-    0 0 0 2px rgba(56, 189, 248, 0.82),
-    0 0 12px rgba(14, 165, 233, 0.45),
-    inset 0 2px 4px rgba(255, 255, 255, 0.28);
+    0 5px 12px rgba(0, 0, 0, 0.82),
+    0 0 0 2.2px rgba(56, 189, 248, 0.95),
+    0 0 11px rgba(14, 165, 233, 0.45);
 }
 #arena-screen #board-nodes-container .board-cell:hover > .cell-token,
 #arena-screen #board-nodes-container .board-cell:hover > .sidekick-token {
   transform: translateY(-2px) scale(1.05);
-  filter: brightness(1.07);
+  filter: brightness(1.06);
+}
+#arena-screen .life-dial-art,
+#arena-screen .hero-side-card > img,
+#arena-screen .p-ico {
+  image-rendering: auto;
+  backface-visibility: visible;
 }
 
 /* 18.4 Destaque visual do turno ativo e de defesa nos cartões laterais */
