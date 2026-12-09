@@ -1140,7 +1140,9 @@ body.brm-viewport-compact #arena-screen .hud-bottom {
 /* ============================================================================
    13. AVISO DE ATUALIZAÇÃO INTELIGENTE (LIVE PATCH — PADRÃO VISUAL DOURADO)
    ============================================================================ */
-.brm-update-banner[hidden] {
+.brm-update-banner[hidden],
+.brm-update-banner [hidden],
+.brm-btn[hidden] {
   display: none !important;
 }
 .brm-update-banner {

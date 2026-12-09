@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const cat=()=>window.BRMatchedAudioCatalog||{tracks:{},sfx:{}};
 const KEY='brmatched_v96_12_audio_tracks';
-const ARENA_TRACK_KEYS=['marmoreal','sarpedon','floresta_sherwood','yukon','soho','mansao_baskerville'];
+const ARENA_TRACK_KEYS=['marmoreal','sarpedon','floresta_sherwood','yukon','soho','mansao_baskerville','heorot','jardins_suspensos'];
 const TRACK_KEYS=['menu','selection',...ARENA_TRACK_KEYS,'victory','defeat','danger'];
 // Procura primeiro a estrutura oficial; aceita também pastas herdadas do projeto.
 // Nunca presume que um arquivo existe: o erro do elemento Audio tenta a próxima opção.
@@ -112,6 +112,9 @@ function playEffect(name,fallback){
  return true;
 }
 function playAttack(piece,owner){
+ if(owner?.id && window.BRM5_SFX && typeof window.BRM5_SFX.playAttackForHero==='function'){
+  if(window.BRM5_SFX.playAttackForHero(owner.id,piece)) return true;
+ }
  const sideName=(piece?.obj?.name||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  let hero='';
  if(piece?.isHero) hero=owner?.id||'';

@@ -55,18 +55,28 @@
 
     if (check.kind === 'patch') {
       if (titleEl) titleEl.textContent = `✨ ATUALIZAÇÃO v${check.targetVersion} DISPONÍVEL`;
-      if (subEl) subEl.textContent = `Patch inteligente: apenas ${check.changedCount || 1} arquivo(s) (${formatBytes(check.downloadBytes)}) — atualiza em segundos sem baixar 785 MB!`;
+      if (subEl) subEl.textContent = `Patch inteligente: apenas ${check.changedCount || 1} arquivo(s) (${formatBytes(check.downloadBytes)}) — atualiza em 1 clique sem baixar o instalador inteiro!`;
       if (applyBtn) {
         applyBtn.hidden = false;
+        applyBtn.style.display = '';
         applyBtn.disabled = false;
         applyBtn.textContent = `⬇️ ATUALIZAR AGORA (${formatBytes(check.downloadBytes)})`;
       }
-      if (installerBtn) installerBtn.hidden = true;
+      if (installerBtn) {
+        installerBtn.hidden = true;
+        installerBtn.style.display = 'none';
+      }
     } else {
       if (titleEl) titleEl.textContent = `🚀 NOVA VERSÃO v${check.targetVersion} DISPONÍVEL`;
       if (subEl) subEl.textContent = 'Esta versão traz mudanças grandes e requer o novo instalador oficial no site.';
-      if (applyBtn) applyBtn.hidden = true;
-      if (installerBtn) installerBtn.hidden = false;
+      if (applyBtn) {
+        applyBtn.hidden = true;
+        applyBtn.style.display = 'none';
+      }
+      if (installerBtn) {
+        installerBtn.hidden = false;
+        installerBtn.style.display = '';
+      }
     }
 
     if (notesEl) {
@@ -133,6 +143,9 @@
 
   async function apply() {
     if (isBusy) return;
+    if (currentCheck && currentCheck.kind === 'installer') {
+      return openInstaller();
+    }
     const d = desktop();
     if (!d || typeof d.applyPatch !== 'function') return;
     isBusy = true;

@@ -63,6 +63,7 @@ function brm5SpawnWukongClone(fighter, pos) {
   fighter.sidekicks = Array.isArray(fighter.sidekicks) ? fighter.sidekicks.filter(s => s && s.hp > 0 && s.pos >= 0) : [];
   fighter.sidekicks.push(clone);
   brm5SyncWukongReserve(fighter);
+  if (typeof playBeta5Sfx === 'function') playBeta5Sfx('wukong_clone');
   return clone;
 }
 
@@ -104,6 +105,7 @@ function brm5OnSidekickKilled(sk) {
       if (c) dropped.push(c.titlePt || c.name);
     }
     if (dropped.length) window.BRMatchedFX?.forcedDiscard?.(owner, fighter1, fighter2);
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('aquiles_fury');
     addBattleLog(`🔥 FÚRIA DE AQUILES! Pátroclo caiu: Aquiles descartou ${dropped.length} carta(s) aleatória(s) e agora ganha +2 em TODOS os ataques e compra 1 carta ao vencer combates!`, pTag);
   }
   if (owner.id === 'sun_wukong') {
@@ -174,6 +176,9 @@ function brm5ApplySplitAllocation(yennenga, archers, alloc, yennengaDmg, label, 
     if (dealerPlayer && dealerPlayer !== yPlayer && typeof brmRecordDamageDealt === 'function') {
       brmRecordDamageDealt(dealerPlayer, rem);
     }
+  }
+  if (totalToArchers > 0 && typeof playBeta5Sfx === 'function') {
+    playBeta5Sfx('yennenga_shield');
   }
   addBattleLog(`🏹 Passiva de Yennenga [${label}]: Arqueiras absorveram ${totalToArchers} dano; Yennenga sofreu ${rem} (${yennenga.hp} PV).`, pTag);
   checkGameWinner();
@@ -274,6 +279,7 @@ function brm5OnTurnStartAuto(nextFighter) {
   if (nextFighter.id === 'maria_sangrenta' && (nextFighter.hand?.length || 0) === 3) {
     actionsLeft += 1;
     const pTag = nextFighter === fighter1 ? 'p1' : 'p2';
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('maria_third_action');
     addBattleLog(`🪞 Habilidade de Bloody Mary: iniciou o turno com exatamente 3 cartas na mão e ganhou +1 ação (total: ${actionsLeft} ações)!`, pTag);
   }
 }
@@ -871,11 +877,16 @@ function brm5ApplyCombatCalculation(ctx) {
   if (owner.id === 'aquiles' && owner.patroclusFallen && tempAttacker.isHero) {
     ctx.atkPower += 2;
     visualLogs.push('🔥 Fúria de Aquiles: +2 ATK!');
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('aquiles_attack');
+  }
+  if (owner.id === 'maria_sangrenta' && brm5IsThirdAction(owner) && typeof playBeta5Sfx === 'function') {
+    playBeta5Sfx('maria_mirror_shatter');
   }
   const hgBonus = brm5GetLiveHighGroundBonus(tempAttacker.obj.pos, tempTarget.obj.pos);
   if (hgBonus > 0) {
     ctx.atkPower += hgBonus;
     visualLogs.push('⛰️ Terreno Elevado: +1 ATK!');
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('high_ground_bonus');
   }
 }
 
@@ -1286,6 +1297,13 @@ function brm5TryLaunchBonusAttack() {
   pendingDefenseCard = null;
   pendingArthurBoostCard = null;
   const enemyOwner = activePlayer === 1 ? fighter2 : fighter1;
+  const atkOwner = activePlayer === 1 ? fighter1 : fighter2;
+  if (typeof playBeta5Sfx === 'function') {
+    if (atkOwner?.id === 'yennenga') playBeta5Sfx('yennenga_arrows');
+    else if (atkOwner?.id === 'maria_sangrenta') playBeta5Sfx('maria_mirror_shatter');
+    else if (atkOwner?.id === 'sun_wukong') playBeta5Sfx('wukong_staff');
+    else if (atkOwner?.id === 'aquiles') playBeta5Sfx('aquiles_attack');
+  }
   addBattleLog(`⚡ ATAQUE BÔNUS! ${tempAttacker.obj.name} dispara [${pendingAttackCard.titlePt || pendingAttackCard.name}] (Valor ${pendingAttackCard.val}) contra ${tempTarget.obj.name}!`, activePlayer === 1 ? 'p1' : 'p2');
 
   const validDefCards = enemyOwner.hand.filter(c => isCardValidForDefense(c, tempTarget));
@@ -1318,6 +1336,7 @@ function brm5ResolveScheme(owner, card, player) {
 
   // 1. AQUILES — Spear Throw
   if (owner.id === 'aquiles' && card.name === 'Spear Throw') {
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('aquiles_attack');
     const targets = getAllMyFighters(oppPlayer).filter(e => shareZone(owner.pos, e.obj.pos));
     if (!targets.length) {
       addBattleLog(`🗡️ Arremesso de Lança: nenhum inimigo na zona de Aquiles.`, pTag);
@@ -1338,6 +1357,7 @@ function brm5ResolveScheme(owner, card, player) {
 
   // 2. BLOODY MARY — Closer Than She Appears
   if (owner.id === 'maria_sangrenta' && card.name === 'Closer Than She Appears') {
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('maria_third_action');
     drawCard(owner);
     actionsLeft += 1;
     addBattleLog(`🪞 Mais Perto do Que Parece: Bloody Mary comprou 1 carta, ganhou +1 ação e pode mover até 1 espaço!`, pTag);
@@ -1462,6 +1482,7 @@ function brm5ResolveScheme(owner, card, player) {
 
   // 5. SUN WUKONG — Phoenix Form
   if (owner.id === 'sun_wukong' && card.name === 'Phoenix Form') {
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('wukong_clone');
     const aliveClones = (owner.sidekicks || []).filter(s => s && s.hp > 0 && s.pos >= 0).length;
     const healAmt = Math.max(0, Math.min(owner.maxHp, owner.hp + aliveClones) - owner.hp);
     owner.hp += healAmt;
@@ -1477,6 +1498,7 @@ function brm5ResolveScheme(owner, card, player) {
 
   // 6. YENNENGA — Master of the Hunt
   if (owner.id === 'yennenga' && card.name === 'Master of the Hunt') {
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('yennenga_arrows');
     actionsLeft += 2;
     addBattleLog(`🏹 Mestra da Caça: Yennenga ganhou +2 ações!`, pTag);
     brmRobinResumeScheme();
@@ -1770,11 +1792,214 @@ function brm5AiAttackBonus(ai, atk, tgt, c) {
   return bonus;
 }
 
+// ----------------------------------------------------------------------------
+// PREVIEW VISUAL DE BÔNUS ANTES DE ATACAR (+1 Terreno Elevado, +2 Fúria, 3ª Ação)
+// ----------------------------------------------------------------------------
+function brm5IsNextActionThird(fighter) {
+  if (!fighter || fighter.id !== 'maria_sangrenta') return false;
+  const taken = Number(fighter.actionsTakenThisTurn || 0);
+  const left = typeof actionsLeft !== 'undefined' ? Number(actionsLeft || 0) : 0;
+  return taken === 2 && left >= 1;
+}
+
+function brm5GetAttackPreviewBonuses(attackerUnit, targetUnit, card, ownerOverride = null) {
+  const owner = ownerOverride || attackerUnit?.owner || (typeof activePlayer !== 'undefined' ? (activePlayer === 1 ? fighter1 : fighter2) : null);
+  const items = [];
+  if (!owner || !card) return { totalBonus: 0, baseVal: 0, effectiveVal: 0, hasHighGround: false, items };
+  if (card.type !== 'ATAQUE' && card.type !== 'VERSATIL') {
+    return { totalBonus: 0, baseVal: 0, effectiveVal: 0, hasHighGround: false, items };
+  }
+
+  let baseVal = Number(card.val || 0);
+  let effectiveBase = baseVal;
+  let totalBonus = 0;
+  let hasHighGround = false;
+
+  // 1. Terreno Elevado (+1 ATK incancelável em Jardins Suspensos)
+  if (attackerUnit && targetUnit && attackerUnit.obj && targetUnit.obj) {
+    if (brm5GetLiveHighGroundBonus(attackerUnit.obj.pos, targetUnit.obj.pos) > 0) {
+      hasHighGround = true;
+      totalBonus += 1;
+      items.push({
+        key: 'high_ground',
+        shortLabel: '⛰️ +1',
+        label: '⛰️ +1 Terreno Elevado (incancelável)',
+        cls: 'b5-badge--high-ground'
+      });
+    }
+  } else if (typeof getAllMyFighters === 'function' && typeof canAttack === 'function') {
+    const pNum = owner === fighter1 ? 1 : 2;
+    const oppNum = pNum === 1 ? 2 : 1;
+    const candidates = attackerUnit
+      ? [attackerUnit]
+      : getAllMyFighters(pNum).filter(u => card.who === 'ANY' || (card.who === 'HERO' && u.isHero) || (card.who === 'SIDEKICK' && !u.isHero));
+    const enemies = getAllMyFighters(oppNum);
+    const anyHG = candidates.some(a => enemies.some(e => canAttack(a, e) && brm5GetLiveHighGroundBonus(a.obj.pos, e.obj.pos) > 0));
+    if (anyHG) {
+      hasHighGround = true;
+      items.push({
+        key: 'high_ground',
+        shortLabel: '⛰️ +1',
+        label: '⛰️ +1 Terreno Elevado disponível em alvo abaixo',
+        cls: 'b5-badge--high-ground'
+      });
+    }
+  }
+
+  // 2. Fúria de Aquiles (+2 ATK incancelável)
+  const isHeroEligible = attackerUnit ? !!attackerUnit.isHero : (card.who !== 'SIDEKICK');
+  if (owner.id === 'aquiles' && owner.patroclusFallen && isHeroEligible) {
+    totalBonus += 2;
+    items.push({
+      key: 'fury',
+      shortLabel: '🔥 +2',
+      label: '🔥 +2 Fúria de Aquiles (incancelável)',
+      cls: 'b5-badge--fury'
+    });
+  }
+
+  // 3. 3ª Ação da Bloody Mary (próxima ação é a 3ª!)
+  if (brm5IsNextActionThird(owner)) {
+    if (card.name === 'Speak Three Times') {
+      effectiveBase = 7;
+      items.push({
+        key: 'third_action',
+        shortLabel: '🪞 VAL 7',
+        label: '🪞 3ª Ação: Diga Três Vezes vira Valor 7!',
+        cls: 'b5-badge--third-action'
+      });
+    } else if (card.name === 'Ghostly Touch') {
+      items.push({
+        key: 'third_action',
+        shortLabel: '🪞 +3 PV',
+        label: '🪞 3ª Ação: Toque Espectral cura +3 PV!',
+        cls: 'b5-badge--third-action'
+      });
+    } else if (card.name === 'Out of the Mirror') {
+      items.push({
+        key: 'third_action',
+        shortLabel: '🪞 +1 CARTA',
+        label: '🪞 3ª Ação: compra +1 carta após o combate!',
+        cls: 'b5-badge--third-action'
+      });
+    } else {
+      items.push({
+        key: 'third_action',
+        shortLabel: '🪞 3ª AÇÃO',
+        label: '🪞 3ª Ação da Bloody Mary ativa!',
+        cls: 'b5-badge--third-action'
+      });
+    }
+  }
+
+  // 4. Alice Gigante (+2 ATK)
+  if (owner.id === 'alice' && owner.size === 'BIG' && isHeroEligible) {
+    totalBonus += 2;
+    items.push({
+      key: 'alice_big',
+      shortLabel: '🍄 +2',
+      label: '🍄 +2 Alice Gigante',
+      cls: 'b5-badge--clones'
+    });
+  }
+
+  // 5. Ataque Bônus em cadeia
+  if (card.isBonusAttack) {
+    items.push({
+      key: 'bonus_attack',
+      shortLabel: '⚡ BÔNUS',
+      label: '⚡ Ataque Bônus em cadeia',
+      cls: 'b5-badge--fury'
+    });
+  }
+
+  return {
+    baseVal,
+    totalBonus,
+    effectiveVal: effectiveBase + totalBonus,
+    hasHighGround,
+    items
+  };
+}
+
+function brm5BuildCardZoomBonusesHtml(card, ownerId) {
+  if (!card || (card.type !== 'ATAQUE' && card.type !== 'VERSATIL')) return '';
+  if (typeof isGameOver !== 'undefined' && isGameOver) return '';
+  if (typeof interactionState !== 'undefined' && interactionState !== 'IDLE' && interactionState !== 'ATTACK_SELECT_ATTACKER' && interactionState !== 'ATTACK_SELECT_TARGET') return '';
+  const activeOwner = typeof activePlayer !== 'undefined' ? (activePlayer === 1 ? fighter1 : fighter2) : null;
+  if (!activeOwner || (ownerId && activeOwner.id !== ownerId)) return '';
+  if (typeof currentGameMode !== 'undefined' && currentGameMode === 'solo' && activePlayer === 2) return '';
+  const prev = brm5GetAttackPreviewBonuses(
+    (typeof interactionState !== 'undefined' && interactionState === 'ATTACK_SELECT_TARGET') ? tempAttacker : null,
+    null,
+    card,
+    activeOwner
+  );
+  if (!prev.items.length) return '';
+  const badges = prev.items.map(it => `<span class="b5-badge ${it.cls}">${it.label}</span>`).join('');
+  return `<div class="b5-card-zoom-bonuses">${badges}</div>`;
+}
+
+function brm5RenderAttackPreviewBar() {
+  if (typeof document === 'undefined') return;
+  let bar = document.getElementById('b5-attack-preview-bar');
+  const arenaScreen = document.getElementById('arena-screen');
+  if (!arenaScreen || !arenaScreen.classList.contains('active')) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+
+  const isSelecting = typeof interactionState !== 'undefined' &&
+    (interactionState === 'ATTACK_SELECT_ATTACKER' || interactionState === 'ATTACK_SELECT_TARGET' || interactionState === 'ARTHUR_PRE_BOOST_SELECT');
+  const isHumanTurn = !(typeof currentGameMode !== 'undefined' && currentGameMode === 'solo' && activePlayer === 2);
+  const waitingOnline = typeof currentGameMode !== 'undefined' && currentGameMode === 'online' && typeof onlineMySeat !== 'undefined' && activePlayer !== onlineMySeat;
+
+  if (!isSelecting || !isHumanTurn || waitingOnline || isGameOver) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+
+  const owner = activePlayer === 1 ? fighter1 : fighter2;
+  const card = (owner && tempAttackCardIdx >= 0) ? owner.hand?.[tempAttackCardIdx] : pendingAttackCard;
+  if (!owner || !card) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+
+  const attackerUnit = interactionState === 'ATTACK_SELECT_ATTACKER' ? null : tempAttacker;
+  const targetUnit = interactionState === 'ARTHUR_PRE_BOOST_SELECT' ? tempTarget : null;
+  const prev = brm5GetAttackPreviewBonuses(attackerUnit, targetUnit, card, owner);
+
+  if (!prev.items.length) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'b5-attack-preview-bar';
+    bar.className = 'b5-attack-preview-bar';
+    arenaScreen.appendChild(bar);
+  }
+
+  const cardLabel = card.titlePt || card.name || 'Ataque';
+  const valTxt = prev.effectiveVal !== prev.baseVal
+    ? `Valor ${prev.baseVal} → ${prev.effectiveVal}`
+    : `Valor ${prev.baseVal}`;
+  const pills = prev.items.map(it => `<span class="b5-badge ${it.cls}">${it.label}</span>`).join('');
+  bar.innerHTML = `<span class="b5-attack-preview-title">⚔️ ${cardLabel} (${valTxt})</span>${pills}`;
+  bar.hidden = false;
+}
+
 if (typeof globalThis !== 'undefined') {
   globalThis.brm5GetLiveHighGroundBonus = brm5GetLiveHighGroundBonus;
   globalThis.brm5InitFighter = brm5InitFighter;
   globalThis.brm5RecordActionTaken = brm5RecordActionTaken;
   globalThis.brm5IsThirdAction = brm5IsThirdAction;
+  globalThis.brm5IsNextActionThird = brm5IsNextActionThird;
+  globalThis.brm5GetAttackPreviewBonuses = brm5GetAttackPreviewBonuses;
+  globalThis.brm5BuildCardZoomBonusesHtml = brm5BuildCardZoomBonusesHtml;
+  globalThis.brm5RenderAttackPreviewBar = brm5RenderAttackPreviewBar;
   globalThis.brm5SyncWukongReserve = brm5SyncWukongReserve;
   globalThis.brm5CleanCardFlags = brm5CleanCardFlags;
   globalThis.brm5OnSidekickKilled = brm5OnSidekickKilled;

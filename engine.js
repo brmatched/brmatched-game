@@ -961,7 +961,10 @@ function showCardPreview(card, ownerId) {
   if (!preview) return;
   preview.className = `deck-card ${card.type}`;
   preview.style.backgroundImage = formatCardUrl(card.img);
-  preview.innerHTML = renderCardHTML(card, ownerId || (activePlayer === 1 ? fighter1.id : fighter2.id));
+  const b5ZoomHtml = (typeof brm5BuildCardZoomBonusesHtml === 'function')
+    ? brm5BuildCardZoomBonusesHtml(card, ownerId || (activePlayer === 1 ? fighter1.id : fighter2.id))
+    : '';
+  preview.innerHTML = renderCardHTML(card, ownerId || (activePlayer === 1 ? fighter1.id : fighter2.id)) + b5ZoomHtml;
   preview.classList.add('visible');
 }
 
@@ -8290,6 +8293,7 @@ function updateArenaUI(forceInitNodes = false) {
   document.getElementById('btn-maneuver').disabled = isLocked || isDefendingState || isAtkBoostState || actionsLeft <= 0 || isMoving || isDiscardingExcess || isSpecialBoardSelect;
   const cancelAttackBtn = document.getElementById('btn-cancel-attack-select');
   if (cancelAttackBtn) cancelAttackBtn.hidden = !(!waitingOnline && ['ATTACK_SELECT_ATTACKER','ATTACK_SELECT_TARGET','ARTHUR_PRE_BOOST_SELECT'].includes(interactionState) && !pendingArthurBoostCard && !pendingAttackCard && !localHandLocked() && !isGameOver && !(currentGameMode === 'solo' && activePlayer === 2));
+  if (typeof brm5RenderAttackPreviewBar === 'function') brm5RenderAttackPreviewBar();
   document.getElementById('btn-skip-move').style.display = (!waitingOnline && (isMoving || (interactionState === 'LOOKING_GLASS_TELEPORT' && pendingBewildermentChoice))) ? 'inline-block' : 'none';
   document.getElementById('btn-skip-move').innerText = (interactionState === 'LOOKING_GLASS_TELEPORT' && pendingBewildermentChoice) ? '🛡️ Permanecer no lugar' : ((interactionState === 'POST_COMBAT_MOVE' && postCombatQueue[0]?.effect === 'MAD_AS_A_HATTER') ? '🎩 Permanecer no lugar' : '⏭️ Pular movimento'); document.getElementById('btn-skip-defense').style.display = (isDefendingState && !waitingOnline) ? 'inline-block' : 'none'; document.getElementById('btn-skip-atk-boost').style.display = (isAtkBoostState && !waitingOnline) ? 'inline-block' : 'none';
   const endHandPickBtn = document.getElementById('btn-end-hand-pick');
@@ -8459,7 +8463,18 @@ function updateArenaUI(forceInitNodes = false) {
          }
        } else {
          let extraAliceClass = (piece.isHero && piece.obj.id === 'alice') ? (piece.obj.size === 'BIG' ? 'alice-big' : 'alice-small') : ''; let bgImgStyle = piece.obj.iconImg ? `background-image: ${safeBgImg(piece.obj.iconImg)};` : ''; let innerTxt = piece.obj.iconImg ? '' : (piece.obj.iconFallback || piece.obj.icon || '★'); let hpBadge = (!piece.isHero && piece.owner.id !== 'robinhood') ? `<div class="token-hp-badge">❤️${piece.obj.hp}</div>` : '';
-         const nextToken = `<div class="${cssClass} ${pClass} ${extraAliceClass}" style="${bgImgStyle}" title="${piece.obj.name}">${innerTxt}${hpBadge}</div>`;
+         let bonusTagHtml = '';
+         if (div.classList.contains('valid-target') && tempAttacker && typeof brm5GetAttackPreviewBonuses === 'function') {
+           const atkOwner = activePlayer === 1 ? fighter1 : fighter2;
+           const atkCard = (atkOwner && tempAttackCardIdx >= 0) ? atkOwner.hand?.[tempAttackCardIdx] : pendingAttackCard;
+           const prevB = atkCard ? brm5GetAttackPreviewBonuses(tempAttacker, piece, atkCard, atkOwner) : null;
+           if (prevB && prevB.items.length > 0) {
+             const shortTxt = prevB.items.map(it => it.shortLabel).join(' · ');
+             const valPart = prevB.effectiveVal !== prevB.baseVal ? ` (⚔️${prevB.effectiveVal})` : '';
+             bonusTagHtml = `<div class="b5-target-bonus-tag">${shortTxt}${valPart}</div>`;
+           }
+         }
+         const nextToken = `<div class="${cssClass} ${pClass} ${extraAliceClass}" style="${bgImgStyle}" title="${piece.obj.name}">${innerTxt}${hpBadge}${bonusTagHtml}</div>`;
          if (div.innerHTML !== nextToken) div.innerHTML = nextToken;
        }
     } else {

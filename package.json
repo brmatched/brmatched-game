@@ -61,6 +61,7 @@
       "beta5/ui_hud_beta5.js",
       "beta5/ui_hud_beta5.css",
       "beta5/modais_beta5.js",
+      "beta5/audio_beta5_sfx.js",
       "beta5/engine_beta5_bridge.js",
       "MAPAS_BETA/**/*",
       "LAYOUT/**/*",

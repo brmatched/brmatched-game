@@ -251,3 +251,82 @@
   color: #e2e8f0;
   border-color: rgba(148, 163, 184, 0.4);
 }
+
+/* --- 6. Preview de Bônus Antes de Atacar (Terreno Elevado, Fúria, 3ª Ação) --- */
+.b5-attack-preview-bar {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 62;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(760px, 94vw);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 14, 26, 0.97) 100%);
+  border: 2px solid #facc15;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(250, 204, 21, 0.28);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.b5-attack-preview-bar[hidden] {
+  display: none !important;
+}
+
+.b5-attack-preview-title {
+  color: #fde047;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.b5-target-bonus-tag {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  color: #fffbeb;
+  background: linear-gradient(135deg, #991b1b 0%, #ca8a04 100%);
+  border: 1.5px solid #fef08a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), 0 0 10px rgba(250, 204, 21, 0.65);
+  pointer-events: none;
+  animation: b5TargetBonusPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes b5TargetBonusPulse {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-2px); }
+}
+
+.b5-card-zoom-bonuses {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.b5-card-zoom-bonuses .b5-badge {
+  justify-content: center;
+  text-align: center;
+  font-size: 10.5px;
+  padding: 3px 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+}
