@@ -2402,6 +2402,43 @@ body[data-brm-res="xs"] .mulligan-btn {
   }
 }
 
+/* Rei Arthur — destaque da carta de ataque já escolhida durante ARTHUR_PRE_BOOST_SELECT */
+#arena-screen #cards-hand-rack > .deck-card.arthur-attack-selected {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 2px #fde047, 0 0 22px rgba(239, 68, 68, 0.85) !important;
+  transform: translateY(calc(var(--fan-y, 0px) - 18px)) rotate(var(--fan-rot, 0deg)) !important;
+  cursor: not-allowed !important;
+}
+#arena-screen #cards-hand-rack > .deck-card.arthur-attack-selected .arthur-atk-badge {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+  border: 1.5px solid #fde047;
+  color: #fff;
+  font-family: 'Bangers', system-ui, sans-serif;
+  font-size: 13px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  z-index: 4;
+}
+#arena-screen #btn-skip-atk-boost {
+  border-radius: 999px !important;
+  border: 2px solid #fef08a !important;
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 58%, #854d0e 100%) !important;
+  color: #ffffff !important;
+  font-family: 'Bangers', system-ui, sans-serif !important;
+  font-style: italic !important;
+  letter-spacing: 1.3px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+
 
 
 

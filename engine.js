@@ -3575,7 +3575,7 @@ function onCellClicked(cellId) {
           tempTarget = clicked; 
           let owner = activePlayer === 1 ? fighter1 : fighter2;
           if (owner.id === 'arthur' && tempAttacker.isHero && owner.hand.length > 1) {
-              if (activePlayer === 1 || currentGameMode === 'multi' || currentGameMode === 'online') { interactionState = 'ARTHUR_PRE_BOOST_SELECT'; setBannerLog(`⚡ Habilidade de Rei Arthur: Clique numa carta para Reforçar o ataque, ou pule.`, 'sys', true); updateArenaUI(); } else { let expendable = owner.hand.filter((c, i) => i !== tempAttackCardIdx && c.name !== 'Excalibur!' && c.name !== 'Gaze of Stone' && !c.isFeint); if (expendable.length > 0) { expendable.sort((a,b) => (b.boost||1) - (a.boost||1)); const boostIndex = owner.hand.indexOf(expendable[0]); pendingArthurBoostCard = owner.hand.splice(boostIndex, 1)[0]; if (boostIndex < tempAttackCardIdx) tempAttackCardIdx--; window.BRMatchedFX?.heroAbility('arthur', owner.pos, 'boost'); addBattleLog(`⚡ IA Arthur preparou um Reforço!`, 'p2'); } processCombatLogic(); }
+              if (activePlayer === 1 || currentGameMode === 'multi' || currentGameMode === 'online') { interactionState = 'ARTHUR_PRE_BOOST_SELECT'; setBannerLog(`⚡ Habilidade de Rei Arthur: Clique em OUTRA carta da mão para Reforçar o ataque, ou clique em "⏩ Não Reforçar".`, 'sys', true); updateArenaUI(); } else { let expendable = owner.hand.filter((c, i) => i !== tempAttackCardIdx && c.name !== 'Excalibur!' && c.name !== 'Gaze of Stone' && !c.isFeint); if (expendable.length > 0) { expendable.sort((a,b) => (b.boost||1) - (a.boost||1)); const boostIndex = owner.hand.indexOf(expendable[0]); pendingArthurBoostCard = owner.hand.splice(boostIndex, 1)[0]; if (boostIndex < tempAttackCardIdx) tempAttackCardIdx--; window.BRMatchedFX?.heroAbility('arthur', owner.pos, 'boost'); addBattleLog(`⚡ IA Arthur preparou um Reforço!`, 'p2'); } processCombatLogic(); }
           } else { processCombatLogic(); }
       } else { playSoundEffect('error.mp3', 160, 'sawtooth', 0.1); setBannerLog(explainAttackRange(tempAttacker, clicked), 'sys', true); }
     } else if (clicked && clicked.player === activePlayer) {
@@ -5284,7 +5284,18 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 function processCombatLogic() {
   interactionState = 'IDLE'; let owner = activePlayer === 1 ? fighter1 : fighter2; let enemyOwner = activePlayer === 1 ? fighter2 : fighter1;
-  pendingAttackCard = owner.hand.splice(tempAttackCardIdx, 1)[0]; pendingDefenseCard = null; actionsLeft--; if (typeof brm5RecordActionTaken === 'function') brm5RecordActionTaken(owner); owner.discard.push(pendingAttackCard);
+  if (!owner || tempAttackCardIdx < 0 || tempAttackCardIdx >= owner.hand.length || !owner.hand[tempAttackCardIdx]) {
+    console.error('[BRMATCHED] processCombatLogic abortado: tempAttackCardIdx inválido', tempAttackCardIdx, owner?.hand?.length);
+    if (pendingArthurBoostCard && owner) {
+      owner.hand.push(pendingArthurBoostCard);
+      pendingArthurBoostCard = null;
+    }
+    tempAttackCardIdx = -1; tempAttacker = null; tempTarget = null;
+    interactionState = 'IDLE';
+    updateArenaUI();
+    return;
+  }
+  pendingAttackCard = owner.hand.splice(tempAttackCardIdx, 1)[0]; tempAttackCardIdx = -1; pendingDefenseCard = null; actionsLeft--; if (typeof brm5RecordActionTaken === 'function') brm5RecordActionTaken(owner); owner.discard.push(pendingAttackCard);
   addBattleLog(`[AÇÃO] ${tempAttacker.obj.name} DECLARA ATAQUE contra ${tempTarget.obj.name}!`, activePlayer === 1 ? 'p1' : 'p2'); playSoundEffect('target.mp3', 480, 'triangle', 0.1);
 
   let validDefCards = enemyOwner.hand.filter(c => isCardValidForDefense(c, tempTarget));
@@ -5954,15 +5965,20 @@ function onHumanAttackBoostSelected(handIdx) {
   if (localHandLocked() || isOnlineWaitingOpponent()) return;
   if (interactionState !== 'ATTACK_BOOST_SELECT' && interactionState !== 'ARTHUR_PRE_BOOST_SELECT') return;
   let owner = activePlayer === 1 ? fighter1 : fighter2; let boostCard = null;
+  const isSecretArthur = interactionState === 'ARTHUR_PRE_BOOST_SELECT';
+  if (isSecretArthur && handIdx >= 0 && handIdx === tempAttackCardIdx) {
+    playSoundEffect('error.mp3', 200, 'triangle', 0.08);
+    setBannerLog('⚔️ Esta já é a carta escolhida para o ataque! Clique em OUTRA carta da mão para reforçar, ou clique em "⏩ Não Reforçar".', 'sys', true);
+    return;
+  }
   if (handIdx >= 0 && owner.hand[handIdx]) {
-    const isSecretArthur = interactionState === 'ARTHUR_PRE_BOOST_SELECT';
     boostCard = owner.hand.splice(handIdx, 1)[0];
     if (isSecretArthur && handIdx < tempAttackCardIdx) tempAttackCardIdx--;
     if (!isSecretArthur) owner.discard.push(boostCard);
     playSoundEffect('boost.mp3', 740, 'triangle', 0.15);
     addBattleLog(isSecretArthur ? `⚡ ${owner.name} escolheu uma carta de reforço virada para baixo.` : `⚡ ${owner.name} descartou [${boostCard.name}] para REFORÇAR o ataque (+${boostCard.boost || 1}).`, activePlayer === 1 ? 'p1' : 'p2');
   } else { playSoundEffect('click.mp3', 320, 'sine', 0.08); addBattleLog(`⏩ ${owner.name} optou por não reforçar.`, activePlayer === 1 ? 'p1' : 'p2'); }
-  if (interactionState === 'ARTHUR_PRE_BOOST_SELECT') { if (boostCard) window.BRMatchedFX?.heroAbility('arthur', owner.pos, 'boost'); pendingArthurBoostCard = boostCard; interactionState = 'IDLE'; updateArenaUI(); processCombatLogic(); } else { interactionState = 'IDLE'; executeCombatCalculation(pendingAttackCard, pendingDefenseCard, boostCard); }
+  if (isSecretArthur) { if (boostCard) window.BRMatchedFX?.heroAbility('arthur', owner.pos, 'boost'); pendingArthurBoostCard = boostCard; interactionState = 'IDLE'; updateArenaUI(); processCombatLogic(); } else { interactionState = 'IDLE'; executeCombatCalculation(pendingAttackCard, pendingDefenseCard, boostCard); }
 }
 
 // Unmatched: dano zero significa vitoria da defesa, inclusive por empate.
@@ -8301,7 +8317,7 @@ function updateArenaUI(forceInitNodes = false) {
     if (discardPileEl && discardCountEl) {
       discardCountEl.innerText = `(${fighter.discard.length})`;
       if (discardSlotEl) discardSlotEl.onclick = () => openDiscardModal(slotPlayerNum);
-      if (fighter.discard.length > 0) {
+      if (fighter.discard.length > 0 && fighter.discard[fighter.discard.length - 1]) {
         const lastCard = fighter.discard[fighter.discard.length - 1];
         discardPileEl.className = `visual-discard-pile has-card ${lastCard.type}`;
         discardPileEl.style.backgroundImage = formatCardUrl(lastCard.img);
@@ -8571,11 +8587,12 @@ function updateArenaUI(forceInitNodes = false) {
     if (isDefendingState && tempTarget) { isValidDefenseCard = isCardValidForDefense(card, tempTarget); }
 
     const isValidHandPick = isHandPickState && pendingHandPick?.byCardIndex?.has(idx);
+    const isArthurSelectedAttackCard = (interactionState === 'ARTHUR_PRE_BOOST_SELECT' && idx === tempAttackCardIdx);
     let cardLocked = botIsActing;
     if (isHandPickState) { cardLocked = !isValidHandPick; }
     else if (isSetupState || isSpecialBoardSelect || interactionState === 'CHOOSE_COMBAT_MOVER') { cardLocked = true; }
     else if (isDefendingState) { cardLocked = !isValidDefenseCard; } 
-    else if (isAtkBoostState) { cardLocked = false; } 
+    else if (isAtkBoostState) { cardLocked = isArthurSelectedAttackCard; } 
     else { cardLocked = isLocked || (isMoving && !isSelectingBoostCard) || (!isSelectingBoostCard && !isDiscardingExcess && isSidekickDeadLock); }
 
     if (botIsActing) cardLocked = true;
@@ -8583,15 +8600,19 @@ function updateArenaUI(forceInitNodes = false) {
     const offset = idx - midIndex; const rotAngle = (offset * 3.8).toFixed(2); const arcY = (Math.abs(offset) * Math.abs(offset) * 2.2).toFixed(1);
     cardEl.style.setProperty('--fan-rot', `${rotAngle}deg`); cardEl.style.setProperty('--fan-y', `${arcY}px`); cardEl.style.zIndex = 10 + idx;
 
-    cardEl.className = `deck-card ${card.type} ${(isDefendingState && !isValidDefenseCard) ? 'not-defense-card' : ''} ${cardLocked ? 'locked' : ''} ${(isSelectingBoostCard || isAtkBoostState) ? 'boost-selectable' : ''} ${(isDiscardingExcess || isValidHandPick) ? 'discard-selectable' : ''} ${(isDefendingState && isValidDefenseCard) ? 'defend-selectable' : ''}`;
+    cardEl.className = `deck-card ${card.type} ${(isDefendingState && !isValidDefenseCard) ? 'not-defense-card' : ''} ${cardLocked ? 'locked' : ''} ${isArthurSelectedAttackCard ? 'arthur-attack-selected' : ''} ${(isSelectingBoostCard || (isAtkBoostState && !isArthurSelectedAttackCard)) ? 'boost-selectable' : ''} ${(isDiscardingExcess || isValidHandPick) ? 'discard-selectable' : ''} ${(isDefendingState && isValidDefenseCard) ? 'defend-selectable' : ''}`;
     if (isDefendingState) {
       cardEl.title = isValidDefenseCard
         ? `${card.name} — válida para defender ${tempTarget.obj.name}`
         : `${card.name} — NÃO pode defender (${card.type === 'ATAQUE' ? 'carta de ataque' : card.type === 'ESQUEMA' ? 'carta de esquema' : 'combatente incompatível'})`;
       cardEl.setAttribute('aria-disabled', String(!isValidDefenseCard));
+    } else if (isArthurSelectedAttackCard) {
+      cardEl.title = `⚔️ ${card.titlePt || card.name} — carta escolhida para o ataque (escolha OUTRA carta para reforçar ou clique em "⏩ Não Reforçar")`;
+    } else if (isAtkBoostState) {
+      cardEl.title = `⚡ Clique para usar [${card.titlePt || card.name}] como REFORÇO (+${card.boost || 1})`;
     }
     if (card.img) cardEl.style.backgroundImage = formatCardUrl(card.img);
-    cardEl.innerHTML = ''; 
+    cardEl.innerHTML = isArthurSelectedAttackCard ? `<span class="arthur-atk-badge">⚔️ ATAQUE</span>` : ''; 
     
     cardEl.tabIndex = cardLocked ? -1 : 0;
     cardEl.setAttribute('role','button');
