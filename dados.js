@@ -580,7 +580,7 @@ ARENAS_DATA.jardins_suspensos = {
   "handArenaImage": "LAYOUT/MAPAS/handarena/jardimsuspenso_handarena.png",
   "width": 900,
   "height": 520,
-  "calibrationVersion": 1,
+  "calibrationVersion": 2,
   "calibrated": true,
   "ready": true,
   "mechanic": {
@@ -674,7 +674,7 @@ ARENAS_DATA.jardins_suspensos = {
     {
       "id": 0,
       "x": 95,
-      "y": 66,
+      "y": 62,
       "zones": [
         "pink"
       ],
@@ -686,7 +686,7 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 1,
-      "x": 210,
+      "x": 206,
       "y": 51,
       "zones": [
         "light_gray",
@@ -717,8 +717,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 3,
-      "x": 436,
-      "y": 50,
+      "x": 429,
+      "y": 49,
       "zones": [
         "light_gray"
       ],
@@ -730,8 +730,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 4,
-      "x": 652,
-      "y": 57,
+      "x": 648,
+      "y": 54,
       "zones": [
         "light_gray",
         "green",
@@ -748,8 +748,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 5,
-      "x": 809,
-      "y": 67,
+      "x": 801,
+      "y": 63,
       "zones": [
         "dark_green"
       ],
@@ -775,8 +775,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 7,
-      "x": 274,
-      "y": 165,
+      "x": 271,
+      "y": 163,
       "zones": [
         "green"
       ],
@@ -788,8 +788,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 8,
-      "x": 374,
-      "y": 163,
+      "x": 371,
+      "y": 162,
       "zones": [
         "green"
       ],
@@ -802,8 +802,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 9,
-      "x": 475,
-      "y": 174,
+      "x": 472,
+      "y": 175,
       "zones": [
         "light_gray",
         "green",
@@ -820,8 +820,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 10,
-      "x": 613,
-      "y": 164,
+      "x": 608,
+      "y": 161,
       "zones": [
         "light_gray"
       ],
@@ -833,8 +833,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 11,
-      "x": 704,
-      "y": 208,
+      "x": 698,
+      "y": 205,
       "zones": [
         "light_gray",
         "cream"
@@ -849,8 +849,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 12,
-      "x": 832,
-      "y": 164,
+      "x": 826,
+      "y": 158,
       "zones": [
         "dark_green"
       ],
@@ -862,8 +862,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 13,
-      "x": 83,
-      "y": 261,
+      "x": 84,
+      "y": 257,
       "zones": [
         "pink",
         "brown"
@@ -878,8 +878,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 14,
-      "x": 232,
-      "y": 245,
+      "x": 231,
+      "y": 240,
       "zones": [
         "green",
         "pink",
@@ -895,8 +895,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 15,
-      "x": 373,
-      "y": 262,
+      "x": 369,
+      "y": 259,
       "zones": [
         "green",
         "brown",
@@ -913,8 +913,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 16,
-      "x": 491,
-      "y": 259,
+      "x": 488,
+      "y": 256,
       "zones": [
         "blue"
       ],
@@ -927,8 +927,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 17,
-      "x": 612,
-      "y": 261,
+      "x": 607,
+      "y": 256,
       "zones": [
         "blue",
         "cream"
@@ -943,8 +943,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 18,
-      "x": 826,
-      "y": 268,
+      "x": 821,
+      "y": 265,
       "zones": [
         "dark_green"
       ],
@@ -957,7 +957,7 @@ ARENAS_DATA.jardins_suspensos = {
     {
       "id": 19,
       "x": 83,
-      "y": 357,
+      "y": 354,
       "zones": [
         "pink",
         "brown"
@@ -972,7 +972,7 @@ ARENAS_DATA.jardins_suspensos = {
     {
       "id": 20,
       "x": 178,
-      "y": 318,
+      "y": 314,
       "zones": [
         "pink",
         "brown"
@@ -986,8 +986,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 21,
-      "x": 274,
-      "y": 341,
+      "x": 271,
+      "y": 334,
       "zones": [
         "brown",
         "gold"
@@ -1001,8 +1001,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 22,
-      "x": 371,
-      "y": 366,
+      "x": 369,
+      "y": 364,
       "zones": [
         "blue",
         "gold"
@@ -1017,8 +1017,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 23,
-      "x": 467,
-      "y": 342,
+      "x": 463,
+      "y": 337,
       "zones": [
         "blue",
         "gold"
@@ -1032,8 +1032,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 24,
-      "x": 694,
-      "y": 316,
+      "x": 689,
+      "y": 309,
       "zones": [
         "cream"
       ],
@@ -1046,8 +1046,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 25,
-      "x": 834,
-      "y": 369,
+      "x": 827,
+      "y": 366,
       "zones": [
         "dark_green"
       ],
@@ -1060,7 +1060,7 @@ ARENAS_DATA.jardins_suspensos = {
     {
       "id": 26,
       "x": 113,
-      "y": 452,
+      "y": 444,
       "zones": [
         "pink",
         "gold"
@@ -1075,8 +1075,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 27,
-      "x": 638,
-      "y": 406,
+      "x": 633,
+      "y": 400,
       "zones": [
         "cream"
       ],
@@ -1088,8 +1088,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 28,
-      "x": 255,
-      "y": 472,
+      "x": 254,
+      "y": 463,
       "zones": [
         "gold"
       ],
@@ -1102,8 +1102,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 29,
-      "x": 375,
-      "y": 471,
+      "x": 372,
+      "y": 463,
       "zones": [
         "gold"
       ],
@@ -1116,8 +1116,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 30,
-      "x": 544,
-      "y": 467,
+      "x": 540,
+      "y": 461,
       "zones": [
         "cream",
         "gold"
@@ -1131,8 +1131,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 31,
-      "x": 820,
-      "y": 463,
+      "x": 814,
+      "y": 455,
       "zones": [
         "dark_green"
       ],
@@ -1144,8 +1144,8 @@ ARENAS_DATA.jardins_suspensos = {
     },
     {
       "id": 32,
-      "x": 536,
-      "y": 66,
+      "x": 531,
+      "y": 67,
       "zones": [
         "light_gray"
       ],

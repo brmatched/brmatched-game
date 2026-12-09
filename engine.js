@@ -7904,7 +7904,42 @@ function exportCalibratedMap() {
   output += "];\n\n";
   const sortedEdges = [...BOARD_EDGES].map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort((e1, e2) => e1[0] - e2[0] || e1[1] - e2[1]);
   output += "let BOARD_EDGES = [\n  "; output += sortedEdges.map(([u, v]) => `[${u}, ${v}]`).join(", "); output += "\n];";
-  navigator.clipboard.writeText(output).then(() => { alert(`✅ Mapa copiado com divisões estilo pizza (${BOARD_NODES.length} nós e ${BOARD_EDGES.length} linhas)!`); }).catch(() => { console.log(output); alert("Código no Console (F12)!"); });
+  const fallbackCopyAndDownload = () => {
+    let copied = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = output;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      copied = document.execCommand('copy');
+      ta.remove();
+    } catch {}
+    try {
+      const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `calibragem_${activeArenaId || 'mapa'}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch {}
+    console.log(output);
+    alert(copied
+      ? `✅ Mapa copiado e salvo em arquivo (${BOARD_NODES.length} nós e ${BOARD_EDGES.length} linhas)!`
+      : `✅ Arquivo calibragem_${activeArenaId || 'mapa'}.txt baixado (${BOARD_NODES.length} nós e ${BOARD_EDGES.length} linhas)!`);
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(output)
+      .then(() => { alert(`✅ Mapa copiado com divisões estilo pizza (${BOARD_NODES.length} nós e ${BOARD_EDGES.length} linhas)!`); })
+      .catch(fallbackCopyAndDownload);
+  } else {
+    fallbackCopyAndDownload();
+  }
 }
 window.addEventListener('DOMContentLoaded', () => { loadAudioMixerPreferences(); });
 
