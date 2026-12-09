@@ -756,14 +756,16 @@
   </div>
 
   <div id="card-inspect-modal" class="modal-overlay" onclick="closeInspectModal()">
-    <div class="inspect-wrapper">
+    <div class="inspect-wrapper brm-inspect-layout">
       <div id="inspect-card-container"></div>
+      <div id="inspect-card-reader" class="brm-card-reader-panel brm-card-reader-inspect" onclick="event.stopPropagation()"></div>
     </div>
   </div>
 
   <div id="ability-modal" class="modal-overlay" onclick="closeAbilityModal()">
-    <div class="inspect-wrapper">
+    <div class="inspect-wrapper brm-inspect-layout">
       <img id="ability-modal-img" src="" alt="Habilidade do Herói" style="max-height:85vh; border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,0.8);">
+      <div id="ability-modal-reader" class="brm-card-reader-panel brm-card-reader-inspect" onclick="event.stopPropagation()"></div>
     </div>
   </div>
 

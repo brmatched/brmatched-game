@@ -954,17 +954,122 @@ function renderCardHTML(card, currentFighterId) {
   return ``;
 }
 
+function brmEscapeCardText(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function brmResolveCardWhoLabel(card, ownerId) {
+  const hero = (typeof HEROES_DATA !== 'undefined') ? HEROES_DATA.find(h => h.id === ownerId) : null;
+  if (!card) return 'Qualquer';
+  if (card.who === 'HERO') {
+    if (ownerId === 'jekyll') {
+      if (card.form === 'JEKYLL') return 'Dr. Jekyll';
+      if (card.form === 'HYDE') return 'Sr. Hyde';
+    }
+    return hero?.name || 'Herói';
+  }
+  if (card.who === 'SIDEKICK') return hero?.sidekick?.name || 'Ajudante';
+  return 'Qualquer';
+}
+
+function brmFormatCardDescHTML(rawDesc) {
+  let text = String(rawDesc || '').trim();
+  if (!text) return '<span class="brm-reader-empty">Sem efeito adicional.</span>';
+  // Normaliza abreviações antigas para o padrão completo em português
+  text = text
+    .replace(/\bINSTANTÂNEO\s*:/gi, 'INSTANTÂNEO:')
+    .replace(/\bDURANTE O COMBATE\s*:/gi, 'DURANTE O COMBATE:')
+    .replace(/\bAPÓS O COMBATE\s*:/gi, 'APÓS O COMBATE:')
+    .replace(/\bDURANTE\s*:(?!\s*O COMBATE)/gi, 'DURANTE O COMBATE:')
+    .replace(/\bAPÓS\s*:(?!\s*O COMBATE)/gi, 'APÓS O COMBATE:');
+  let html = brmEscapeCardText(text);
+  // Quebra limpa antes de um segundo/terceiro gatilho na mesma carta
+  html = html.replace(/\s+(?=(?:INSTANTÂNEO|DURANTE O COMBATE|APÓS O COMBATE):)/g, '<br>');
+  html = html
+    .replace(/INSTANTÂNEO:/g, '<span class="brm-kw brm-kw-instant">INSTANTÂNEO:</span>')
+    .replace(/DURANTE O COMBATE:/g, '<span class="brm-kw brm-kw-during">DURANTE O COMBATE:</span>')
+    .replace(/APÓS O COMBATE:/g, '<span class="brm-kw brm-kw-after">APÓS O COMBATE:</span>')
+    .replace(/\[(LOBO|FLOR|LÂMINAS|CORINGA)\]/g, '<span class="brm-kw-basket">[$1]</span>');
+  return html;
+}
+
+function brmBuildCardReaderHTML(card, ownerId, variant = 'zoom') {
+  if (!card || card.hidden) return '';
+  const typeMeta = {
+    ATAQUE:   { label: 'ATAQUE',   cls: 'atk', icon: '⚔️' },
+    DEFESA:   { label: 'DEFESA',   cls: 'def', icon: '🛡️' },
+    VERSATIL: { label: 'VERSÁTIL', cls: 'ver', icon: '⚔️🛡️' },
+    ESQUEMA:  { label: 'ESQUEMA',  cls: 'sch', icon: '⚡' }
+  }[card.type] || { label: card.type || 'CARTA', cls: 'ver', icon: '🃏' };
+  const title = brmEscapeCardText(card.titlePt || card.name || 'Carta');
+  const whoLabel = brmEscapeCardText(brmResolveCardWhoLabel(card, ownerId));
+  const boostVal = Number(card.boost ?? 0);
+  const valPill = card.type === 'ESQUEMA'
+    ? `<span class="brm-reader-stat">⚡ Esquema</span>`
+    : `<span class="brm-reader-stat"><b>${typeMeta.icon} ${Number(card.val ?? 0)}</b></span>`;
+  const boostPill = `<span class="brm-reader-stat">⚡ Reforço <b>+${boostVal}</b></span>`;
+  const whoPill = `<span class="brm-reader-stat">👤 ${whoLabel}</span>`;
+  const qtyPill = (variant === 'inspect' && card.count)
+    ? `<span class="brm-reader-stat">📚 ×${card.count}</span>`
+    : '';
+  const descHtml = brmFormatCardDescHTML(card.desc);
+  const footer = variant === 'inspect'
+    ? `<div class="brm-reader-foot">Clique fora da carta para fechar</div>`
+    : '';
+  const wrapClass = variant === 'zoom' ? 'brm-card-reader-panel brm-card-reader-zoom' : '';
+  const inner = `
+    <div class="brm-reader-head">
+      <span class="brm-reader-type brm-type-${typeMeta.cls}">${typeMeta.label}</span>
+      <div class="brm-reader-title">${title}</div>
+    </div>
+    <div class="brm-reader-stats">${valPill}${boostPill}${whoPill}${qtyPill}</div>
+    <div class="brm-reader-desc">${descHtml}</div>
+    ${footer}
+  `;
+  return wrapClass ? `<div class="${wrapClass}" aria-hidden="true">${inner}</div>` : inner;
+}
+
+function brmBuildAbilityReaderHTML(heroId) {
+  const hero = (typeof HEROES_DATA !== 'undefined') ? HEROES_DATA.find(h => h.id === heroId) : null;
+  if (!hero) return '';
+  const rangeLabel = Number(hero.range) > 1 ? 'À Distância' : 'Corpo a Corpo';
+  const sidekickLabel = hero.sidekick
+    ? `${hero.sidekick.name}${hero.sidekick.count > 1 ? ` (×${hero.sidekick.count})` : ''}${hero.sidekick.hp ? ` · ${hero.sidekick.hp} PV` : ''}`
+    : 'Sem ajudante';
+  return `
+    <div class="brm-reader-head">
+      <span class="brm-reader-type brm-type-ability">HABILIDADE ESPECIAL</span>
+      <div class="brm-reader-title">${brmEscapeCardText(hero.name)}</div>
+    </div>
+    <div class="brm-reader-stats">
+      <span class="brm-reader-stat">❤️ Vida <b>${hero.hp}</b></span>
+      <span class="brm-reader-stat">👣 Mov <b>${hero.move}</b></span>
+      <span class="brm-reader-stat">🎯 ${rangeLabel}</span>
+    </div>
+    <div class="brm-reader-desc">${brmFormatCardDescHTML(hero.passive)}</div>
+    <div class="brm-reader-sub">🛡️ Ajudante: <b>${brmEscapeCardText(sidekickLabel)}</b></div>
+    <div class="brm-reader-foot">Clique fora para fechar</div>
+  `;
+}
+
 function showCardPreview(card, ownerId) {
   if (localHandLocked()) return;
   if (isMapEditorActive) return;
   const preview = document.getElementById('card-zoom-preview');
   if (!preview) return;
+  const resolvedOwnerId = ownerId || (activePlayer === 1 ? fighter1?.id : fighter2?.id);
   preview.className = `deck-card ${card.type}`;
   preview.style.backgroundImage = formatCardUrl(card.img);
   const b5ZoomHtml = (typeof brm5BuildCardZoomBonusesHtml === 'function')
-    ? brm5BuildCardZoomBonusesHtml(card, ownerId || (activePlayer === 1 ? fighter1.id : fighter2.id))
+    ? brm5BuildCardZoomBonusesHtml(card, resolvedOwnerId)
     : '';
-  preview.innerHTML = renderCardHTML(card, ownerId || (activePlayer === 1 ? fighter1.id : fighter2.id)) + b5ZoomHtml;
+  const readerHtml = brmBuildCardReaderHTML(card, resolvedOwnerId, 'zoom');
+  preview.innerHTML = renderCardHTML(card, resolvedOwnerId) + b5ZoomHtml + readerHtml;
   preview.classList.add('visible');
 }
 
@@ -978,9 +1083,15 @@ function inspectCard(card, ownerId) {
   hideCardPreview(); playSoundEffect('card_open.mp3', 600, 'sine', 0.1);
   const modal = document.getElementById('card-inspect-modal');
   const container = document.getElementById('inspect-card-container');
+  const resolvedOwnerId = ownerId || (activePlayer === 1 ? fighter1?.id : fighter2?.id);
   container.className = `deck-card ${card.type}`;
   container.style.backgroundImage = formatCardUrl(card.img);
-  container.innerHTML = renderCardHTML(card, ownerId || (activePlayer === 1 ? fighter1.id : fighter2.id));
+  container.innerHTML = renderCardHTML(card, resolvedOwnerId);
+  const reader = document.getElementById('inspect-card-reader');
+  if (reader) {
+    reader.innerHTML = brmBuildCardReaderHTML(card, resolvedOwnerId, 'inspect');
+    reader.hidden = !reader.innerHTML;
+  }
   modal.classList.add('active');
 }
 function closeInspectModal() { playSoundEffect('click.mp3', 300, 'sine', 0.08); document.getElementById('card-inspect-modal').classList.remove('active'); }
@@ -1529,7 +1640,13 @@ function showScreen(id) {
 }
 function openAbilityModal(heroId) { 
   if (typeof HABILIDADES_ARTS === 'undefined') return; const imgPath = HABILIDADES_ARTS[heroId]; if (!imgPath) return; 
-  playSoundEffect('card_open.mp3', 550, 'sine', 0.1); const modal = document.getElementById('ability-modal'); const img = document.getElementById('ability-modal-img'); img.src = imgPath; modal.classList.add('active'); 
+  playSoundEffect('card_open.mp3', 550, 'sine', 0.1); const modal = document.getElementById('ability-modal'); const img = document.getElementById('ability-modal-img'); img.src = imgPath;
+  const reader = document.getElementById('ability-modal-reader');
+  if (reader && typeof brmBuildAbilityReaderHTML === 'function') {
+    reader.innerHTML = brmBuildAbilityReaderHTML(heroId);
+    reader.hidden = !reader.innerHTML;
+  }
+  modal.classList.add('active'); 
 }
 function closeAbilityModal() { playSoundEffect('click.mp3', 300, 'sine', 0.08); document.getElementById('ability-modal').classList.remove('active'); }
 
