@@ -8262,7 +8262,7 @@ function updateArenaUI(forceInitNodes = false) {
       : (isHandPickState ? `Escolha na mão · ${who}`
       : (isDefendingState ? `Escolhendo defesa · ${who}`
       : (isAtkBoostState ? `Reforço de ataque · ${who}`
-      : `${who} · ${actionsLeft === 0 ? 'sem ações restantes' : actionsLeft === 1 ? 'última ação' : 'duas ações disponíveis'}`)));
+      : `${who} · ${actionsLeft === 0 ? 'sem ações restantes' : actionsLeft === 1 ? 'última ação' : actionsLeft === 2 ? 'duas ações disponíveis' : `${actionsLeft} ações disponíveis`}`)));
   }
   // Quantidade de cartas é informação pública. Não expõe as identidades.
   const publicHandCounter = document.getElementById('hud-public-hand-count');
@@ -8281,7 +8281,8 @@ function updateArenaUI(forceInitNodes = false) {
   const botIsActing = waitingOnline || (currentGameMode === 'solo' && activePlayer === 2 && !isSetupState && !isDefendingState && !(isHandPickState && pendingHandPick.controller === 1));
   const handCountLabel = document.getElementById('hand-count-display');
   if (handCountLabel) handCountLabel.textContent = `${handOwner.hand.length} ${handOwner.hand.length === 1 ? 'carta' : 'cartas'}`;
-  const actionLabel=`Ações: ${actionsLeft} / 2`;
+  const actionMaxDisplay = Math.max(2, actionsLeft);
+  const actionLabel=`Ações: ${actionsLeft} / ${actionMaxDisplay}`;
   const actionElement=document.getElementById('hud-actions-pill');
   if (actionElement.textContent !== actionLabel) actionElement.textContent=actionLabel;
   window.BRMatchedPolishFX?.localState(fighter1, fighter2, activePlayer, actionsLeft);

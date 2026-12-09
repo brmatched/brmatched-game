@@ -931,6 +931,7 @@ function brm5AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
       const patroclusAlive = (cardOwner.sidekicks || []).some(s => s && s.hp > 0 && s.pos >= 0);
       if (patroclusAlive) {
         actionsLeft += 1;
+        if (typeof spawnFloatingText === 'function' && myUnitRef?.obj?.pos >= 0) spawnFloatingText(myUnitRef.obj.pos, '+1 AÇÃO!', '#facc15');
         markFx('Pátroclo vivo: ganhou +1 ação');
         addBattleLog(`⚔️ Irmãos de Armas: Pátroclo está vivo — ${cardOwner.name} ganhou +1 ação!`, pTag);
       }
@@ -1092,6 +1093,7 @@ function brm5AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
   if (cardOwner.id === 'sun_wukong') {
     if (card.name === 'Infinite Strikes' && isAttacking) {
       actionsLeft += 1;
+      if (typeof spawnFloatingText === 'function' && myUnitRef?.obj?.pos >= 0) spawnFloatingText(myUnitRef.obj.pos, '+1 AÇÃO!', '#facc15');
       markFx('ganhou +1 ação');
       addBattleLog(`🐒 Golpes Infinitos: Sun Wukong ganhou +1 ação!`, pTag);
     }
