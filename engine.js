@@ -5390,14 +5390,251 @@ function cancelAttackSelection() {
   return true;
 }
 
-// Esc é contextual: não fecha um modal nem cancela uma defesa já declarada.
-if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('keydown', function(event) {
-  if (event.key !== 'Escape' || event.defaultPrevented || event.repeat) return;
-  if (!document.getElementById('arena-screen')?.classList.contains('active')) return;
-  if (document.querySelector('.modal-overlay.active, .v59-choice-overlay.active, .local-hand-pass-overlay:not([hidden]), .brm-choice-overlay.active')) return;
-  if (document.getElementById('combat-reveal-overlay')?.style.display === 'flex') return;
-  if (cancelAttackSelection()) { event.preventDefault(); event.stopPropagation(); }
-});
+// =========================================================================
+// v5.0.11 — PREVIEW TÁTICO AO PASSAR O MOUSE NA MANOBRA (ALCANCE & +1 TERRENO ELEVADO)
+// Somente leitura visual: nunca altera estado do motor nem do servidor.
+// =========================================================================
+let _brmMovePreviewNodeId = null;
+
+function brmGetActiveMovingUnit() {
+  if (isMapEditorActive || isGameOver) return null;
+  if (interactionState === 'MANEUVER_QUEUE' && currentManeuverActor?.obj) return currentManeuverActor;
+  if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length > 0 && postCombatQueue[0]?.unit?.obj) {
+    return postCombatQueue[0].unit;
+  }
+  if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick?.kind === 'SPACE' && pendingBoardPick.dragUnit?.obj) {
+    return pendingBoardPick.dragUnit;
+  }
+  return null;
+}
+
+function brmComputeMoveTacticalPreview(movingPiece, destNodeId) {
+  if (!movingPiece?.obj || !Number.isInteger(destNodeId) || destNodeId < 0 || !BOARD_NODES[destNodeId]) {
+    return { destNodeId, range: 1, targets: [], highGroundCount: 0 };
+  }
+  const range = getCombatantRange(movingPiece);
+  const enemyOwner = movingPiece.player === 1 ? fighter2 : fighter1;
+  const enemies = [];
+  if (enemyOwner && enemyOwner.hp > 0 && Number.isInteger(enemyOwner.pos) && enemyOwner.pos >= 0) {
+    enemies.push({ obj: enemyOwner, isHero: true, player: movingPiece.player === 1 ? 2 : 1, owner: enemyOwner });
+  }
+  (enemyOwner?.sidekicks || []).forEach(sk => {
+    if (sk && sk.hp > 0 && Number.isInteger(sk.pos) && sk.pos >= 0) {
+      enemies.push({ obj: sk, isHero: false, player: movingPiece.player === 1 ? 2 : 1, owner: enemyOwner });
+    }
+  });
+
+  const targets = [];
+  let highGroundCount = 0;
+  for (const enemy of enemies) {
+    const ePos = enemy.obj.pos;
+    if (ePos === destNodeId) continue;
+    const isAdjacent = calcDistance(destNodeId, ePos) === 1;
+    const byZone = !isAdjacent && range > 1 && shareZone(destNodeId, ePos);
+    if (!isAdjacent && !byZone) continue;
+    const highGround = (typeof brm5GetLiveHighGroundBonus === 'function')
+      ? brm5GetLiveHighGroundBonus(destNodeId, ePos)
+      : 0;
+    if (highGround > 0) highGroundCount++;
+    targets.push({
+      nodeId: ePos,
+      name: enemy.obj.name || 'Inimigo',
+      isHero: enemy.isHero,
+      isAdjacent,
+      byZone,
+      highGround,
+    });
+  }
+  return { destNodeId, range, targets, highGroundCount };
+}
+
+function brmClearMoveTacticalPreview(containerEl) {
+  _brmMovePreviewNodeId = null;
+  if (typeof document === 'undefined') return;
+  const container = containerEl || document.getElementById('board-nodes-container');
+  if (!container) return;
+  container.querySelectorAll('.brm-move-preview-origin, .brm-move-preview-target, .brm-move-preview-hg').forEach(el => {
+    el.classList.remove('brm-move-preview-origin', 'brm-move-preview-target', 'brm-move-preview-hg');
+    delete el.dataset.brmPreviewBadge;
+  });
+  const pill = document.getElementById('brm-move-preview-pill');
+  if (pill) pill.hidden = true;
+}
+
+function brmShowMoveTacticalPreview(destNodeId, containerEl) {
+  if (typeof document === 'undefined') return;
+  const container = containerEl || document.getElementById('board-nodes-container');
+  if (!container) return;
+  const movingPiece = brmGetActiveMovingUnit();
+  if (!movingPiece || !Array.isArray(validMoves) || !validMoves.includes(destNodeId)) {
+    brmClearMoveTacticalPreview(container);
+    return;
+  }
+  if (_brmMovePreviewNodeId === destNodeId) return;
+  brmClearMoveTacticalPreview(container);
+  _brmMovePreviewNodeId = destNodeId;
+
+  const preview = brmComputeMoveTacticalPreview(movingPiece, destNodeId);
+  const originCell = container.querySelector(`.board-cell[data-id="${destNodeId}"]`);
+  if (originCell) originCell.classList.add('brm-move-preview-origin');
+
+  for (const t of preview.targets) {
+    const targetCell = container.querySelector(`.board-cell[data-id="${t.nodeId}"]`);
+    if (!targetCell) continue;
+    targetCell.classList.add('brm-move-preview-target');
+    if (t.highGround > 0) {
+      targetCell.classList.add('brm-move-preview-hg');
+      targetCell.dataset.brmPreviewBadge = `⛰️ +${t.highGround}`;
+    } else {
+      targetCell.dataset.brmPreviewBadge = '🎯';
+    }
+  }
+
+  let pill = document.getElementById('brm-move-preview-pill');
+  if (!pill) {
+    pill = document.createElement('div');
+    pill.id = 'brm-move-preview-pill';
+    pill.className = 'brm-move-preview-pill';
+    pill.setAttribute('aria-live', 'off');
+    container.appendChild(pill);
+  }
+  const spaceNum = destNodeId + 1;
+  if (preview.targets.length > 0) {
+    const names = preview.targets.slice(0, 3).map(t => t.name).join(', ') + (preview.targets.length > 3 ? ` +${preview.targets.length - 3}` : '');
+    const hgHtml = preview.highGroundCount > 0
+      ? ` <span class="brm-mp-hg">⛰️ +1 Terreno Elevado</span>`
+      : '';
+    pill.classList.remove('is-safe');
+    pill.classList.toggle('has-hg', preview.highGroundCount > 0);
+    pill.innerHTML = `<span class="brm-mp-cell">Casa #${spaceNum}</span><span class="brm-mp-sep">•</span><span class="brm-mp-targets">🎯 Alcance: ${names}</span>${hgHtml}`;
+  } else {
+    pill.classList.add('is-safe');
+    pill.classList.remove('has-hg');
+    pill.innerHTML = `<span class="brm-mp-cell">Casa #${spaceNum}</span><span class="brm-mp-sep">•</span><span class="brm-mp-safe">Sem inimigos ao alcance</span>`;
+  }
+  pill.hidden = false;
+}
+
+function brmInitMoveTacticalPreview(container) {
+  if (!container || container.dataset.brmMovePreviewBound === '1') return;
+  container.dataset.brmMovePreviewBound = '1';
+  container.addEventListener('mouseover', (e) => {
+    const cell = e.target?.closest?.('.board-cell');
+    if (!cell || !cell.classList.contains('valid-move')) {
+      if (_brmMovePreviewNodeId !== null) brmClearMoveTacticalPreview(container);
+      return;
+    }
+    const nodeId = Number(cell.dataset.id);
+    if (!Number.isInteger(nodeId)) return;
+    brmShowMoveTacticalPreview(nodeId, container);
+  });
+  container.addEventListener('mouseleave', () => {
+    if (_brmMovePreviewNodeId !== null) brmClearMoveTacticalPreview(container);
+  });
+}
+
+// =========================================================================
+// v5.0.11 — ATALHOS DE TECLADO NA ARENA (M, Espaço, H, T, Esc)
+// Respeita campos de texto (chat/busca), modais bloqueantes e turnos travados.
+// =========================================================================
+function brmIsTypingTarget(el) {
+  if (!el) return false;
+  const tag = String(el.tagName || '').toUpperCase();
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.isContentEditable;
+}
+
+function brmHandleArenaShortcut(event) {
+  if (!event || event.defaultPrevented || event.repeat) return false;
+  if (event.ctrlKey || event.altKey || event.metaKey) return false;
+  if (!document.getElementById('arena-screen')?.classList.contains('active')) return false;
+  if (brmIsTypingTarget(event.target)) return false;
+
+  const key = event.key;
+  const lower = String(key || '').toLowerCase();
+  const tutEl = document.getElementById('brm-tutorial');
+  const tutorialOpen = !!(tutEl && tutEl.hidden === false);
+  const combatRevealOpen = document.getElementById('combat-reveal-overlay')?.style.display === 'flex';
+  const blockingChoiceOpen = !!document.querySelector('.v59-choice-overlay.active, .local-hand-pass-overlay:not([hidden]), .brm-choice-overlay.active');
+  const anyModalOpen = !!document.querySelector('.modal-overlay.active');
+
+  // ESC — fecha modais simples de consulta (Zoom/Descarte/Habilidade/Regras/Config) ou cancela seleção de ataque.
+  if (key === 'Escape') {
+    if (tutorialOpen) return false; // tutorial.js já trata Escape
+    if (blockingChoiceOpen || combatRevealOpen) return false;
+    const zoomEl = document.getElementById('card-zoom-overlay');
+    if (zoomEl && (zoomEl.classList.contains('active') || zoomEl.style.display === 'flex')) {
+      if (typeof closeCardZoom === 'function') closeCardZoom();
+      else { zoomEl.classList.remove('active'); zoomEl.style.display = 'none'; }
+      event.preventDefault(); event.stopPropagation(); return true;
+    }
+    const closableIds = ['discard-modal', 'ability-modal', 'rules-modal', 'settings-modal'];
+    for (const mid of closableIds) {
+      const m = document.getElementById(mid);
+      if (m && m.classList.contains('active')) {
+        m.classList.remove('active');
+        event.preventDefault(); event.stopPropagation(); return true;
+      }
+    }
+    if (anyModalOpen) return false;
+    if (cancelAttackSelection()) {
+      event.preventDefault(); event.stopPropagation(); return true;
+    }
+    return false;
+  }
+
+  // T — abre ou fecha o Tutorial de Regras
+  if (lower === 't') {
+    if (tutorialOpen) {
+      window.BRMatchedTutorial?.close?.();
+      event.preventDefault(); return true;
+    }
+    if (!blockingChoiceOpen && !combatRevealOpen && !anyModalOpen && window.BRMatchedTutorial?.open) {
+      window.BRMatchedTutorial.open();
+      event.preventDefault(); return true;
+    }
+    return false;
+  }
+
+  // Demais atalhos não rodam com tutorial, modais ou revelação de combate abertos
+  if (tutorialOpen || blockingChoiceOpen || combatRevealOpen || anyModalOpen) return false;
+
+  // H — mostra/oculta o Histórico da Batalha
+  if (lower === 'h') {
+    if (typeof toggleBattleLog === 'function') {
+      toggleBattleLog();
+      event.preventDefault(); return true;
+    }
+    return false;
+  }
+
+  // M — inicia Manobra (somente se botão habilitado e permitido)
+  if (lower === 'm') {
+    const manBtn = document.getElementById('btn-maneuver');
+    if (manBtn && !manBtn.disabled && !manBtn.hidden && manBtn.style.display !== 'none' && typeof actionManeuver === 'function') {
+      actionManeuver();
+      event.preventDefault(); return true;
+    }
+    return false;
+  }
+
+  // Espaço — Encerrar Turno (somente se não estiver focado em outro botão e o botão estiver habilitado)
+  if (event.code === 'Space' || key === ' ') {
+    if (String(event.target?.tagName || '').toUpperCase() === 'BUTTON') return false;
+    const endBtn = document.getElementById('btn-endturn');
+    if (endBtn && !endBtn.disabled && !endBtn.hidden && endBtn.style.display !== 'none' && typeof endTurnManual === 'function') {
+      event.preventDefault();
+      endTurnManual();
+      return true;
+    }
+    return false;
+  }
+
+  return false;
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('keydown', brmHandleArenaShortcut);
+}
 
 function processCombatLogic() {
   interactionState = 'IDLE'; let owner = activePlayer === 1 ? fighter1 : fighter2; let enemyOwner = activePlayer === 1 ? fighter2 : fighter1;
@@ -8584,6 +8821,8 @@ function updateArenaUI(forceInitNodes = false) {
     enableNodeDragging();
   }
   initCombatTokenDragging();
+  brmInitMoveTacticalPreview(container);
+  brmClearMoveTacticalPreview(container);
 
   // Reutiliza nós já criados; evita buscas CSS repetidas para cada uma das 31 casas.
   const boardCells = window.BRMatchedRenderV64?.cells(container);

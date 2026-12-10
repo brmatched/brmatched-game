@@ -1,6 +1,6 @@
 {
   "name": "brmatched-beta-offline",
-  "version": "5.0.10",
+  "version": "5.0.11",
   "author": "BRMATCHED",
   "private": true,
   "description": "BRMATCHED Beta 5.0 — Aquiles, Bloody Mary, Sun Wukong, Yennenga & Jardins Suspensos + Salas Online 24h (16 Heróis, 8 Arenas, 480 Cartas, PT-BR)",
@@ -95,6 +95,7 @@
       "!RESULTADOS_BOTS_BETA3.json"
     ],
     "win": {
+      "icon": "electron/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -103,7 +104,7 @@
           ]
         }
       ],
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true
     },
     "portable": {
       "artifactName": "BRMATCHED-Beta-5.0-Portatil-Windows-${arch}.${ext}"
@@ -116,7 +117,10 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "BRMATCHED",
-      "artifactName": "BRMATCHED-Beta-5.0.10-Setup-Windows-${arch}.${ext}"
+      "installerIcon": "electron/icon.ico",
+      "uninstallerIcon": "electron/icon.ico",
+      "installerHeaderIcon": "electron/icon.ico",
+      "artifactName": "BRMATCHED-Beta-5.0.11-Setup-Windows-${arch}.${ext}"
     }
   }
 }

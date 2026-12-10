@@ -550,12 +550,12 @@
 
     <!-- Ajuda de regras acessível durante a partida -->
     <button type="button" id="btn-combat-help" class="btn-combat-help"
-      onclick="BRMatchedFX.openHelp()" title="Ajuda e regras rápidas"
-      aria-label="Abrir ajuda da partida">?</button>
+      onclick="BRMatchedFX.openHelp()" title="Ajuda e Tutorial de regras (Atalho: T)"
+      aria-label="Abrir ajuda da partida" aria-keyshortcuts="t">?</button>
 
     <!-- LOG DE BATALHA RETRÁTIL (DIREITA) -->
     <div id="battle-log-container" class="battle-log-panel">
-      <button type="button" class="log-toggle-tab" id="battle-log-toggle" onclick="toggleBattleLog()" aria-controls="battle-log-content" aria-expanded="true" aria-label="Ocultar histórico de combate" title="Mostrar/Ocultar Histórico">
+      <button type="button" class="log-toggle-tab" id="battle-log-toggle" onclick="toggleBattleLog()" aria-controls="battle-log-content" aria-expanded="true" aria-label="Ocultar histórico de combate" title="Mostrar/Ocultar Histórico (Atalho: H)" aria-keyshortcuts="h">
         <span aria-hidden="true" style="font-size:13px;line-height:1;">📜</span>
         <span id="log-toggle-icon" aria-hidden="true" style="font-size:13px;font-weight:900;line-height:1;">▶</span>
       </button>
@@ -580,14 +580,14 @@
       <!-- Bloco Esquerdo: Ações Principais + Botões de Sistema -->
       <div class="action-buttons-group">
         <div class="primary-actions">
-          <button type="button" class="btn-action" id="btn-maneuver" onclick="actionManeuver()">👣 1. Manobra</button>
+          <button type="button" class="btn-action" id="btn-maneuver" onclick="actionManeuver()" title="Iniciar Manobra (Atalho: M)" aria-keyshortcuts="m">👣 1. Manobra <span class="brm-kbd-hint">M</span></button>
 
           <button type="button" class="btn-action" id="btn-skip-defense" style="display:none;" onclick="onHumanDefenseSelected(-1)">🛡️ Sofrer Golpe</button>
           <button type="button" class="btn-action" id="btn-skip-atk-boost" style="display:none;" onclick="onHumanAttackBoostSelected(-1)">⏩ Não Reforçar</button>
           <button type="button" class="btn-action" id="btn-end-hand-pick" style="display:none;" onclick="finishHandCardPick()">✅ Encerrar Descarte</button>
 
           <button type="button" class="btn-action btn-cancel-attack-select" id="btn-cancel-attack-select" onclick="cancelAttackSelection()" title="Cancelar a seleção do ataque sem gastar ação (Esc)" aria-keyshortcuts="Escape" hidden>✕ Cancelar seleção (Esc)</button>
-          <button type="button" class="btn-action" id="btn-endturn" onclick="endTurnManual()">⏭️ Encerrar Turno</button>
+          <button type="button" class="btn-action" id="btn-endturn" onclick="endTurnManual()" title="Encerrar Turno (Atalho: Espaço)" aria-keyshortcuts="Space">⏭️ Encerrar Turno</button>
         </div>
         <div class="system-actions">
           <button type="button" class="btn-sys btn-sys-save" id="btn-save-game" onclick="BRMatchedSaves.save()" title="Salvar no navegador para continuar depois">💾 Salvar partida</button>

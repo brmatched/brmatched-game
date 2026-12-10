@@ -113,9 +113,9 @@
     "example": "🃏 Mão máxima: 7 cartas. Baralho zerado: cada compra obrigatória causa 2 de dano em cada lutador seu."
   },
   {
-    "title": "AJUDA DURANTE A PARTIDA",
-    "body": "Você pode consultar este tutorial pelo menu inicial, em REGRAS DO JOGO ou pelo botão de ajuda (?) durante qualquer partida Offline ou Online. Ele é somente leitura: não executa jogadas, não gasta ações e não revela a mão do adversário.",
-    "example": "🎮 Tudo pronto! Bom duelo nas 8 arenas do BRMATCHED Beta 5.0!"
+    "title": "AJUDA E ATALHOS DE TECLADO",
+    "body": "Você pode consultar este tutorial pelo menu inicial, em REGRAS DO JOGO ou apertando T na arena (somente leitura: não gasta ações nem revela a mão do adversário). Atalhos na Arena: M (Manobra), Espaço (Encerrar Turno), H (Histórico), T (Tutorial) e Esc (Cancelar seleção / fechar janela).",
+    "example": "⌨️ Atalhos: M = Manobra • Espaço = Encerrar Turno • H = Histórico • T = Tutorial • Esc = Cancelar."
   }
 ];
   const exercises = [
