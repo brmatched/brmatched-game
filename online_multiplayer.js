@@ -47,6 +47,10 @@
     inMatch: false,
     chatOpen: false,
     unreadChat: 0,
+    isPublicMode: true,
+    publicRooms: [],
+    publicListTimer: null,
+    publicListLoading: false,
   };
 
   try {
@@ -522,6 +526,171 @@
     return Array.isArray(res?.hand) ? res.hand : [];
   }
 
+  // ==================== SALAS PÚBLICAS ====================
+  function escapeHtml(raw) {
+    return String(raw ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function mapNameById(id) {
+    if (id === 'random') return '🎲 Aleatória';
+    if (typeof ARENAS_DATA !== 'undefined' && ARENAS_DATA[id]?.name) return ARENAS_DATA[id].name;
+    return id || 'Soho';
+  }
+
+  function formatAgo(ts, now = Date.now()) {
+    const diffSec = Math.max(0, Math.floor((now - Number(ts || now)) / 1000));
+    if (diffSec < 15) return 'agora mesmo';
+    if (diffSec < 60) return `há ${diffSec}s`;
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `há ${mins} min`;
+    return `há ${Math.floor(mins / 60)}h`;
+  }
+
+  function setCreateVisibility(isPublic) {
+    state.isPublicMode = !!isPublic;
+    const pubBtn = $('ol-vis-public');
+    const privBtn = $('ol-vis-private');
+    const hint = $('ol-vis-hint');
+    const createBtn = $('ol-create-room-btn');
+    if (pubBtn) pubBtn.classList.toggle('active', state.isPublicMode);
+    if (privBtn) privBtn.classList.toggle('active', !state.isPublicMode);
+    if (hint) {
+      hint.textContent = state.isPublicMode
+        ? 'Aparece na lista abaixo para qualquer duelista entrar na hora (e também gera código).'
+        : 'Sala fechada: só entra quem tiver o código de 6 números.';
+    }
+    if (createBtn) {
+      createBtn.innerHTML = state.isPublicMode
+        ? '<span>🌐</span> CRIAR SALA PÚBLICA'
+        : '<span>🔒</span> CRIAR SALA PRIVADA';
+    }
+  }
+
+  function stopPublicRoomsPolling() {
+    if (state.publicListTimer) {
+      clearInterval(state.publicListTimer);
+      state.publicListTimer = null;
+    }
+  }
+
+  function startPublicRoomsPolling() {
+    stopPublicRoomsPolling();
+    state.publicListTimer = setInterval(() => {
+      const lobbyScreen = $('online-lobby-screen');
+      const isVisible = !!(lobbyScreen && lobbyScreen.classList.contains('active'));
+      if (!isVisible || state.roomCode) {
+        stopPublicRoomsPolling();
+        return;
+      }
+      refreshPublicRooms(true);
+    }, 6000);
+  }
+
+  function renderPublicRoomsList(serverNow = Date.now(), errorMsg = '') {
+    const listEl = $('ol-public-rooms-list');
+    const countEl = $('ol-public-count');
+    if (!listEl) return;
+
+    const list = Array.isArray(state.publicRooms) ? state.publicRooms : [];
+    const openCount = list.filter((r) => r.canJoin).length;
+    if (countEl) {
+      countEl.textContent = openCount === 1 ? '1 aberta' : `${openCount} abertas`;
+      countEl.dataset.hasOpen = openCount > 0 ? '1' : '0';
+    }
+
+    if (errorMsg) {
+      listEl.innerHTML = `<div class="ol-public-empty">${escapeHtml(errorMsg)}</div>`;
+      return;
+    }
+    if (!list.length) {
+      listEl.innerHTML =
+        `<div class="ol-public-empty">` +
+          `<div>Nenhuma sala pública aberta neste instante. Seja o primeiro!</div>` +
+          `<button type="button" class="ol-btn ol-btn-gold" onclick="BRMatchedOnline.createRoom(true)">🌐 Criar Sala Pública Agora</button>` +
+        `</div>`;
+      return;
+    }
+
+    listEl.innerHTML = list.map((r) => {
+      const code = String(r.code || '').replace(/[^A-Z0-9]/gi, '');
+      const host = escapeHtml(r.hostName || 'Duelista');
+      const mapLabel = escapeHtml(mapNameById(r.mapId));
+      const ago = escapeHtml(formatAgo(r.createdAt, serverNow));
+      const timerBadge = Number(r.turnTimerSec) > 0 ? `<span class="ol-pub-tag">⏱️ ${Number(r.turnTimerSec)}s</span>` : '';
+      const specBadge = Number(r.spectatorsCount) > 0 ? `<span class="ol-pub-tag">👁️ ${Number(r.spectatorsCount)}</span>` : '';
+      const statusHtml = r.canJoin
+        ? `<span class="ol-pub-status open">🟢 Aguardando Jogador 2</span>`
+        : `<span class="ol-pub-status live">🔥 Em Duelo (${host} vs ${escapeHtml(r.guestName || 'J2')})</span>`;
+      const actionBtn = r.canJoin
+        ? `<button type="button" class="ol-pub-join-btn" onclick="BRMatchedOnline.joinPublicRoom('${code}', false)">🚀 ENTRAR</button>`
+        : `<button type="button" class="ol-pub-spec-btn" onclick="BRMatchedOnline.joinPublicRoom('${code}', true)">👁️ ASSISTIR</button>`;
+      return (
+        `<div class="ol-public-item ${r.canJoin ? 'is-open' : 'is-live'}">` +
+          `<div class="ol-pub-main">` +
+            `<div class="ol-pub-top">` +
+              `<span class="ol-pub-host">⚔️ ${host}</span>` +
+              `<span class="ol-pub-code">#${code}</span>` +
+              `${statusHtml}` +
+            `</div>` +
+            `<div class="ol-pub-meta">` +
+              `<span class="ol-pub-tag">🗺️ ${mapLabel}</span>` +
+              `${timerBadge}${specBadge}` +
+              `<span class="ol-pub-time">${ago}</span>` +
+            `</div>` +
+          `</div>` +
+          `<div class="ol-pub-actions">${actionBtn}</div>` +
+        `</div>`
+      );
+    }).join('');
+  }
+
+  async function refreshPublicRooms(silent = true) {
+    if (state.publicListLoading) return;
+    const urlInput = $('ol-server-url');
+    if (urlInput?.value) state.serverUrl = normalizeServerUrl(urlInput.value);
+    state.publicListLoading = true;
+    const btn = $('ol-public-refresh-btn');
+    if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳...'; }
+    try {
+      const res = await api('GET', '/api/rooms/public?protocol=5');
+      state.publicRooms = Array.isArray(res?.rooms) ? res.rooms : [];
+      renderPublicRoomsList(res?.serverNow || Date.now());
+    } catch (err) {
+      if (!silent) {
+        renderPublicRoomsList(Date.now(), `⏳ Servidor 24h acordando ou indisponível (${err.message}). Tente atualizar em alguns segundos.`);
+      }
+    } finally {
+      state.publicListLoading = false;
+      if (btn && !silent) { btn.disabled = false; btn.textContent = '🔄 Atualizar'; }
+    }
+  }
+
+  function joinPublicRoom(code, asSpectator = false) {
+    return joinRoom(!!asSpectator, code);
+  }
+
+  async function toggleRoomVisibility() {
+    if (!state.roomCode || !state.token || state.seat !== 1 || !state.room) return;
+    const nextPublic = !state.room.isPublic;
+    try {
+      const res = await api('POST', `/api/rooms/${encodeURIComponent(state.roomCode)}/lobby`, { isPublic: nextPublic });
+      if (res?.room) onRoomUpdate(res.room, 'room');
+      setStatus(
+        nextPublic
+          ? '🌐 Sua sala agora está na lista de Salas Públicas!'
+          : '🔒 Sua sala agora é Privada (apenas por código).',
+        'ok'
+      );
+    } catch (err) {
+      setStatus(err.message, 'err');
+    }
+  }
+
   // ==================== AÇÕES DO LOBBY ====================
   async function openLobby() {
     if (typeof showScreen === 'function') showScreen('online-lobby-screen');
@@ -529,6 +698,7 @@
     if (urlInput) urlInput.value = state.serverUrl;
     const nameInput = $('ol-player-name');
     if (nameInput && !nameInput.value) nameInput.value = state.playerName || '';
+    setCreateVisibility(state.isPublicMode);
     renderHeroAndMapPickers();
     renderLobbyUI();
     await checkServerHealth(true);
@@ -554,23 +724,29 @@
         leaveLocalState();
       }
     }
+    if (!state.roomCode) {
+      await refreshPublicRooms(true);
+      startPublicRoomsPolling();
+    }
   }
 
-  async function createRoom() {
+  async function createRoom(overridePublic) {
     const urlInput = $('ol-server-url');
     const nameInput = $('ol-player-name');
     state.serverUrl = normalizeServerUrl(urlInput?.value || state.serverUrl);
     state.playerName = String(nameInput?.value || '').trim() || 'Jogador 1';
+    const isPublic = typeof overridePublic === 'boolean' ? overridePublic : !!state.isPublicMode;
     try {
       localStorage.setItem(STORAGE_SERVER_KEY, state.serverUrl);
       localStorage.setItem(STORAGE_NAME_KEY, state.playerName);
     } catch {}
-    setStatus('Criando sala online...', 'info');
+    setStatus(isPublic ? 'Criando sala pública online...' : 'Criando sala privada online...', 'info');
     const slowTimer = setTimeout(() => {
       setStatus('⏳ Acordando servidor oficial 24h (na primeira conexão do dia leva ~20s)...', 'info');
     }, 3000);
     try {
-      const res = await api('POST', '/api/rooms', { playerName: state.playerName, protocolVersion: 5 });
+      const res = await api('POST', '/api/rooms', { playerName: state.playerName, protocolVersion: 5, isPublic });
+      stopPublicRoomsPolling();
       state.roomCode = res.roomCode;
       state.seat = res.seat;
       state.token = res.token;
@@ -579,7 +755,12 @@
       saveSession();
       connectStream();
       renderLobbyUI();
-      setStatus(`Sala ${state.roomCode} criada! Envie este código para seu amigo entrar.`, 'ok');
+      setStatus(
+        isPublic
+          ? `🌐 Sala pública ${state.roomCode} criada! Ela já aparece na lista aberta (e você também pode compartilhar o código).`
+          : `🔒 Sala privada ${state.roomCode} criada! Envie este código para seu amigo entrar.`,
+        'ok'
+      );
     } catch (err) {
       setStatus(`Erro ao criar sala: ${err.message}`, 'err');
     } finally {
@@ -587,13 +768,14 @@
     }
   }
 
-  async function joinRoom(asSpectator = false) {
+  async function joinRoom(asSpectator = false, explicitCode = null) {
     const urlInput = $('ol-server-url');
     const nameInput = $('ol-player-name');
     const codeInput = $('ol-room-code');
     state.serverUrl = normalizeServerUrl(urlInput?.value || state.serverUrl);
     state.playerName = String(nameInput?.value || '').trim() || (asSpectator ? 'Espectador' : 'Jogador 2');
-    const code = String(codeInput?.value || '').replace(/\D/g, '');
+    const rawCode = explicitCode !== null && explicitCode !== undefined ? explicitCode : codeInput?.value;
+    const code = String(rawCode || '').replace(/\D/g, '');
     if (code.length !== 6) {
       setStatus('Digite um código de sala válido com 6 números.', 'err');
       return;
@@ -613,6 +795,7 @@
         spectate: !!asSpectator,
         protocolVersion: 5,
       });
+      stopPublicRoomsPolling();
       state.roomCode = res.roomCode;
       state.seat = res.seat;
       state.isSpectator = !!asSpectator || res.seat === 0;
@@ -635,6 +818,7 @@
       );
     } catch (err) {
       setStatus(`Não foi possível entrar: ${err.message}`, 'err');
+      if (explicitCode) refreshPublicRooms(true);
     } finally {
       clearTimeout(slowTimer);
     }
@@ -873,7 +1057,13 @@
     const goOverlay = document.getElementById('game-over-overlay');
     if (goOverlay) goOverlay.style.display = 'none';
     leaveLocalState();
-    if (goMenu && typeof showScreen === 'function') showScreen('main-menu');
+    if (goMenu) {
+      stopPublicRoomsPolling();
+      if (typeof showScreen === 'function') showScreen('main-menu');
+    } else {
+      refreshPublicRooms(true);
+      startPublicRoomsPolling();
+    }
   }
 
   function copyRoomCode() {
@@ -1088,6 +1278,23 @@
       seatEl.textContent = state.isSpectator
         ? '👁️ Modo Espectador (somente visualização)'
         : (state.seat === 1 ? 'Jogador 1 (Anfitrião)' : 'Jogador 2 (Convidado)');
+    }
+    const visPill = $('ol-lobby-visibility');
+    if (visPill) {
+      visPill.hidden = false;
+      visPill.textContent = state.room.isPublic ? '🌐 SALA PÚBLICA' : '🔒 SALA PRIVADA';
+      visPill.dataset.public = state.room.isPublic ? '1' : '0';
+    }
+    const visBtn = $('ol-btn-toggle-public');
+    if (visBtn) {
+      visBtn.hidden = !(state.seat === 1 && state.room.phase === 'LOBBY');
+      visBtn.textContent = state.room.isPublic ? '🔒 Tornar Privada' : '🌐 Tornar Pública';
+    }
+    const waitSub = $('ol-waiting-p2-sub');
+    if (waitSub) {
+      waitSub.innerHTML = state.room.isPublic
+        ? 'Sua sala já aparece na lista de <strong>🌐 Salas Públicas</strong> para qualquer duelista entrar na hora (ou compartilhe o código com um amigo)!'
+        : 'Compartilhe o código da sala com seu amigo. Assim que os dois jogadores estiverem conectados, a seleção de <strong>Heróis (ou 🎲 Aleatório)</strong> e da <strong>Arena</strong> será liberada!';
     }
     const scoreLobby = $('ol-lobby-score');
     if (scoreLobby) {
@@ -1337,6 +1544,10 @@
   window.BRMatchedOnline = {
     openLobby,
     checkServerHealth,
+    setCreateVisibility,
+    refreshPublicRooms,
+    joinPublicRoom,
+    toggleRoomVisibility,
     createRoom,
     joinRoom,
     selectHero,

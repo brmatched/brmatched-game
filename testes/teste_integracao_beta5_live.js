@@ -352,7 +352,7 @@ function httpJson(port, method, urlPath, body = null, token = null) {
     await testAsync('Servidor Online v5.0 /api/health reporta 16 heróis, 8 arenas e retrocompatibilidade 4.0/5.0', async () => {
       const r = await httpJson(port, 'GET', '/api/health');
       assert(r.status === 200 && r.data.ok, 'Health falhou');
-      assert(r.data.version === '5.0.0', `Versão esperada 5.0.0, obtida ${r.data.version}`);
+      assert(/^5\./.test(String(r.data.version || '')), `Versão esperada 5.x, obtida ${r.data.version}`);
       assert(r.data.heroesCount === 16 && r.data.mapsCount === 8, `Contagem inesperada: ${JSON.stringify(r.data)}`);
       assert(r.data.retrocompat?.beta4?.heroes === 12 && r.data.retrocompat?.beta4?.maps === 7, 'Retrocompat Beta 4.0 ausente');
     });

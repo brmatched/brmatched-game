@@ -1064,8 +1064,16 @@
             <label for="ol-player-name">SEU APELIDO</label>
             <input type="text" id="ol-player-name" maxlength="22" placeholder="Digite seu apelido" autocomplete="off">
           </div>
-          <button type="button" class="ol-pill-btn ol-pill-gold" onclick="BRMatchedOnline.createRoom()">
-            <span>✨</span> CRIAR SALA E GERAR CÓDIGO
+          <div class="ol-field">
+            <label>VISIBILIDADE DA SALA</label>
+            <div class="ol-vis-switch" role="group" aria-label="Visibilidade da sala">
+              <button type="button" id="ol-vis-public" class="ol-vis-opt active" onclick="BRMatchedOnline.setCreateVisibility(true)">🌐 Pública</button>
+              <button type="button" id="ol-vis-private" class="ol-vis-opt" onclick="BRMatchedOnline.setCreateVisibility(false)">🔒 Privada (código)</button>
+            </div>
+            <p id="ol-vis-hint" class="ol-vis-hint">Aparece na lista abaixo para qualquer duelista entrar na hora (e também gera código).</p>
+          </div>
+          <button type="button" id="ol-create-room-btn" class="ol-pill-btn ol-pill-gold" onclick="BRMatchedOnline.createRoom()">
+            <span>🌐</span> CRIAR SALA PÚBLICA
           </button>
           <details class="ol-advanced">
             <summary>⚙️ Servidor / avançado</summary>
@@ -1094,6 +1102,20 @@
           </button>
           <p class="ol-panel-hint">Peça o código ao seu amigo para jogar ou assistir.</p>
         </div>
+
+        <!-- LISTA DE SALAS PÚBLICAS ABERTAS -->
+        <div id="ol-public-rooms-panel" class="ol-panel ol-panel-public">
+          <div class="ol-public-header">
+            <div class="ol-public-title-wrap">
+              <h2 class="ol-public-heading"><span>🌐</span> SALAS PÚBLICAS AGORA</h2>
+              <span id="ol-public-count" class="ol-public-count">0 abertas</span>
+            </div>
+            <button type="button" id="ol-public-refresh-btn" class="ol-btn ol-btn-dark" onclick="BRMatchedOnline.refreshPublicRooms(false)">🔄 Atualizar</button>
+          </div>
+          <div id="ol-public-rooms-list" class="ol-public-list" aria-live="polite">
+            <div class="ol-public-empty">🔎 Buscando salas públicas abertas no servidor 24h...</div>
+          </div>
+        </div>
       </div>
 
       <!-- Rodapé da Entrada Online -->
@@ -1114,11 +1136,13 @@
             <div id="ol-display-code" class="ol-code-big">------</div>
             <div id="ol-display-seat" style="font-size:12px; color:#bae6fd; font-weight:700;"></div>
             <div class="ol-banner-meta-pills">
+              <span id="ol-lobby-visibility" class="ol-vis-pill" hidden>🌐 SALA PÚBLICA</span>
               <span id="ol-lobby-score" class="ol-score-pill" hidden>🏆 PLACAR: 0 × 0</span>
               <span id="ol-lobby-specs" class="ol-spec-pill" hidden>👁️ 0 assistindo</span>
             </div>
           </div>
           <div class="ol-row">
+            <button type="button" id="ol-btn-toggle-public" class="ol-btn ol-btn-dark" hidden onclick="BRMatchedOnline.toggleRoomVisibility()">🔒 Tornar Privada</button>
             <button type="button" class="ol-btn ol-btn-gold" onclick="BRMatchedOnline.copyRoomCode()">📋 Copiar Código</button>
             <button type="button" class="ol-btn ol-btn-red" onclick="BRMatchedOnline.leaveRoom(false)">🚪 Sair da Sala</button>
           </div>
@@ -1131,7 +1155,7 @@
 
         <div id="ol-waiting-p2-card" class="ol-card ol-waiting-card">
           <div class="ol-waiting-title">⏳ AGUARDANDO O JOGADOR 2 ENTRAR NA SALA</div>
-          <div class="ol-waiting-sub">
+          <div id="ol-waiting-p2-sub" class="ol-waiting-sub">
             Compartilhe o código da sala com seu amigo. Assim que os dois jogadores estiverem conectados, a seleção de <strong>Heróis (ou 🎲 Aleatório)</strong> e da <strong>Arena</strong> será liberada!
           </div>
         </div>
