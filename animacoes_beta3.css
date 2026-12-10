@@ -350,12 +350,212 @@
 .brm9610-victory.beowulf   { border-color: #f97316; color: #fed7aa; }
 .brm9610-victory.littlered { border-color: #e11d48; color: #fecdd3; }
 
-/* Beta 4.0 — Garras/Cortes & Escudos exclusivos de Beowulf e Chapeuzinho Vermelho */
-.brm3-claw-beowulf span { background: linear-gradient(90deg, transparent, #f97316, #fde047, #f97316, transparent); box-shadow: 0 0 14px rgba(249,115,22,.9); }
-.brm3-claw-littlered span { background: linear-gradient(90deg, transparent, #e11d48, #fda4af, #e11d48, transparent); box-shadow: 0 0 14px rgba(225,29,72,.9); }
-.brm3-def-beowulf { border-color: #f97316; box-shadow: 0 0 22px rgba(249,115,22,.7), inset 0 0 14px rgba(253,224,71,.35); }
-.brm3-def-littlered { border-color: #e11d48; box-shadow: 0 0 22px rgba(225,29,72,.7), inset 0 0 14px rgba(251,113,133,.35); }
-.brm3-fx-area-gold { border-color: #f59e0b; background: radial-gradient(circle, rgba(251,191,36,.32), rgba(249,115,22,.08) 65%, transparent); }
+/* Beta 4.0 & Beta 5.0 — Golpes, Projéteis, Escudos, Habilidades & Banners (Beowulf, Chapeuzinho, Aquiles, Bloody Mary, Sun Wukong, Yennenga) */
+.brm-strike-beowulf         { --strike-color: #f97316; }
+.brm-strike-littlered       { --strike-color: #e11d48; }
+.brm-strike-aquiles         { --strike-color: #f59e0b; }
+.brm-strike-maria_sangrenta { --strike-color: #c026d3; }
+.brm-strike-sun_wukong      { --strike-color: #fbbf24; }
+.brm-strike-yennenga        { --strike-color: #10b981; }
+
+.brm-strike-impact.brm-strike-beowulf::before {
+  border-width: 5px; border-color: #f97316;
+  box-shadow: 0 0 28px #f97316, inset 0 0 18px rgba(253,224,71,.78);
+}
+.brm-strike-impact.brm-strike-littlered::before {
+  border-width: 4px; border-color: #e11d48;
+  box-shadow: 0 0 26px #e11d48, inset 0 0 16px rgba(251,113,133,.72);
+}
+.brm-strike-impact.brm-strike-aquiles {
+  width: 132px; height: 132px;
+  filter: drop-shadow(0 0 16px #f59e0b) drop-shadow(0 0 10px #ef4444);
+}
+.brm-strike-impact.brm-strike-aquiles::before {
+  border-width: 5px; border-style: double; border-color: #fde047;
+  box-shadow: 0 0 30px #f59e0b, inset 0 0 18px rgba(239,68,68,.75);
+}
+.brm-strike-impact.brm-strike-maria_sangrenta {
+  width: 130px; height: 130px;
+  filter: drop-shadow(0 0 16px #c026d3) drop-shadow(0 0 10px #e11d48);
+}
+.brm-strike-impact.brm-strike-maria_sangrenta::before {
+  border-radius: 18% 82% 24% 76% / 72% 28% 72% 28%;
+  border-width: 4px; border-color: #e879f9;
+  box-shadow: 0 0 28px #c026d3, inset 0 0 18px rgba(225,29,72,.8);
+}
+.brm-strike-impact.brm-strike-sun_wukong {
+  width: 134px; height: 134px;
+  filter: drop-shadow(0 0 18px #fbbf24) drop-shadow(0 0 10px #dc2626);
+}
+.brm-strike-impact.brm-strike-sun_wukong::before {
+  border-width: 5px; border-style: dashed; border-color: #fde047;
+  box-shadow: 0 0 30px #fbbf24, inset 0 0 18px rgba(220,38,38,.72);
+}
+.brm-strike-impact.brm-strike-yennenga::before {
+  border-width: 4px; border-style: solid; border-color: #34d399;
+  box-shadow: 0 0 26px #10b981, inset 0 0 16px rgba(250,204,21,.7);
+}
+
+/* Novos Projéteis Exclusivos */
+.brm3-proj-fire {
+  width: 62px; height: 16px;
+  background: linear-gradient(90deg, transparent 0%, #dc2626 30%, #f97316 68%, #fef08a 100%);
+  box-shadow: 0 0 22px #f97316, 0 0 14px #fde047;
+}
+.brm3-proj-spear {
+  width: 74px; height: 7px;
+  background: linear-gradient(90deg, transparent 0%, #b45309 28%, #facc15 72%, #ffffff 100%);
+  box-shadow: 0 0 20px #f59e0b;
+}
+.brm3-proj-spear::after {
+  content: ''; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+  border-left: 16px solid #fef9c3; border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+  filter: drop-shadow(0 0 8px #f59e0b);
+}
+.brm3-proj-shard {
+  width: 56px; height: 12px;
+  clip-path: polygon(0% 50%, 36% 8%, 100% 50%, 36% 92%);
+  background: linear-gradient(90deg, #701a75 0%, #e879f9 55%, #ffffff 100%);
+  box-shadow: 0 0 20px #c026d3;
+  filter: drop-shadow(0 0 10px #e879f9) drop-shadow(0 0 6px #e11d48);
+}
+.brm3-proj-staff {
+  width: 82px; height: 11px; border-radius: 999px;
+  background: linear-gradient(90deg, #facc15 0%, #dc2626 24%, #dc2626 76%, #fef08a 100%);
+  box-shadow: 0 0 22px #fbbf24, 0 0 14px #dc2626;
+}
+
+/* Cortes / Garras exclusivos Beta 4.0 & Beta 5.0 */
+.brm3-claw-beowulf span { background: linear-gradient(180deg, transparent, #f97316 32%, #fde047 55%, #dc2626 78%, transparent); box-shadow: 0 0 16px rgba(249,115,22,.9); }
+.brm3-claw-littlered span { background: linear-gradient(180deg, transparent, #e11d48 32%, #fda4af 55%, #9f1239 78%, transparent); box-shadow: 0 0 16px rgba(225,29,72,.9); }
+.brm3-claw-aquiles { --claw-color: #f59e0b; }
+.brm3-claw-aquiles span { background: linear-gradient(180deg, transparent, #b45309 28%, #fef08a 52%, #ef4444 76%, transparent); box-shadow: 0 0 16px rgba(245,158,11,.95); }
+.brm3-claw-maria_sangrenta { --claw-color: #c026d3; }
+.brm3-claw-maria_sangrenta span { background: linear-gradient(180deg, transparent, #e879f9 25%, #ffffff 50%, #e11d48 75%, transparent); box-shadow: 0 0 16px rgba(192,38,211,.95); }
+
+/* Escudos de Defesa Beta 4.0 & Beta 5.0 */
+.brm3-def-beowulf         { --def-color: #f97316; border-color: #f97316; box-shadow: 0 0 24px rgba(249,115,22,.75), inset 0 0 16px rgba(253,224,71,.4); }
+.brm3-def-littlered       { --def-color: #e11d48; border-color: #e11d48; box-shadow: 0 0 24px rgba(225,29,72,.75), inset 0 0 16px rgba(251,113,133,.4); }
+.brm3-def-aquiles         { --def-color: #f59e0b; border-color: #fde047; box-shadow: 0 0 26px rgba(245,158,11,.85), inset 0 0 16px rgba(239,68,68,.45); }
+.brm3-def-maria_sangrenta { --def-color: #c026d3; border-color: #e879f9; box-shadow: 0 0 26px rgba(192,38,211,.85), inset 0 0 16px rgba(225,29,72,.45); }
+.brm3-def-sun_wukong      { --def-color: #fbbf24; border-color: #fde047; box-shadow: 0 0 26px rgba(251,191,36,.85), inset 0 0 16px rgba(220,38,38,.4); }
+.brm3-def-yennenga        { --def-color: #10b981; border-color: #34d399; box-shadow: 0 0 26px rgba(16,185,129,.8), inset 0 0 16px rgba(250,204,21,.45); }
+
+/* Auras de Habilidade (.brm-hero-fx) */
+.brm-hero-beowulf         { --hero-fx-color: #f97316; color: #f97316; }
+.brm-hero-littlered       { --hero-fx-color: #e11d48; color: #e11d48; }
+.brm-hero-aquiles         { --hero-fx-color: #f59e0b; color: #fde047; }
+.brm-hero-maria_sangrenta { --hero-fx-color: #c026d3; color: #f0abfc; }
+.brm-hero-sun_wukong      { --hero-fx-color: #fbbf24; color: #fef08a; }
+.brm-hero-yennenga        { --hero-fx-color: #10b981; color: #6ee7b7; }
+.brm3-fx-area-gold { border-color: #f59e0b; background: radial-gradient(circle, rgba(251,191,36,.36), rgba(249,115,22,.1) 65%, transparent); box-shadow: 0 0 28px rgba(251,191,36,.8); }
+
+/* Banners de Vitória Beta 5.0 */
+.brm9610-victory.aquiles         { border-color: #f59e0b; color: #fef08a; box-shadow: 0 0 24px rgba(245,158,11,.45); }
+.brm9610-victory.maria_sangrenta { border-color: #c026d3; color: #f5d0fe; box-shadow: 0 0 24px rgba(192,38,211,.45); }
+.brm9610-victory.sun_wukong      { border-color: #fbbf24; color: #fef9c3; box-shadow: 0 0 24px rgba(251,191,36,.45); }
+.brm9610-victory.yennenga        { border-color: #10b981; color: #a7f3d0; box-shadow: 0 0 24px rgba(16,185,129,.45); }
+
+/* === BETA 5.0 — EFEITOS ASSINATURA DE HABILIDADE === */
+/* Aquiles: Explosão da Fúria (+2 ATK) */
+.brm5-fx-achilles-fury {
+  position: fixed; z-index: 3370; pointer-events: none;
+  width: 132px; height: 132px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 50px;
+  color: #fef08a;
+  background: radial-gradient(circle, rgba(254,240,138,.55) 0%, rgba(239,68,68,.42) 52%, transparent 76%);
+  border: 4px solid #fde047;
+  box-shadow: 0 0 34px rgba(250,204,21,.95), inset 0 0 22px rgba(239,68,68,.85);
+  text-shadow: 0 0 18px #f59e0b, 0 2px 6px #000;
+  animation: brm5FuryBurst 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.brm5-cell-achilles-fury { box-shadow: 0 0 0 4px #facc15, 0 0 30px rgba(239,68,68,.9) !important; }
+@keyframes brm5FuryBurst {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.28) rotate(-18deg); }
+  25%  { opacity: 1; transform: translate(-50%,-50%) scale(1.18) rotate(6deg); }
+  70%  { opacity: .95; transform: translate(-50%,-50%) scale(1.02) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.65) rotate(12deg); }
+}
+
+/* Bloody Mary: Espelho Estilhaçado & 3ª Ação */
+.brm5-fx-mirror-ring {
+  position: fixed; z-index: 3365; pointer-events: none;
+  width: 118px; height: 118px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 42px;
+  color: #f5d0fe;
+  background: radial-gradient(circle, rgba(232,121,249,.42) 0%, rgba(112,26,117,.45) 55%, transparent 78%);
+  border: 3px solid #e879f9;
+  box-shadow: 0 0 30px rgba(192,38,211,.9), inset 0 0 18px rgba(225,29,72,.75);
+  animation: brm5MirrorPop .95s ease-out both;
+}
+.brm5-fx-mirror-shard {
+  position: fixed; z-index: 3375; pointer-events: none;
+  width: 22px; height: 14px;
+  clip-path: polygon(10% 0%, 100% 35%, 70% 100%, 0% 65%);
+  background: linear-gradient(135deg, #ffffff 0%, #f0abfc 48%, #e11d48 100%);
+  filter: drop-shadow(0 0 8px rgba(232,121,249,.95));
+}
+.brm5-cell-mirror { box-shadow: 0 0 0 4px rgba(232,121,249,.85), 0 0 26px rgba(192,38,211,.85) !important; }
+@keyframes brm5MirrorPop {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.35); }
+  28%  { opacity: 1; transform: translate(-50%,-50%) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.55); }
+}
+
+/* Sun Wukong: Nuvem Dourada & Invocação de Clone */
+.brm5-fx-wukong-spark {
+  position: fixed; z-index: 3355; pointer-events: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #fde047 52%, #dc2626 100%);
+  box-shadow: 0 0 14px #fbbf24, 0 0 22px rgba(220,38,38,.7);
+}
+.brm5-fx-wukong-cloud {
+  position: fixed; z-index: 3360; pointer-events: none;
+  width: 108px; height: 108px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 44px;
+  background: radial-gradient(circle, rgba(254,249,195,.62) 0%, rgba(251,191,36,.32) 52%, transparent 76%);
+  border: 3px dashed #fde047;
+  box-shadow: 0 0 28px rgba(251,191,36,.85);
+  animation: brm5CloudPuff .92s ease-out both;
+}
+.brm5-cell-wukong-clone { box-shadow: 0 0 0 4px #fbbf24, 0 0 26px rgba(245,158,11,.85) !important; }
+@keyframes brm5CloudPuff {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.35); }
+  35%  { opacity: 1; transform: translate(-50%,-50%) scale(1.16); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.5); }
+}
+
+/* Yennenga: Feixe de Proteção / Divisão de Dano */
+.brm5-fx-shield-beam {
+  position: fixed; inset: 0; z-index: 3340; pointer-events: none;
+}
+.brm5-fx-shield-beam line {
+  stroke: #34d399; stroke-width: 5; stroke-linecap: round;
+  stroke-dasharray: 10 6;
+  filter: drop-shadow(0 0 8px rgba(16,185,129,.95)) drop-shadow(0 0 14px rgba(250,204,21,.8));
+  animation: brm3PortalBeam .75s ease-out both;
+}
+.brm5-cell-yennenga-shield { box-shadow: 0 0 0 4px #34d399, 0 0 26px rgba(250,204,21,.85) !important; }
+
+/* === CLIMA ATMOSFÉRICO: HEOROT (BRASAS) & JARDINS SUSPENSOS (PÉTALAS DOURADAS) === */
+.brm-v968-ambient.brm-ambient-heorot .p {
+  width: 6px; height: 6px;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #f97316 58%, rgba(220,38,38,.12));
+  box-shadow: 0 0 8px rgba(249,115,22,.65);
+  opacity: .34;
+}
+.brm-ambient-heorot .brm3-fog-band {
+  background: radial-gradient(ellipse at center, rgba(249,115,22,.12), rgba(234,88,12,.04) 55%, transparent 78%);
+}
+.brm-v968-ambient.brm-ambient-jardins .p {
+  width: 8px; height: 6px; border-radius: 60% 40% 70% 30%;
+  background: radial-gradient(circle at 35% 35%, #fef9c3, #facc15 55%, rgba(16,185,129,.18));
+  box-shadow: 0 0 8px rgba(250,204,21,.55);
+  opacity: .32;
+}
+.brm-ambient-jardins .brm3-fog-band {
+  background: radial-gradient(ellipse at center, rgba(254,240,138,.11), rgba(16,185,129,.05) 55%, transparent 78%);
+}
 
 /* === CLIMA ATMOSFÉRICO DOS MAPAS DO BETA 3.0 === */
 /* Soho: bruma londrina sutil + partículas quentes de lampião a gás */
@@ -392,7 +592,9 @@
 @media (prefers-reduced-motion: reduce) {
   .brm3-fx-blood-orb,.brm3-fx-fog-drift,.brm3-fx-vanish,.brm3-fx-transform,
   .brm3-fx-deduce,.brm3-fx-area,.brm3-fx-portal,.brm3-fx-portal-beam,.brm3-fog-band,
-  .brm3-proj,.brm3-claw-slash,.brm3-defense-shield {
+  .brm3-proj,.brm3-claw-slash,.brm3-defense-shield,
+  .brm5-fx-achilles-fury,.brm5-fx-mirror-ring,.brm5-fx-mirror-shard,
+  .brm5-fx-wukong-spark,.brm5-fx-wukong-cloud,.brm5-fx-shield-beam {
     display: none !important; animation: none !important;
   }
 }

@@ -64,6 +64,7 @@ function brm5SpawnWukongClone(fighter, pos) {
   fighter.sidekicks.push(clone);
   brm5SyncWukongReserve(fighter);
   if (typeof playBeta5Sfx === 'function') playBeta5Sfx('wukong_clone');
+  window.BRMatchedFX?.wukongCloneFX?.(fighter.pos, pos);
   return clone;
 }
 
@@ -107,6 +108,7 @@ function brm5OnSidekickKilled(sk) {
     }
     if (dropped.length) window.BRMatchedFX?.forcedDiscard?.(owner, fighter1, fighter2);
     if (typeof playBeta5Sfx === 'function') playBeta5Sfx('aquiles_fury');
+    window.BRMatchedFX?.achillesFuryFX?.(owner.pos);
     addBattleLog(`🔥 FÚRIA DE AQUILES! Pátroclo caiu: Aquiles descartou ${dropped.length} carta(s) aleatória(s) e agora ganha +2 em TODOS os ataques e compra 1 carta ao vencer combates!`, pTag);
   }
   if (owner.id === 'sun_wukong') {
@@ -151,11 +153,13 @@ function brm5ApplySplitAllocation(yennenga, archers, alloc, yennengaDmg, label, 
   const yPlayer = yennenga === fighter1 ? 1 : 2;
   const pTag = yPlayer === 1 ? 'p1' : 'p2';
   let totalToArchers = 0;
+  let firstAbsorbedPos = -1;
   archers.forEach((a, i) => {
     const dmg = Math.max(0, Math.min(a.hp, Number(alloc[i]) || 0));
     if (dmg > 0) {
       totalToArchers += dmg;
       const pos = a.pos;
+      if (firstAbsorbedPos < 0 && Number.isInteger(pos) && pos >= 0) firstAbsorbedPos = pos;
       a.hp = Math.max(0, a.hp - dmg);
       if (a.hp === 0) killSidekick(a);
       if (Number.isInteger(pos) && pos >= 0) {
@@ -178,8 +182,9 @@ function brm5ApplySplitAllocation(yennenga, archers, alloc, yennengaDmg, label, 
       brmRecordDamageDealt(dealerPlayer, rem);
     }
   }
-  if (totalToArchers > 0 && typeof playBeta5Sfx === 'function') {
-    playBeta5Sfx('yennenga_shield');
+  if (totalToArchers > 0) {
+    if (typeof playBeta5Sfx === 'function') playBeta5Sfx('yennenga_shield');
+    if (firstAbsorbedPos >= 0) window.BRMatchedFX?.yennengaShieldFX?.(yennenga.pos, firstAbsorbedPos, totalToArchers);
   }
   addBattleLog(`🏹 Passiva de Yennenga [${label}]: Arqueiras absorveram ${totalToArchers} dano; Yennenga sofreu ${rem} (${yennenga.hp} PV).`, pTag);
   checkGameWinner();
@@ -281,6 +286,7 @@ function brm5OnTurnStartAuto(nextFighter) {
     actionsLeft += 1;
     const pTag = nextFighter === fighter1 ? 'p1' : 'p2';
     if (typeof playBeta5Sfx === 'function') playBeta5Sfx('maria_third_action');
+    window.BRMatchedFX?.mirrorShatterFX?.(nextFighter.pos, '🪞 BLOODY MARY: 3ª AÇÃO DESPERTADA!');
     addBattleLog(`🪞 Habilidade de Bloody Mary: iniciou o turno com exatamente 3 cartas na mão e ganhou +1 ação (total: ${actionsLeft} ações)!`, pTag);
   }
 }
@@ -1103,7 +1109,10 @@ function brm5AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
       const oppCardPlayed = isAttacking ? !!state.defCardUsed : true;
       if (oppCardPlayed && myVal === oppVal) {
         drawCard(cardOwner);
-        if (enemy && enemy.hp > 0) v59ApplyDamage(enemy, 2, 'Vidro Estilhaçado', player);
+        if (enemy && enemy.hp > 0) {
+          v59ApplyDamage(enemy, 2, 'Vidro Estilhaçado', player);
+          window.BRMatchedFX?.mirrorShatterFX?.(enemy.pos, '🪞 Vidro Estilhaçado! (+2 dano)');
+        }
         markFx(`valores empatados (${myVal}): comprou 1 carta e causou 2 de dano`);
       }
     }
@@ -1254,6 +1263,7 @@ function brm5AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
         }
       };
       markFx('enfileirou Ataque Bônus: Projétil (Valor 3)');
+      window.BRMatchedFX?.yennengaVolleyFX?.(state.tempAttacker?.obj?.pos, state.tempTarget?.obj?.pos);
     }
     if (card.name === 'Point Blank' && cardOwner.hp > 0 && enemy && enemy.hp > 0 && calcDistance(cardOwner.pos, enemy.pos) === 1) {
       v59ApplyDamage(enemy, 2, 'Ponto Certo', player);

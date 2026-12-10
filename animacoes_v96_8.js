@@ -8,7 +8,13 @@
     'elementary','elementar','deduce strategy','estratégia dedutiva','master of disguise','mestre do disfarce',
     'beastform','forma bestial','do my bidding','a meu comando','mistform','névoa fantasmagórica',
     'vanish','desaparecer','reign of terror','reinado do terror','surprise attack','ataque surpresa','impossible to see','impossível de ver',
-    'forever hyde','hyde para sempre','pure evil','maldade pura','duality of man','a dualidade do homem'
+    'forever hyde','hyde para sempre','pure evil','maldade pura','duality of man','a dualidade do homem',
+    'the ancient heirloom','a espada antiga','grendel','the dragon','morte do dragão',
+    'what\'s that in my basket','o que há na cesta','the wolf\'s skin','boca do lobo',
+    'achilles\' heel','calcanhar de aquiles','under achilles\' helm','sob o elmo de aquiles','the day of your doom','o dia da sua ruína','spear throw','arremesso de lança',
+    'bloody, bloody, bloody','diga três vezes','broken glass','vidro estilhaçado','closer than she appears','mais perto do que parece','ghostly touch','toque fantasmagórico',
+    '72 transformations','72 transformações','infinite strikes','golpes infinitos','golden chain mail','cota de malha dourada','ox form','forma de boi',
+    'rain of arrows','chuva de flechas','stallion charge','investida do garanhão','one with the land','uma com a terra','surprise volley','voleio surpresa'
   ];
   const enabled=()=>!document.hidden && !document.body.classList.contains('graphics-no-motion') && !document.body.classList.contains('graphics-low') && !(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false);
   const boardLocal=()=>$('#board-nodes-container');
@@ -38,7 +44,10 @@
     if(!enabled()||!arenaVisible()) {ambientContainer?.remove();ambientContainer=null;return;}
     const b=board(); if(!b)return;
     const arenaId = (typeof activeArenaId === 'string' ? activeArenaId : (typeof window.activeArenaId === 'string' ? window.activeArenaId : ''));
-    const themeCls = arenaId === 'soho' ? 'brm-ambient-soho' : (arenaId === 'mansao_baskerville' ? 'brm-ambient-baskerville' : '');
+    const themeCls = arenaId === 'soho' ? 'brm-ambient-soho'
+      : (arenaId === 'mansao_baskerville' ? 'brm-ambient-baskerville'
+      : (arenaId === 'heorot' ? 'brm-ambient-heorot'
+      : (arenaId === 'jardins_suspensos' ? 'brm-ambient-jardins' : '')));
     if(ambientContainer?.isConnected && ambientContainer.parentElement === b.parentElement){
       if(ambientContainer.dataset.theme === themeCls) return;
       ambientContainer.remove(); ambientContainer = null;

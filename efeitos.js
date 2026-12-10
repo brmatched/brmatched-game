@@ -231,22 +231,26 @@ function showValueTag(nodeId, before, after) {
     animation.addEventListener('finish', cleanup, { once: true });
     animation.addEventListener('cancel', cleanup, { once: true });
   }
-  // V96.4 + Beta 3.0: golpes e defesas exclusivos de TODOS os 10 heróis e seus ajudantes.
+  // V96.4 + Beta 3.0 + Beta 4.0 + Beta 5.0: golpes e defesas exclusivos de TODOS os 16 heróis e seus ajudantes.
   // O resultado já foi decidido em engine.js; nenhum efeito altera HP, cartas ou posições.
   const HERO_STRIKES = Object.freeze({
-    arthur:    { label:'⚔',  defLabel:'🛡', css:'arthur',    proj:'gold',    slash:false, name:'Golpe de Excalibur' },
-    alice:     { label:'✦',  defLabel:'◈',  css:'alice',     proj:'magic',   slash:false, name:'Golpe de Alice' },
-    medusa:    { label:'◉',  defLabel:'🐍', css:'medusa',    proj:'arrow',   slash:false, name:'Olhar da Medusa' },
-    sinbad:    { label:'≈',  defLabel:'⚓', css:'sinbad',    proj:'wave',    slash:false, name:'Golpe de Sinbad' },
-    robinhood: { label:'🏹', defLabel:'🍃', css:'robinhood', proj:'arrow',   slash:false, name:'Flecha de Robin Hood' },
-    bigfoot:   { label:'🐾', defLabel:'🪨', css:'bigfoot',   proj:'wild',    slash:true,  name:'Fúria do Pé Grande' },
-    sherlock:  { label:'🔎', defLabel:'◎',  css:'sherlock',  proj:'deduce',  slash:false, name:'Golpe Dedutivo de Holmes' },
-    dracula:   { label:'🦇', defLabel:'🩸', css:'dracula',   proj:'crimson', slash:true,  name:'Investida Carmesim de Drácula' },
-    invisible: { label:'🌫️', defLabel:'💨', css:'invisible', proj:'mist',    slash:false, name:'Ataque Espectral do Homem Invisível' },
-    jekyll:    { label:'⚗️', defLabel:'🧪', css:'jekyll',    proj:'flask',   slash:false, name:'Alquimia de Jekyll' },
-    hyde:      { label:'☣',  defLabel:'☣',  css:'hyde',      proj:'hyde',    slash:true,  name:'Fúria Brutal de Sr. Hyde' },
-    beowulf:   { label:'🪓', defLabel:'🛡️', css:'beowulf',   proj:'gold',    slash:true,  name:'Machado Flamejante de Beowulf' },
-    littlered: { label:'🗡️', defLabel:'🧺', css:'littlered', proj:'crimson', slash:true,  name:'Golpe Rubro da Chapeuzinho' }
+    arthur:          { label:'⚔',  defLabel:'🛡',  css:'arthur',          proj:'gold',    slash:false, name:'Golpe de Excalibur' },
+    alice:           { label:'✦',  defLabel:'◈',  css:'alice',           proj:'magic',   slash:false, name:'Golpe de Alice' },
+    medusa:          { label:'◉',  defLabel:'🐍', css:'medusa',          proj:'arrow',   slash:false, name:'Olhar da Medusa' },
+    sinbad:          { label:'≈',  defLabel:'⚓', css:'sinbad',          proj:'wave',    slash:false, name:'Golpe de Sinbad' },
+    robinhood:       { label:'🏹', defLabel:'🍃', css:'robinhood',       proj:'arrow',   slash:false, name:'Flecha de Robin Hood' },
+    bigfoot:         { label:'🐾', defLabel:'🪨', css:'bigfoot',         proj:'wild',    slash:true,  name:'Fúria do Pé Grande' },
+    sherlock:        { label:'🔎', defLabel:'◎',  css:'sherlock',        proj:'deduce',  slash:false, name:'Golpe Dedutivo de Holmes' },
+    dracula:         { label:'🦇', defLabel:'🩸', css:'dracula',         proj:'crimson', slash:true,  name:'Investida Carmesim de Drácula' },
+    invisible:       { label:'🌫️', defLabel:'💨', css:'invisible',       proj:'mist',    slash:false, name:'Ataque Espectral do Homem Invisível' },
+    jekyll:          { label:'⚗️', defLabel:'🧪', css:'jekyll',          proj:'flask',   slash:false, name:'Alquimia de Jekyll' },
+    hyde:            { label:'☣',  defLabel:'☣',  css:'hyde',            proj:'hyde',    slash:true,  name:'Fúria Brutal de Sr. Hyde' },
+    beowulf:         { label:'🪓', defLabel:'🛡️', css:'beowulf',         proj:'fire',    slash:true,  name:'Machado Flamejante de Beowulf' },
+    littlered:       { label:'🗡️', defLabel:'🧺', css:'littlered',       proj:'crimson', slash:true,  name:'Golpe Rubro da Chapeuzinho' },
+    aquiles:         { label:'⚔️', defLabel:'🛡️', css:'aquiles',         proj:'spear',   slash:true,  name:'Lança Solar de Aquiles' },
+    maria_sangrenta: { label:'🪞', defLabel:'🪞', css:'maria_sangrenta', proj:'shard',   slash:true,  name:'Estilhaços de Bloody Mary' },
+    sun_wukong:      { label:'🐒', defLabel:'☁️', css:'sun_wukong',      proj:'staff',   slash:false, name:'Bastão Ruyi de Sun Wukong' },
+    yennenga:        { label:'🏹', defLabel:'🛡️', css:'yennenga',        proj:'spear',   slash:false, name:'Lança Real de Yennenga' }
   });
   function resolveHeroTheme(owner, piece) {
     const id = owner?.id || '';
@@ -258,6 +262,10 @@ function showValueTag(nodeId, before, after) {
     if (unitName.includes('watson')) return 'bullet';
     if (unitName.includes('merlin')) return 'magic';
     if (unitName.includes('caçador') || unitName.includes('cacador')) return 'arrow';
+    if (unitName.includes('arqueir')) return 'arrow';
+    if (unitName.includes('pátroclo') || unitName.includes('patroclo')) return 'spear';
+    if (unitName.includes('clone')) return 'staff';
+    if (unitName.includes('wiglaf')) return 'gold';
     return HERO_STRIKES[atkTheme]?.proj || 'gold';
   }
   function spawnClawSlash(pt, theme) {
@@ -415,8 +423,12 @@ function showValueTag(nodeId, before, after) {
     dracula:   { cls: 'brm-hero-dracula',   icon: '🦇', description: 'Poder Sombrio de Drácula' },
     invisible: { cls: 'brm-hero-invisible', icon: '🌫️', description: 'Névoa do Homem Invisível' },
     jekyll:    { cls: 'brm-hero-jekyll',    icon: '⚗️', description: 'Alquimia de Jekyll & Hyde' },
-    beowulf:   { cls: 'brm-hero-beowulf',   icon: '🔥', description: 'Fúria de Beowulf' },
-    littlered: { cls: 'brm-hero-littlered', icon: '🧺', description: 'Cesta da Chapeuzinho Vermelho' }
+    beowulf:         { cls: 'brm-hero-beowulf',         icon: '🔥', description: 'Fúria de Beowulf' },
+    littlered:       { cls: 'brm-hero-littlered',       icon: '🧺', description: 'Cesta da Chapeuzinho Vermelho' },
+    aquiles:         { cls: 'brm-hero-aquiles',         icon: '⚡', description: 'Fúria de Aquiles' },
+    maria_sangrenta: { cls: 'brm-hero-maria_sangrenta', icon: '🪞', description: 'Espelho Sombrio de Bloody Mary' },
+    sun_wukong:      { cls: 'brm-hero-sun_wukong',      icon: '☁️', description: 'Clones do Rei Macaco' },
+    yennenga:        { cls: 'brm-hero-yennenga',        icon: '🏹', description: 'Guarda Real de Yennenga' }
   });
   function heroAbility(hero, nodeId, abilityKind = '') {
     if (!allowed() || !Number.isInteger(nodeId)) return false;
@@ -698,5 +710,169 @@ function showValueTag(nodeId, before, after) {
     toast(closed ? `🚪 ${door?.label || 'Porta'} FECHADA!` : `🚪 ${door?.label || 'Porta'} ABERTA!`, 'brm-toast-turn', 1200);
     return true;
   }
-  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX };
+
+  // Beta 5.0 — Efeitos exclusivos de Aquiles, Bloody Mary, Sun Wukong e Yennenga (somente visuais).
+  function achillesFuryFX(nodeId, message = '⚡ FÚRIA DE AQUILES DESPERTADA! (+2 ATK)') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (c) {
+      const burst = document.createElement('div');
+      burst.className = 'brm5-fx-achilles-fury';
+      burst.setAttribute('aria-hidden', 'true');
+      burst.style.left = `${c.x}px`;
+      burst.style.top = `${c.y}px`;
+      burst.innerHTML = '<span>⚡</span>';
+      document.body.appendChild(burst);
+      const done = () => burst.remove();
+      burst.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1150);
+      areaBurst(nodeId, 'gold');
+      effectPulseElement(c.cell, 'brm5-cell-achilles-fury', 1100);
+    }
+    if (message) toast(message, 'brm-toast-cancel', 1750);
+    return true;
+  }
+
+  function mirrorShatterFX(nodeId, message = '') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (c) {
+      const ring = document.createElement('div');
+      ring.className = 'brm5-fx-mirror-ring';
+      ring.setAttribute('aria-hidden', 'true');
+      ring.style.left = `${c.x}px`;
+      ring.style.top = `${c.y}px`;
+      ring.innerHTML = '<span>🪞</span>';
+      document.body.appendChild(ring);
+      const doneRing = () => ring.remove();
+      ring.addEventListener('animationend', doneRing, { once: true });
+      window.setTimeout(doneRing, 1050);
+
+      for (let i = 0; i < 6; i++) {
+        const shard = document.createElement('div');
+        shard.className = 'brm5-fx-mirror-shard';
+        shard.setAttribute('aria-hidden', 'true');
+        shard.style.left = `${c.x}px`;
+        shard.style.top = `${c.y}px`;
+        document.body.appendChild(shard);
+        const angle = (Math.PI * 2 * i) / 6 + (i % 2 ? 0.22 : -0.18);
+        const dist = 58 + (i % 3) * 18;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+        const rot = Math.round((angle * 180) / Math.PI) + 45;
+        const done = () => shard.remove();
+        if (shard.animate) {
+          const anim = shard.animate([
+            { transform: `translate(-50%,-50%) rotate(${rot}deg) scale(.4)`, opacity: 0.95 },
+            { transform: `translate(calc(-50% + ${dx * 0.65}px), calc(-50% + ${dy * 0.65}px)) rotate(${rot + 65}deg) scale(1.15)`, opacity: 1, offset: 0.45 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rot + 140}deg) scale(.55)`, opacity: 0 }
+          ], { duration: 640 + i * 35, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          anim.addEventListener('finish', done, { once: true });
+          anim.addEventListener('cancel', done, { once: true });
+        }
+        window.setTimeout(done, 950);
+      }
+      effectPulseElement(c.cell, 'brm5-cell-mirror', 950);
+    }
+    if (message) toast(message, 'brm-toast-choice', 1650);
+    return true;
+  }
+
+  function wukongCloneFX(fromNodeId, toNodeId, message = '☁️ Sun Wukong invocou um Clone!') {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId);
+    const to = cellCenter(toNodeId);
+    if (from && to) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      for (let i = 0; i < 5; i++) {
+        const spark = document.createElement('div');
+        spark.className = 'brm5-fx-wukong-spark';
+        spark.setAttribute('aria-hidden', 'true');
+        spark.style.left = `${from.x}px`;
+        spark.style.top = `${from.y}px`;
+        document.body.appendChild(spark);
+        const spread = (i - 2) * 14;
+        const done = () => spark.remove();
+        if (spark.animate) {
+          const anim = spark.animate([
+            { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0.2 },
+            { transform: `translate(calc(-50% + ${dx * 0.5 + spread}px), calc(-50% + ${dy * 0.5 - 24}px)) scale(1.25)`, opacity: 1, offset: 0.5 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.5)`, opacity: 0 }
+          ], { duration: 480 + i * 45, delay: i * 30, easing: 'ease-out' });
+          anim.addEventListener('finish', done, { once: true });
+          anim.addEventListener('cancel', done, { once: true });
+        }
+        window.setTimeout(done, 850);
+      }
+    }
+    if (to) {
+      const cloud = document.createElement('div');
+      cloud.className = 'brm5-fx-wukong-cloud';
+      cloud.setAttribute('aria-hidden', 'true');
+      cloud.style.left = `${to.x}px`;
+      cloud.style.top = `${to.y}px`;
+      cloud.innerHTML = '<span>☁️</span>';
+      document.body.appendChild(cloud);
+      const done = () => cloud.remove();
+      cloud.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 980);
+      effectPulseElement(to.cell, 'brm5-cell-wukong-clone', 920);
+    }
+    if (message) toast(message, 'brm-toast-turn', 1450);
+    return true;
+  }
+
+  function yennengaVolleyFX(fromNodeId, toNodeId, message = '🏹 Chuva de Flechas de Yennenga!') {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId);
+    const to = cellCenter(toNodeId);
+    if (from && to) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+      for (let i = 0; i < 4; i++) {
+        const arrow = document.createElement('div');
+        arrow.className = 'brm3-proj brm3-proj-arrow brm-strike-yennenga';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.style.left = `${from.x + (i - 1.5) * 9}px`;
+        arrow.style.top = `${from.y + (i - 1.5) * 6}px`;
+        document.body.appendChild(arrow);
+        const done = () => arrow.remove();
+        if (arrow.animate) {
+          const anim = arrow.animate([
+            { transform: `translate(-50%,-50%) rotate(${angle}deg) scale(.6)`, opacity: 0.2 },
+            { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 22}px)) rotate(${angle}deg) scale(1.15)`, opacity: 1, offset: 0.48 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${angle}deg) scale(1.25)`, opacity: 0 }
+          ], { duration: 360, delay: i * 65, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          anim.addEventListener('finish', done, { once: true });
+          anim.addEventListener('cancel', done, { once: true });
+        }
+        window.setTimeout(done, 720);
+      }
+      window.setTimeout(() => areaBurst(toNodeId, 'gold'), 220);
+    }
+    if (message) toast(message, 'brm-toast-turn', 1450);
+    return true;
+  }
+
+  function yennengaShieldFX(fromNodeId, toNodeId, absorbed = 1) {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId);
+    const to = cellCenter(toNodeId);
+    if (from && to) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'brm5-fx-shield-beam');
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+      line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+      svg.appendChild(line);
+      document.body.appendChild(svg);
+      window.setTimeout(() => svg.remove(), 760);
+      effectPulseElement(to.cell, 'brm5-cell-yennenga-shield', 850);
+    }
+    if (absorbed > 0) toast(`🛡️ Arqueira absorveu ${absorbed} de dano por Yennenga!`, 'brm-toast-heal', 1350);
+    return true;
+  }
+
+  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX, achillesFuryFX, mirrorShatterFX, wukongCloneFX, yennengaVolleyFX, yennengaShieldFX };
 })();
