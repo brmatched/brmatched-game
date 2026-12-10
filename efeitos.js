@@ -707,7 +707,115 @@ function showValueTag(nodeId, before, after) {
   }
   function doorFX(door, closed = true) {
     if (!allowed() || document.hidden) return false;
+    // Calcula a posição exata da porta no tabuleiro usando o ponto médio das casas ligadas
+    const edge = Array.isArray(door?.edges) && door.edges.length ? door.edges[0] : null;
+    if (edge && edge.length >= 2) {
+      const a = cellCenter(edge[0]);
+      const b = cellCenter(edge[1]);
+      if (a && b) {
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const burst = document.createElement('div');
+        burst.className = `brm5-fx-door-burst ${closed ? 'closed' : 'open'}`;
+        burst.setAttribute('aria-hidden', 'true');
+        burst.style.left = `${mx}px`;
+        burst.style.top = `${my}px`;
+        burst.innerHTML = `<span>${closed ? '🔒' : '🔓'}</span>`;
+        document.body.appendChild(burst);
+        const done = () => burst.remove();
+        burst.addEventListener('animationend', done, { once: true });
+        window.setTimeout(done, 920);
+      }
+    }
     toast(closed ? `🚪 ${door?.label || 'Porta'} FECHADA!` : `🚪 ${door?.label || 'Porta'} ABERTA!`, 'brm-toast-turn', 1200);
+    return true;
+  }
+
+  function highGroundFX(fromNodeId, toNodeId) {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId);
+    const to = cellCenter(toNodeId);
+    const pt = from && to ? { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 } : (from || to);
+    if (pt) {
+      const badge = document.createElement('div');
+      badge.className = 'brm5-fx-highground';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.style.left = `${pt.x}px`;
+      badge.style.top = `${pt.y}px`;
+      badge.textContent = '⛰️ +1 TERRENO ELEVADO!';
+      document.body.appendChild(badge);
+      const done = () => badge.remove();
+      badge.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1150);
+    }
+    if (from?.cell) effectPulseElement(from.cell, 'brm5-cell-achilles-fury', 900);
+    return true;
+  }
+
+  function bonusAttackFX(nodeId, cardTitle = '') {
+    if (!allowed() || document.hidden) return false;
+    if (Number.isInteger(nodeId) && nodeId >= 0) pulse(nodeId, 'power', '⚡');
+    const banner = document.createElement('div');
+    banner.className = 'brm5-fx-bonus-attack';
+    banner.setAttribute('aria-hidden', 'true');
+    const sub = cardTitle ? ` · ${String(cardTitle)}` : '';
+    banner.textContent = `⚡ ATAQUE BÔNUS!${sub}`;
+    document.body.appendChild(banner);
+    const done = () => banner.remove();
+    banner.addEventListener('animationend', done, { once: true });
+    window.setTimeout(done, 1280);
+    return true;
+  }
+
+  function goldenReflectFX(fromNodeId, toNodeId, dmg = 0) {
+    if (!allowed() || document.hidden) return false;
+    const from = cellCenter(fromNodeId);
+    const to = cellCenter(toNodeId);
+    if (from && to) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'brm5-fx-reflect-beam');
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+      line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+      svg.appendChild(line);
+      document.body.appendChild(svg);
+      window.setTimeout(() => svg.remove(), 820);
+      areaBurst(toNodeId, 'gold');
+      effectPulseElement(from.cell, 'brm5-cell-wukong-clone', 850);
+    }
+    if (dmg > 0) toast(`🛡️ Cota de Malha Dourada refletiu ${dmg} de dano!`, 'brm-toast-turn', 1500);
+    return true;
+  }
+
+  function helmSwapFX(nodeA, nodeB) {
+    if (!allowed() || document.hidden) return false;
+    const a = cellCenter(nodeA);
+    const b = cellCenter(nodeB);
+    if (a && b) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'brm5-fx-helm-beam');
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+      svg.appendChild(line);
+      document.body.appendChild(svg);
+      window.setTimeout(() => svg.remove(), 840);
+      [a, b].forEach(pt => {
+        const ring = document.createElement('div');
+        ring.className = 'brm5-fx-helm-ring';
+        ring.setAttribute('aria-hidden', 'true');
+        ring.style.left = `${pt.x}px`;
+        ring.style.top = `${pt.y}px`;
+        ring.innerHTML = '<span>🛡️</span>';
+        document.body.appendChild(ring);
+        const done = () => ring.remove();
+        ring.addEventListener('animationend', done, { once: true });
+        window.setTimeout(done, 920);
+      });
+    }
+    toast('🛡️ Sob o Elmo de Aquiles: Aquiles trocou de lugar com Pátroclo!', 'brm-toast-turn', 1500);
     return true;
   }
 
@@ -874,5 +982,5 @@ function showValueTag(nodeId, before, after) {
     return true;
   }
 
-  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX, achillesFuryFX, mirrorShatterFX, wukongCloneFX, yennengaVolleyFX, yennengaShieldFX };
+  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX, highGroundFX, bonusAttackFX, goldenReflectFX, helmSwapFX, achillesFuryFX, mirrorShatterFX, wukongCloneFX, yennengaVolleyFX, yennengaShieldFX };
 })();

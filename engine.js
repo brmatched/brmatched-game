@@ -7029,6 +7029,7 @@ function queueMadAsAHatterMovements(playerNum, combatant) {
 // intermediários de cartas (Ilusão, Espelho, inspeção da mão).
 function brmRobinScheduleAttackMove(state, choiceQueue = null) {
   if (state.owner.id !== 'robinhood' || state.tempAttacker.obj.hp <= 0 || state.tempAttacker.obj.pos < 0) return;
+  window.BRMatchedFX?.heroAbility?.('robinhood', state.tempAttacker.obj.pos, 'move');
   const movement = {unit: state.tempAttacker, dist: 2, effect: 'HABILIDADE_ROBIN_HOOD'};
   if (choiceQueue) choiceQueue.push(done => {postCombatQueue.push(movement); done();});
   else postCombatQueue.push(movement);
@@ -7046,6 +7047,7 @@ function finalizeCombatPhaseTwo(state) {
   if (state.b5ReflectDamageToAttacker && state.netDamage > 0) {
     combatLog = `🛡️ COTA DE MALHA DOURADA! Refletiu ${state.netDamage} de dano de volta para ${state.tempAttacker.obj.name}!`;
     spawnFloatingText(state.tempTarget.obj.pos, 'REFLETIDO!', '#facc15');
+    window.BRMatchedFX?.goldenReflectFX?.(state.tempTarget.obj.pos, state.tempAttacker.obj.pos, state.netDamage);
     v59ApplyDamage(state.tempAttacker.obj, state.netDamage, 'Cota de Malha Dourada', state.tempTarget.player);
   } else if (!state.defenderWonCombat && !state._b5YennengaDamageHandled && state.netDamage > 0 && state.tempTarget?.isHero && state.tempTarget.obj.id === 'yennenga' && typeof brm5InterceptYennengaDamage === 'function') {
     const intercepted = brm5InterceptYennengaDamage(state.tempTarget.obj, state.netDamage, state.card?.titlePt || state.card?.name || 'Combate', state.tempAttacker?.player || 0, (remDmg) => {
@@ -7381,6 +7383,7 @@ function brmBigfootTurnEnd(fighter, playerNum, done) {
     const stillEligible = fighter.hp > 0 && BOARD_NODES[fighter.pos] && !liveEnemies.some(unit => shareZone(fighter.pos, unit.pos));
     if (selected?.draw && stillEligible && fighter.deck.length) {
       drawCard(fighter);
+      window.BRMatchedFX?.heroAbility?.('bigfoot', fighter.pos, 'draw');
       addBattleLog(`🌲 Habilidade de Pé Grande: ${fighter.name} comprou 1 carta no fim do turno.`, playerNum===1?'p1':'p2');
     } else if (selected?.draw && !stillEligible) {
       console.warn('[BRMATCHED] Compra do Pé Grande cancelada: há adversário na mesma zona.');

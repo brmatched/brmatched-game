@@ -395,6 +395,7 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
           const pA = defender.pos, pP = patroclus.pos;
           defender.pos = pP; patroclus.pos = pA;
           defCardUsed._b5SwappedToPatroclus = true;
+          window.BRMatchedFX?.helmSwapFX?.(pA, pP);
           tempTarget = { player: defPlayer, obj: patroclus, isHero: false, owner: defender };
           addBattleLog(`🛡️ Sob o Elmo de Aquiles: Aquiles trocou de espaço com Pátroclo (#${pA + 1} ↔ #${pP + 1})! Pátroclo agora defende!`, defPlayer === 1 ? 'p1' : 'p2');
           updateArenaUI();
@@ -423,6 +424,7 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
             defCardUsed._b5SwappedToPatroclus = true;
             window.BRMatchedFX?.moveUnit?.(defender, pA, pP, 'teleport');
             window.BRMatchedFX?.moveUnit?.(patroclus, pP, pA, 'teleport');
+            window.BRMatchedFX?.helmSwapFX?.(pA, pP);
             tempTarget = { player: defPlayer, obj: patroclus, isHero: false, owner: defender };
             addBattleLog(`🛡️ Sob o Elmo de Aquiles: Aquiles trocou de espaço com Pátroclo (#${pA + 1} ↔ #${pP + 1})! Pátroclo agora defende!`, defPlayer === 1 ? 'p1' : 'p2');
             updateArenaUI();
@@ -942,6 +944,7 @@ function brm5ApplyCombatCalculation(ctx) {
     ctx.atkPower += hgBonus;
     visualLogs.push('⛰️ Terreno Elevado: +1 ATK!');
     if (typeof playBeta5Sfx === 'function') playBeta5Sfx('high_ground_bonus');
+    window.BRMatchedFX?.highGroundFX?.(tempAttacker.obj.pos, tempTarget.obj.pos);
   }
 }
 
@@ -1366,6 +1369,7 @@ function brm5TryLaunchBonusAttack() {
     else if (atkOwner?.id === 'aquiles') playBeta5Sfx('aquiles_attack');
   }
   addBattleLog(`⚡ ATAQUE BÔNUS! ${tempAttacker.obj.name} dispara [${pendingAttackCard.titlePt || pendingAttackCard.name}] (Valor ${pendingAttackCard.val}) contra ${tempTarget.obj.name}!`, activePlayer === 1 ? 'p1' : 'p2');
+  window.BRMatchedFX?.bonusAttackFX?.(tempAttacker.obj.pos, pendingAttackCard.titlePt || pendingAttackCard.name);
 
   const validDefCards = enemyOwner.hand.filter(c => isCardValidForDefense(c, tempTarget));
   const isHumanDefender = (tempTarget.player === 1) || (currentGameMode === 'multi') || (currentGameMode === 'online');

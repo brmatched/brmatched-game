@@ -44,10 +44,17 @@
     if(!enabled()||!arenaVisible()) {ambientContainer?.remove();ambientContainer=null;return;}
     const b=board(); if(!b)return;
     const arenaId = (typeof activeArenaId === 'string' ? activeArenaId : (typeof window.activeArenaId === 'string' ? window.activeArenaId : ''));
-    const themeCls = arenaId === 'soho' ? 'brm-ambient-soho'
-      : (arenaId === 'mansao_baskerville' ? 'brm-ambient-baskerville'
-      : (arenaId === 'heorot' ? 'brm-ambient-heorot'
-      : (arenaId === 'jardins_suspensos' ? 'brm-ambient-jardins' : '')));
+    const AMBIENT_MAP = {
+      soho: 'brm-ambient-soho',
+      mansao_baskerville: 'brm-ambient-baskerville',
+      heorot: 'brm-ambient-heorot',
+      jardins_suspensos: 'brm-ambient-jardins',
+      yukon: 'brm-ambient-yukon',
+      floresta_sherwood: 'brm-ambient-sherwood',
+      marmoreal: 'brm-ambient-marmoreal',
+      sarpedon: 'brm-ambient-sarpedon'
+    };
+    const themeCls = AMBIENT_MAP[arenaId] || '';
     if(ambientContainer?.isConnected && ambientContainer.parentElement === b.parentElement){
       if(ambientContainer.dataset.theme === themeCls) return;
       ambientContainer.remove(); ambientContainer = null;
