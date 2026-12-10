@@ -94,6 +94,7 @@
       "!node_modules/.cache/**/*",
       "!RESULTADOS_BOTS_BETA3.json"
     ],
+    "afterPack": "electron/afterPack.cjs",
     "win": {
       "icon": "electron/icon.ico",
       "target": [
@@ -104,7 +105,7 @@
           ]
         }
       ],
-      "signAndEditExecutable": true
+      "signAndEditExecutable": false
     },
     "portable": {
       "artifactName": "BRMATCHED-Beta-5.0-Portatil-Windows-${arch}.${ext}"
