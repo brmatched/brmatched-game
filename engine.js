@@ -706,10 +706,25 @@ function v59InferBoardDragUnit(controllerPlayer, title, options) {
   }
   const explicitUnit = options.find(o => o.dragUnit?.obj?.pos >= 0)?.dragUnit;
   if (explicitUnit) return explicitUnit;
-  if (actorOwner && actorOwner.hp > 0 && actorOwner.pos >= 0 && !t.includes('irmã') && !t.includes('reaparecer')) {
+  // Efeitos de invocação/reviver colocam uma unidade nova no espaço clicado (não arrastam o herói).
+  if (t.includes('irmã') || t.includes('reaparecer') || t.includes('reviver') || t.includes('invocar')) {
+    return null;
+  }
+  if (actorOwner && actorOwner.hp > 0 && actorOwner.pos >= 0) {
     return { obj: actorOwner, player: controllerPlayer, isHero: true };
   }
   return null;
+}
+function finishBoardPickSkip() {
+  if (localHandLocked() || (typeof isOnlineWaitingOpponent === 'function' && isOnlineWaitingOpponent())) return false;
+  if (interactionState !== 'BOARD_DIRECT_PICK' || !pendingBoardPick || pendingBoardPick.kind !== 'SPACE' || !pendingBoardPick.skipOption) return false;
+  const pick = pendingBoardPick;
+  pendingBoardPick = null;
+  interactionState = pick.prevState === 'BOARD_DIRECT_PICK' ? 'IDLE' : pick.prevState;
+  playSoundEffect('click.mp3', 340, 'sine', 0.09);
+  updateArenaUI();
+  pick.onChosen(pick.skipOption);
+  return true;
 }
 function v59StartDirectBoardPick(kind, options, controllerPlayer, title, onChosen) {
   const modal = document.getElementById('v59-choice-modal');
@@ -735,13 +750,16 @@ function v59StartDirectBoardPick(kind, options, controllerPlayer, title, onChose
       'sys', true
     );
   } else if (kind === 'SPACE') {
-    const dragUnit = v59InferBoardDragUnit(controllerPlayer, title, options);
-    pendingBoardPick = { kind: 'SPACE', controller: controllerPlayer, options, dragUnit, title, prevState, onChosen };
+    const spaceOptions = options.filter(o => o && Number.isInteger(o.pos) && o.pos >= 0);
+    const skipOption = options.find(o => o && Number.isInteger(o.pos) && o.pos < 0) || null;
+    const dragUnit = v59InferBoardDragUnit(controllerPlayer, title, spaceOptions);
+    pendingBoardPick = { kind: 'SPACE', controller: controllerPlayer, options: spaceOptions, skipOption, dragUnit, title, prevState, onChosen };
     interactionState = 'BOARD_DIRECT_PICK';
+    const skipHint = skipOption ? ` (ou clique em "${skipOption.label}")` : '';
     setBannerLog(
       dragUnit
-        ? `📍 ${title} — Clique numa casa verde ou arraste ${dragUnit.obj.name} no mapa!`
-        : `📍 ${title} — Clique em uma das casas verdes no mapa!`,
+        ? `📍 ${title} — Clique numa casa circulada ou arraste ${dragUnit.obj.name} no mapa${skipHint}!`
+        : `📍 ${title} — Clique em uma das casas circuladas no mapa${skipHint}!`,
       'sys', true
     );
   } else if (kind === 'UNIT') {
@@ -775,7 +793,10 @@ function v59Choose(options, controllerPlayer, title, onChosen, privateHand = fal
       v59StartDirectBoardPick('FOG', options, controllerPlayer, title, onChosen);
       return;
     }
-    if (options.every(o => o && Number.isInteger(o.pos) && o.pos >= 0)) {
+    const allHavePos = options.every(o => o && Number.isInteger(o.pos) && o.pos >= -1);
+    const spaceOpts = allHavePos ? options.filter(o => o.pos >= 0) : [];
+    const skipOpts = allHavePos ? options.filter(o => o.pos < 0) : [];
+    if (allHavePos && spaceOpts.length > 0 && skipOpts.length <= 1) {
       v59StartDirectBoardPick('SPACE', options, controllerPlayer, title, onChosen);
       return;
     }
@@ -3520,9 +3541,11 @@ function onCellClicked(cellId) {
         interactionState = pick.prevState === 'BOARD_DIRECT_PICK' ? 'IDLE' : pick.prevState;
         playSoundEffect('teleport.mp3', 560, 'sine', 0.14);
         pick.onChosen(match);
+      } else if (pick.skipOption && pick.dragUnit?.obj?.pos === cellId && !/ganhar|ação/i.test(String(pick.skipOption.label || ''))) {
+        finishBoardPickSkip();
       } else {
         playSoundEffect('error.mp3', 160, 'sawtooth', 0.1);
-        setBannerLog('⚠️ Espaço inválido: clique em uma das casas verdes no mapa!', 'sys', true);
+        setBannerLog('⚠️ Espaço inválido: clique em uma das casas circuladas no mapa!', 'sys', true);
       }
       return;
     }
@@ -5395,6 +5418,7 @@ function cancelAttackSelection() {
 // Somente leitura visual: nunca altera estado do motor nem do servidor.
 // =========================================================================
 let _brmMovePreviewNodeId = null;
+let _brmLastValidMoves = [];
 
 function brmGetActiveMovingUnit() {
   if (isMapEditorActive || isGameOver) return null;
@@ -5466,7 +5490,10 @@ function brmShowMoveTacticalPreview(destNodeId, containerEl) {
   const container = containerEl || document.getElementById('board-nodes-container');
   if (!container) return;
   const movingPiece = brmGetActiveMovingUnit();
-  if (!movingPiece || !Array.isArray(validMoves) || !validMoves.includes(destNodeId)) {
+  const originCellCheck = container.querySelector(`.board-cell[data-id="${destNodeId}"]`);
+  const allowedList = (typeof validMoves !== 'undefined' && Array.isArray(validMoves)) ? validMoves : _brmLastValidMoves;
+  const isDestValid = (Array.isArray(allowedList) && allowedList.includes(destNodeId)) || !!originCellCheck?.classList?.contains('valid-move');
+  if (!movingPiece || !isDestValid) {
     brmClearMoveTacticalPreview(container);
     return;
   }
@@ -5499,14 +5526,25 @@ function brmShowMoveTacticalPreview(destNodeId, containerEl) {
     container.appendChild(pill);
   }
   const spaceNum = destNodeId + 1;
-  if (preview.targets.length > 0) {
+  let chargeHtml = '';
+  if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick?.kind === 'SPACE') {
+    const pickedOpt = (pendingBoardPick.options || []).find(o => o.pos === destNodeId);
+    if (pickedOpt?.crossed?.length) {
+      const hitNames = pickedOpt.crossed.map(e => e.obj?.name || 'Inimigo').join(', ');
+      chargeHtml = ` <span class="brm-mp-hg">🐎 Atravessa ${hitNames} (${pickedOpt.crossed.length} dano)</span>`;
+    }
+  }
+  if (preview.targets.length > 0 || chargeHtml) {
     const names = preview.targets.slice(0, 3).map(t => t.name).join(', ') + (preview.targets.length > 3 ? ` +${preview.targets.length - 3}` : '');
     const hgHtml = preview.highGroundCount > 0
       ? ` <span class="brm-mp-hg">⛰️ +1 Terreno Elevado</span>`
       : '';
+    const targetsHtml = preview.targets.length > 0
+      ? `<span class="brm-mp-sep">•</span><span class="brm-mp-targets">🎯 Alcance: ${names}</span>`
+      : '';
     pill.classList.remove('is-safe');
-    pill.classList.toggle('has-hg', preview.highGroundCount > 0);
-    pill.innerHTML = `<span class="brm-mp-cell">Casa #${spaceNum}</span><span class="brm-mp-sep">•</span><span class="brm-mp-targets">🎯 Alcance: ${names}</span>${hgHtml}`;
+    pill.classList.toggle('has-hg', preview.highGroundCount > 0 || !!chargeHtml);
+    pill.innerHTML = `<span class="brm-mp-cell">Casa #${spaceNum}</span>${chargeHtml}${targetsHtml}${hgHtml}`;
   } else {
     pill.classList.add('is-safe');
     pill.classList.remove('has-hg');
@@ -8774,6 +8812,12 @@ function updateArenaUI(forceInitNodes = false) {
     endHandPickBtn.style.display = showStop ? 'inline-block' : 'none';
     if (showStop) endHandPickBtn.innerText = `✅ ${pendingHandPick.stopOption.label}`;
   }
+  const boardPickSkipBtn = document.getElementById('btn-board-pick-skip');
+  if (boardPickSkipBtn) {
+    const showBoardSkip = interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick?.kind === 'SPACE' && !!pendingBoardPick.skipOption && !waitingOnline && !(currentGameMode === 'solo' && pendingBoardPick.controller === 2);
+    boardPickSkipBtn.style.display = showBoardSkip ? 'inline-block' : 'none';
+    if (showBoardSkip) boardPickSkipBtn.innerText = `⏭️ ${pendingBoardPick.skipOption.label}`;
+  }
   const endTurnBtn = document.getElementById('btn-endturn');
   if (isDiscardingExcess) { endTurnBtn.disabled = true; endTurnBtn.className = "btn-action discard-mode"; endTurnBtn.innerText = `⚠️ Descarte ${currentFighter.hand.length - 7} Carta(s)`; } else { let hasPlayableCards = currentFighter.hand.some(c => c.type === 'ESQUEMA' || c.type === 'ATAQUE' || c.type === 'VERSATIL'); let canPassExhaustion = (!hasPlayableCards && currentFighter.deck.length === 0); endTurnBtn.disabled = isLocked || isDefendingState || isAtkBoostState || isMoving || isSpecialBoardSelect || (actionsLeft > 0); endTurnBtn.className = "btn-action"; endTurnBtn.innerText = "⏭️ ENCERRAR TURNO"; }
   const maneuverBoostButton = document.getElementById('btn-boost-move');
@@ -8802,6 +8846,7 @@ function updateArenaUI(forceInitNodes = false) {
   else if (interactionState === 'DIVINE_INTERVENTION_TELEPORT') { let arthurNode = fighter1.id === 'arthur' ? fighter1 : fighter2; validMoves = BOARD_NODES.map(n => n.id).filter(id => !isNodeOccupied(id) && shareZone(arthurNode.pos, id)); } 
   else if (interactionState === 'LOOKING_GLASS_TELEPORT') { validMoves = BOARD_NODES.map(n => n.id).filter(id => !isNodeOccupied(id)); }
   else if (interactionState === 'BIGFOOT_ZONE_SELECT' && pendingBigfootZoneSelection) { validMoves = brmBigfootValidZoneNodes(pendingBigfootZoneSelection.unit); }
+  _brmLastValidMoves = validMoves;
 
   const container = document.getElementById('board-nodes-container');
   // Uma troca de mapa ou restauração de calibração invalida o DOM antigo.
@@ -8878,8 +8923,15 @@ function updateArenaUI(forceInitNodes = false) {
             div.classList.add(pendingBoardPick.selectedIndex === idx ? 'selected-actor' : 'selectable-attacker');
           }
         }
-      } else if (pendingBoardPick.kind === 'SPACE' && pendingBoardPick.dragUnit?.obj?.pos === n.id) {
-        div.classList.add('selected-actor');
+      } else if (pendingBoardPick.kind === 'SPACE') {
+        if (pendingBoardPick.dragUnit?.obj?.pos === n.id) div.classList.add('selected-actor');
+        const spaceOpt = (pendingBoardPick.options || []).find(o => o.pos === n.id);
+        if (spaceOpt?.crossed?.length) {
+          div.classList.add('brm-charge-hit-cell');
+          div.dataset.brmChargeHit = `🐎 -${spaceOpt.crossed.length}`;
+        } else {
+          delete div.dataset.brmChargeHit;
+        }
       } else if (pendingBoardPick.kind === 'UNIT' && pendingBoardPick.options.some(o => o.unit?.obj?.pos === n.id)) {
         div.classList.add('selectable-attacker');
       }
