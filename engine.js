@@ -8087,6 +8087,161 @@ function aiScoreManeuverDestination(mover, destNode, enemies, ai) {
   if(aiDifficulty === 'expert') score += brmAiExpertMoveAdjustment(mover,destNode,targets,ai,eligibleAttack);
   return score + brmAiLearnBonus(ai.id, 'maneuver', retreat ? 'retreat' : 'approach', window.BRMatchedOptions?.getDifficulty());
 }
+// =========================================================================
+// v5.0.16 — IA TÁTICA EM HEOROT: ABRIR PORTAS (-1 MOV) & FECHAR PORTAS (0 MOV)
+// =========================================================================
+function brm4AiPlanDoorManeuver(mover, maxDist, enemyFighters, ai, baseDest, baseScore) {
+  let best = { openDoor: null, midPos: null, dest: baseDest, score: baseScore };
+  const activeDoors = brm4GetActiveDoors();
+  if (!activeDoors.length || !brm4ClosedDoors || brm4ClosedDoors.size === 0 || maxDist < 1) {
+    return best;
+  }
+  const startPos = mover.obj.pos;
+  const liveEnemies = enemyFighters.filter(e => e.obj && e.obj.hp > 0 && e.obj.pos >= 0);
+  if (!liveEnemies.length) return best;
+
+  const baseNearestDist = Math.min(...liveEnemies.map(e => calcDistance(baseDest, e.obj.pos)));
+  // Rotas legais atuais (com portas fechadas) até casas adjacentes a alguma porta fechada
+  const routesBefore = (typeof getLegalMovementRoutes === 'function')
+    ? getLegalMovementRoutes(mover.obj, maxDist, activePlayer)
+    : new Map();
+  const reachableWithSteps = new Map();
+  reachableWithSteps.set(startPos, 0);
+  for (const [nodeId, path] of routesBefore.entries()) {
+    const steps = Math.max(0, (path?.length || 1) - 1);
+    if (steps <= maxDist - 1) reachableWithSteps.set(nodeId, steps);
+  }
+  // Fallback caso getLegalMovementRoutes não esteja disponível em algum harness
+  if (reachableWithSteps.size === 1 && maxDist > 1) {
+    const vm = getValidMoves(mover.obj, maxDist - 1, activePlayer);
+    for (const id of vm) {
+      const d = calcDistance(startPos, id);
+      if (d <= maxDist - 1) reachableWithSteps.set(id, d);
+    }
+  }
+
+  const savedPos = mover.obj.pos;
+  for (const door of activeDoors) {
+    if (!brm4ClosedDoors.has(door.id) || !Array.isArray(door.edges)) continue;
+    // Casas alcançáveis (com >= 1 mov sobrando para abrir) que tocam esta porta
+    const doorTouchNodes = new Set();
+    for (const [a, b] of door.edges) { doorTouchNodes.add(a); doorTouchNodes.add(b); }
+    const candidates = [];
+    for (const [nodeId, steps] of reachableWithSteps.entries()) {
+      if (doorTouchNodes.has(nodeId) && steps <= maxDist - 1) {
+        candidates.push({ nodeId, remAfterOpen: maxDist - steps - 1 });
+      }
+    }
+    if (!candidates.length) continue;
+
+    // Simula abrir a porta temporariamente (sempre restaura no finally)
+    brm4ClosedDoors.delete(door.id);
+    rebuildGraph();
+    try {
+      for (const cand of candidates) {
+        mover.obj.pos = cand.nodeId;
+        const nextMoves = cand.remAfterOpen > 0
+          ? getValidMoves(mover.obj, cand.remAfterOpen, activePlayer)
+          : [];
+        const destPool = [cand.nodeId, ...nextMoves];
+        for (const destNode of destPool) {
+          // Restaura pos original durante a pontuação para manter referência coerente com currentNearest
+          mover.obj.pos = savedPos;
+          let sc = aiScoreManeuverDestination(mover, destNode, enemyFighters, ai);
+          const openNearestDist = Math.min(...liveEnemies.map(e => calcDistance(destNode, e.obj.pos)));
+          // Incentivo claro para abrir a porta quando encurta o caminho em >= 2 casas em vez de dar a volta
+          if (openNearestDist + 1 < baseNearestDist) {
+            sc += Math.min(26, (baseNearestDist - openNearestDist) * 7);
+          } else if (openNearestDist < baseNearestDist) {
+            sc += 5;
+          }
+          if (sc > best.score) {
+            best = { openDoor: door, midPos: cand.nodeId, dest: destNode, score: sc };
+          }
+        }
+      }
+    } finally {
+      mover.obj.pos = savedPos;
+      brm4ClosedDoors.add(door.id);
+      rebuildGraph();
+    }
+  }
+  return best;
+}
+
+function brm4AiTryCloseTacticalDoor(mover, enemyFighters, ai) {
+  if (!mover?.obj || mover.obj.hp <= 0 || mover.obj.pos < 0) return false;
+  const activeDoors = brm4GetActiveDoors();
+  if (!activeDoors.length) return false;
+  if (brm4ClosedDoors.size >= brm4GetMaxClosedDoors()) return false;
+
+  const openAdjDoors = brm4UnitAdjacentDoors(mover.obj.pos).filter(d => !brm4ClosedDoors.has(d.id));
+  if (!openAdjDoors.length) return false;
+
+  const liveEnemies = enemyFighters.filter(e => e.obj && e.obj.hp > 0 && e.obj.pos >= 0);
+  if (!liveEnemies.length) return false;
+
+  const aiDifficulty = window.BRMatchedOptions?.getDifficulty?.() || 'normal';
+  if (aiDifficulty === 'easy') return false;
+
+  const hasAtkCard = ai.hand.some(c => c && (c.type === 'ATAQUE' || c.type === 'VERSATIL') &&
+    (c.who === 'ANY' || (mover.isHero && c.who === 'HERO') || (!mover.isHero && c.who === 'SIDEKICK')));
+  const wantsToAttackNow = actionsLeft > 0 && hasAtkCard;
+  const canAttackBefore = wantsToAttackNow && liveEnemies.some(e => canAttack(mover, e));
+  const retreating = ai.hp <= Math.ceil(ai.maxHp * 0.55) || actionsLeft <= 0 || !hasAtkCard;
+  const heroPos = ai.pos;
+  const enemyMeleeBefore = liveEnemies.filter(e => calcDistance(e.obj.pos, heroPos) === 1).length;
+  const minDistToHeroBefore = Math.min(...liveEnemies.map(e => calcDistance(e.obj.pos, heroPos)));
+  const minDistToMoverBefore = Math.min(...liveEnemies.map(e => calcDistance(e.obj.pos, mover.obj.pos)));
+
+  let bestDoor = null;
+  let bestGain = 0;
+
+  for (const door of openAdjDoors) {
+    brm4ClosedDoors.add(door.id);
+    rebuildGraph();
+    try {
+      // Nunca fechar a porta se isso impedir um ataque imediato que a IA quer fazer neste turno
+      if (canAttackBefore && !liveEnemies.some(e => canAttack(mover, e))) continue;
+
+      const enemyMeleeAfter = liveEnemies.filter(e => calcDistance(e.obj.pos, heroPos) === 1).length;
+      const minDistToHeroAfter = Math.min(...liveEnemies.map(e => calcDistance(e.obj.pos, heroPos)));
+      const minDistToMoverAfter = Math.min(...liveEnemies.map(e => calcDistance(e.obj.pos, mover.obj.pos)));
+
+      let gain = 0;
+      // 1) Bloqueia inimigo corpo a corpo que estava colado através da porta!
+      if (enemyMeleeAfter < enemyMeleeBefore && (retreating || ai.hp <= Math.ceil(ai.maxHp * 0.75))) {
+        gain += (enemyMeleeBefore - enemyMeleeAfter) * 35;
+      }
+      // 2) Aumenta bastante a distância até o herói da IA (força o oponente a gastar mov para abrir/contornar)
+      const heroDistDelta = minDistToHeroAfter - minDistToHeroBefore;
+      if (retreating && heroDistDelta >= 2) {
+        gain += heroDistDelta * 12;
+      } else if (actionsLeft <= 0 && !mover.isHero && (minDistToMoverAfter - minDistToMoverBefore) >= 2 && mover.obj.hp <= 2) {
+        gain += 16;
+      }
+      if (gain > bestGain) {
+        bestGain = gain;
+        bestDoor = door;
+      }
+    } finally {
+      brm4ClosedDoors.delete(door.id);
+      rebuildGraph();
+    }
+  }
+
+  if (bestDoor && bestGain >= 16) {
+    brm4ClosedDoors.add(bestDoor.id);
+    rebuildGraph();
+    playSoundEffect('porta fechando.mp3', 210, 'triangle', 0.28);
+    addBattleLog(`🚪 IA ${mover.obj.name} fechou a ${bestDoor.label} (0 movimento).`, 'p2');
+    window.BRMatchedFX?.doorFX?.(bestDoor, true);
+    updateArenaUI();
+    return true;
+  }
+  return false;
+}
+
 function performAiManeuvers(moversIndex, myFighters, enemyFighters) {
   if (currentGameMode !== 'solo' || activePlayer !== 2 || isGameOver) return;
   const ai = fighter2; const player = fighter1;
@@ -8115,8 +8270,34 @@ function performAiManeuvers(moversIndex, myFighters, enemyFighters) {
     }
   }
 
+  const doorPlan = brm4AiPlanDoorManeuver(mover, maxDist, enemyFighters, ai, bestDest, bestScore);
+  let acted = false;
+  if (doorPlan.openDoor) {
+    if (Number.isInteger(doorPlan.midPos) && doorPlan.midPos >= 0 && mover.obj.pos !== doorPlan.midPos) {
+      window.BRMatchedFX?.moveUnit(mover.obj, mover.obj.pos, doorPlan.midPos, 'walk');
+      mover.obj.pos = doorPlan.midPos;
+    }
+    brm4ClosedDoors.delete(doorPlan.openDoor.id);
+    rebuildGraph();
+    playSoundEffect('porta abrindo.mp3', 380, 'triangle', 0.28);
+    addBattleLog(`🚪 IA ${mover.obj.name} abriu a ${doorPlan.openDoor.label} (-1 movimento).`, 'p2');
+    window.BRMatchedFX?.doorFX?.(doorPlan.openDoor, false);
+    acted = true;
+    bestDest = doorPlan.dest;
+  }
+
   if (mover.obj.pos !== bestDest) {
-      window.BRMatchedFX?.moveUnit(mover.obj, mover.obj.pos, bestDest, 'walk'); mover.obj.pos = bestDest; addBattleLog(`👣 IA moveu ${mover.obj.name}.`, 'p2'); playSoundEffect('step.mp3', 440, 'sine', 0.1); updateArenaUI();
+      window.BRMatchedFX?.moveUnit(mover.obj, mover.obj.pos, bestDest, 'walk'); mover.obj.pos = bestDest; addBattleLog(`👣 IA moveu ${mover.obj.name}.`, 'p2'); playSoundEffect('step.mp3', 440, 'sine', 0.1);
+      acted = true;
+  }
+
+  // Após mover (ou ficar parado), avalia fechar alguma porta adjacente taticamente (custo 0 movimento)
+  if (!doorPlan.openDoor && brm4AiTryCloseTacticalDoor(mover, enemyFighters, ai)) {
+      acted = true;
+  }
+
+  if (acted) {
+      updateArenaUI();
       aiTimer = setTimeout(() => performAiManeuvers(moversIndex + 1, myFighters, enemyFighters), aiPresentationDelay('move'));
   } else { performAiManeuvers(moversIndex + 1, myFighters, enemyFighters); }
 }
