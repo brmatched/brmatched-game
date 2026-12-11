@@ -7793,8 +7793,32 @@ function brmRunTurnStartAbility(onDone = null) {
       const enemyParty = [finishedFighter, ...(finishedFighter.sidekicks || []).filter(sk => sk.hp > 0 && sk.pos >= 0)];
       const targets = [...enemyParty, ...(nextFighter.sidekicks || [])].filter(sk => sk.hp > 0 && sk.pos >= 0 && calcDistance(nextFighter.pos, sk.pos) === 1);
       if (targets.length) {
-        const opts = [...targets.map(t => ({ label: 'Causar 1 de dano a ' + t.name, target: t, score: t.isHero ? 40 : 15 })), { label: 'Não usar', target: null, score: -1 }];
-        v59Choose(opts, activePlayer, 'Drácula: drenar sangue e comprar', choice => {
+        const deckEmpty = !(nextFighter.deck && nextFighter.deck.length > 0);
+        const handLen = (nextFighter.hand || []).length;
+        const liveSisters = (nextFighter.sidekicks || []).filter(sk => sk && sk.hp > 0 && sk.pos >= 0).length;
+        const opts = [
+          ...targets.map(t => {
+            const isAlly = (nextFighter.sidekicks || []).includes(t);
+            const isEnemyHero = t === finishedFighter;
+            let score;
+            if (isEnemyHero) {
+              score = t.hp <= 1 ? 120 : (deckEmpty && nextFighter.hp <= 2 ? -50 : (deckEmpty ? -5 : 48));
+            } else if (!isAlly) {
+              const wakesAchillesFury = finishedFighter.id === 'aquiles' && !finishedFighter.patroclusFallen && t.hp <= 1 && finishedFighter.hp > 6;
+              score = deckEmpty ? -20 : (wakesAchillesFury ? -10 : (t.hp <= 1 ? 36 : 28));
+            } else {
+              // Habilidade opcional: não sacrificar as próprias Irmãs à toa;
+              // o bot só considera sacrificar em emergência extrema (mão <= 1, baralho disponível e > 1 Irmã viva).
+              score = (!deckEmpty && handLen <= 1 && liveSisters > 1 && nextFighter.hp > 4) ? 10 : -30;
+            }
+            const label = isAlly
+              ? `🩸 Sacrificar aliada ${t.name} (1 dano → compra 1 carta)`
+              : `🩸 Causar 1 de dano em ${t.name} (+1 carta)`;
+            return { label, target: t, score };
+          }),
+          { label: 'Não usar (habilidade opcional)', target: null, score: 5 }
+        ];
+        v59Choose(opts, activePlayer, 'Drácula: drenar sangue e comprar (opcional)', choice => {
           if (choice?.target) { const tPos = choice.target.pos; globalThis.BRMatchedFX?.bloodDrain?.(tPos, nextFighter.pos); globalThis.BRMatchedFX?.heroAbility?.('dracula', nextFighter.pos, 'drain'); v59ApplyDamage(choice.target, 1, 'Habilidade de Drácula', activePlayer); if (!isGameOver) drawCard(nextFighter); }
           finish();
         });
