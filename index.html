@@ -55,6 +55,9 @@
         <button type="button" class="btn-menu btn-menu-cream" onclick="openLibraryScreen()">
           <span class="btn-ico">🃏</span> COLEÇÃO DE BARALHOS
         </button>
+        <button type="button" class="btn-menu btn-menu-cream" id="btn-match-history-menu" onclick="BRMatchedMatchHistory.open(true)">
+          <span class="btn-ico">📜</span> HISTÓRICO DE PARTIDAS
+        </button>
         <button type="button" class="btn-menu btn-menu-cream" onclick="document.getElementById('settings-modal').classList.add('active')">
           <span class="btn-ico">⚙️</span> CONFIGURAÇÕES
         </button>
@@ -81,6 +84,46 @@
           <button type="button" id="brm-upd-installer-btn" class="brm-btn brm-btn-blue brm-btn-sm" onclick="BRMatchedUpdater.openInstaller()" hidden>🌐 BAIXAR NOVO INSTALADOR</button>
           <button type="button" id="brm-upd-dismiss-btn" class="brm-btn brm-btn-steel brm-btn-sm" onclick="BRMatchedUpdater.dismiss()">DEPOIS</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE HISTÓRICO PÓS-PARTIDA & ARQUIVO DE DUELOS (v5.0.17) -->
+  <div id="brm-match-history-modal" class="modal-overlay brm-theme-modal brm-mh-overlay" role="dialog" aria-modal="true" aria-labelledby="brm-mh-title" onclick="if(event.target===this) BRMatchedMatchHistory.close()">
+    <div class="brm-mh-window">
+      <div class="brm-mh-header">
+        <div class="brm-mh-header-left">
+          <h2 id="brm-mh-title">📜 HISTÓRICO DE PARTIDAS</h2>
+          <span class="brm-mh-sub">Revise todos os lances, combates, danos e cartas das partidas concluídas</span>
+        </div>
+        <button type="button" class="brm-win-close" onclick="BRMatchedMatchHistory.close()" aria-label="Fechar histórico">✕</button>
+      </div>
+      <div id="brm-mh-career" class="brm-mh-career"></div>
+      <div class="brm-mh-body">
+        <aside class="brm-mh-sidebar">
+          <div class="brm-mh-sidebar-head">
+            <span>ÚLTIMAS PARTIDAS</span>
+            <button type="button" class="brm-mh-clear-btn" onclick="BRMatchedMatchHistory.clearAll()" title="Apagar histórico salvo">🗑️ Limpar</button>
+          </div>
+          <div id="brm-mh-list" class="brm-mh-list"></div>
+        </aside>
+        <section class="brm-mh-detail">
+          <div id="brm-mh-detail-head" class="brm-mh-detail-head"></div>
+          <div class="brm-mh-tools">
+            <input id="brm-mh-search" type="search" placeholder="Buscar carta, herói ou efeito..." aria-label="Buscar no histórico da partida" oninput="BRMatchedMatchHistory.render()">
+            <select id="brm-mh-filter" aria-label="Filtrar eventos da partida" onchange="BRMatchedMatchHistory.render()">
+              <option value="all">Todos os eventos</option>
+              <option value="damage">💥 Apenas Danos</option>
+              <option value="combat">⚔️ Combates</option>
+              <option value="move">👣 Movimentos</option>
+              <option value="card">🃏 Cartas</option>
+              <option value="system">⚙️ Sistema</option>
+            </select>
+            <span id="brm-mh-count" class="brm-mh-count">0/0</span>
+            <button type="button" class="brm-mh-export-btn" onclick="BRMatchedMatchHistory.exportSelected()">TXT ↓ Exportar</button>
+          </div>
+          <div id="brm-mh-log" class="brm-mh-log" role="log" aria-live="off"></div>
+        </section>
       </div>
     </div>
   </div>
@@ -700,6 +743,7 @@
     </div>
     <div class="game-over-visible-actions">
       <button type="button" class="game-over-cta" id="btn-game-over-rematch" onclick="resetBattle()">JOGAR NOVAMENTE</button>
+      <button type="button" class="game-over-cta game-over-cta-history" id="btn-game-over-history" onclick="BRMatchedMatchHistory.open(true)">📜 VER HISTÓRICO</button>
       <button type="button" class="game-over-cta game-over-cta-secondary" onclick="exitToMenu()">MENU PRINCIPAL</button>
     </div>
   </div>

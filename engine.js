@@ -1868,7 +1868,293 @@ function brmResetHistory() {
   brmBattleRound = 1;
   brmDamageStats.p1 = 0;
   brmDamageStats.p2 = 0;
+  _brmMatchHistorySavedThisMatch = false;
   brmRenderHistory();
+}
+
+// =========================================================================
+// v5.0.17 — MODO HISTÓRICO PÓS-PARTIDA & ARQUIVO DE PARTIDAS CONCLUÍDAS
+// =========================================================================
+const BRM_MATCH_HISTORY_KEY = 'brmatched_match_history_v1';
+const BRM_MATCH_HISTORY_MAX = 25;
+let _brmMatchHistorySavedThisMatch = false;
+let _brmMatchHistorySelectedId = null;
+
+function brmLoadMatchHistory() {
+  try {
+    const raw = localStorage.getItem(BRM_MATCH_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function brmPersistMatchHistory(list) {
+  const trimmed = Array.isArray(list) ? list.slice(0, BRM_MATCH_HISTORY_MAX) : [];
+  try {
+    localStorage.setItem(BRM_MATCH_HISTORY_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Se estourar cota do localStorage, mantém as 12 partidas mais recentes com menos eventos
+    try {
+      const compact = trimmed.slice(0, 12).map(m => ({ ...m, events: (m.events || []).slice(-180) }));
+      localStorage.setItem(BRM_MATCH_HISTORY_KEY, JSON.stringify(compact));
+    } catch {}
+  }
+  return trimmed;
+}
+
+function brmSaveFinishedMatchToHistory(title, desc, isVictory) {
+  if (_brmMatchHistorySavedThisMatch) return null;
+  if (typeof fighter1 === 'undefined' || !fighter1 || typeof fighter2 === 'undefined' || !fighter2) return null;
+  _brmMatchHistorySavedThisMatch = true;
+  const snap = brmHistorySnapshot();
+  const arenaObj = (typeof ARENAS_DATA !== 'undefined' && ARENAS_DATA[activeArenaId]) ? ARENAS_DATA[activeArenaId] : null;
+  const outcome = /EMPATE/i.test(String(title || '')) ? 'draw' : (isVictory ? 'victory' : 'defeat');
+  const record = {
+    id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    finishedAt: new Date().toISOString(),
+    title: String(title || 'FIM DE PARTIDA'),
+    desc: String(desc || ''),
+    outcome,
+    mode: typeof currentGameMode === 'string' ? currentGameMode : 'solo',
+    arenaId: typeof activeArenaId === 'string' ? activeArenaId : 'marmoreal',
+    arenaName: arenaObj?.name || (typeof activeArenaId === 'string' ? activeArenaId : 'Arena'),
+    rounds: Math.max(1, Number(snap.round) || 1),
+    p1: {
+      id: fighter1.id || '',
+      name: fighter1.name || 'Jogador 1',
+      hp: Math.max(0, Number(fighter1.hp) || 0),
+      maxHp: Math.max(1, Number(fighter1.maxHp) || 1),
+      icon: fighter1.iconImg || '',
+      dmgDealt: Number(snap.damageStats?.p1) || 0,
+    },
+    p2: {
+      id: fighter2.id || '',
+      name: fighter2.name || 'Jogador 2',
+      hp: Math.max(0, Number(fighter2.hp) || 0),
+      maxHp: Math.max(1, Number(fighter2.maxHp) || 1),
+      icon: fighter2.iconImg || '',
+      dmgDealt: Number(snap.damageStats?.p2) || 0,
+    },
+    events: (snap.events || []).slice(-350),
+  };
+  const list = brmLoadMatchHistory();
+  list.unshift(record);
+  brmPersistMatchHistory(list);
+  _brmMatchHistorySelectedId = record.id;
+  return record;
+}
+
+function brmFormatMatchDate(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function brmModeLabel(mode) {
+  if (mode === 'online') return '🌐 Online 24h';
+  if (mode === 'multi') return '👥 2P Local';
+  return '🤖 Solo vs IA';
+}
+
+function brmRenderMatchHistoryModal() {
+  const listEl = document.getElementById('brm-mh-list');
+  const careerEl = document.getElementById('brm-mh-career');
+  const detailHeadEl = document.getElementById('brm-mh-detail-head');
+  const logEl = document.getElementById('brm-mh-log');
+  const countEl = document.getElementById('brm-mh-count');
+  if (!listEl || !detailHeadEl || !logEl) return;
+
+  const list = brmLoadMatchHistory();
+  if (careerEl) {
+    const total = list.length;
+    const wins = list.filter(m => m.outcome === 'victory').length;
+    const losses = list.filter(m => m.outcome === 'defeat').length;
+    const draws = list.filter(m => m.outcome === 'draw').length;
+    const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+    const heroCounts = {};
+    list.forEach(m => { if (m.p1?.name) heroCounts[m.p1.name] = (heroCounts[m.p1.name] || 0) + 1; });
+    const favHero = Object.entries(heroCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
+    careerEl.innerHTML =
+      `<div class="brm-mh-stat"><span>Partidas</span><strong>${total}</strong></div>` +
+      `<div class="brm-mh-stat win"><span>Vitórias</span><strong>${wins}</strong></div>` +
+      `<div class="brm-mh-stat loss"><span>Derrotas</span><strong>${losses}</strong></div>` +
+      `<div class="brm-mh-stat"><span>Empates</span><strong>${draws}</strong></div>` +
+      `<div class="brm-mh-stat gold"><span>Taxa Vitória</span><strong>${rate}%</strong></div>` +
+      `<div class="brm-mh-stat"><span>Herói + Jogado</span><strong>${favHero}</strong></div>`;
+  }
+
+  listEl.replaceChildren();
+  if (!list.length) {
+    const empty = document.createElement('div');
+    empty.className = 'brm-mh-empty';
+    empty.textContent = 'Nenhuma partida concluída ainda. Termine um duelo Offline ou Online para ver o histórico completo aqui!';
+    listEl.appendChild(empty);
+    detailHeadEl.innerHTML = '<div class="brm-mh-empty">Selecione uma partida para visualizar o registro completo da batalha.</div>';
+    logEl.replaceChildren();
+    if (countEl) countEl.textContent = '0/0';
+    return;
+  }
+
+  let selected = list.find(m => m.id === _brmMatchHistorySelectedId) || list[0];
+  _brmMatchHistorySelectedId = selected.id;
+
+  list.forEach(m => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = `brm-mh-item ${m.id === selected.id ? 'active' : ''} outcome-${m.outcome || 'draw'}`;
+    item.onclick = () => { _brmMatchHistorySelectedId = m.id; brmRenderMatchHistoryModal(); };
+    const badgeTxt = m.outcome === 'victory' ? '🏆 VITÓRIA' : (m.outcome === 'defeat' ? '💀 DERROTA' : '🤝 EMPATE');
+    const top = document.createElement('div');
+    top.className = 'brm-mh-item-top';
+    const badge = document.createElement('span');
+    badge.className = `brm-mh-badge ${m.outcome || 'draw'}`;
+    badge.textContent = badgeTxt;
+    const dt = document.createElement('span');
+    dt.className = 'brm-mh-date';
+    dt.textContent = brmFormatMatchDate(m.finishedAt);
+    top.append(badge, dt);
+
+    const duel = document.createElement('div');
+    duel.className = 'brm-mh-duel';
+    duel.textContent = `${m.p1?.name || 'J1'} × ${m.p2?.name || 'J2'}`;
+
+    const meta = document.createElement('div');
+    meta.className = 'brm-mh-meta';
+    meta.textContent = `🗺️ ${m.arenaName || m.arenaId} · ${brmModeLabel(m.mode)} · T${m.rounds || 1} · 💥 ${m.p1?.dmgDealt || 0}×${m.p2?.dmgDealt || 0}`;
+
+    item.append(top, duel, meta);
+    listEl.appendChild(item);
+  });
+
+  // Cabeçalho detalhado da partida selecionada
+  detailHeadEl.replaceChildren();
+  const card = document.createElement('div');
+  card.className = `brm-mh-scorecard outcome-${selected.outcome || 'draw'}`;
+  const resTitle = document.createElement('div');
+  resTitle.className = 'brm-mh-res-title';
+  resTitle.textContent = `${selected.outcome === 'victory' ? '🏆' : (selected.outcome === 'defeat' ? '💀' : '🤝')} ${selected.title} — ${selected.arenaName || selected.arenaId} (${brmModeLabel(selected.mode)})`;
+  const resSub = document.createElement('div');
+  resSub.className = 'brm-mh-res-sub';
+  resSub.textContent = `${selected.desc ? selected.desc + ' · ' : ''}${brmFormatMatchDate(selected.finishedAt)} · ${selected.rounds || 1} turno(s)`;
+  const fightersRow = document.createElement('div');
+  fightersRow.className = 'brm-mh-fighters-row';
+  const mkSide = (p, sideLbl, cls) => {
+    const box = document.createElement('div');
+    box.className = `brm-mh-side ${cls}`;
+    const nameEl = document.createElement('div');
+    nameEl.className = 'brm-mh-side-name';
+    nameEl.textContent = `${sideLbl}: ${p?.name || sideLbl}`;
+    const statsEl = document.createElement('div');
+    statsEl.className = 'brm-mh-side-stats';
+    statsEl.textContent = `❤️ ${p?.hp ?? 0}/${p?.maxHp ?? 0} PV · 💥 ${p?.dmgDealt ?? 0} dano causado`;
+    box.append(nameEl, statsEl);
+    return box;
+  };
+  fightersRow.append(mkSide(selected.p1, 'J1', 'p1'), mkSide(selected.p2, 'J2', 'p2'));
+  card.append(resTitle, resSub, fightersRow);
+  detailHeadEl.appendChild(card);
+
+  // Filtra e renderiza eventos da batalha selecionada
+  const search = (document.getElementById('brm-mh-search')?.value || '').toLocaleLowerCase('pt-BR').trim();
+  const cat = document.getElementById('brm-mh-filter')?.value || 'all';
+  const allEvents = Array.isArray(selected.events) ? selected.events : [];
+  const filtered = allEvents.filter(ev => {
+    const txt = String(ev?.text || '');
+    const evCat = brmHistoryCategory(txt);
+    const okCat = cat === 'all' || (cat === 'damage' ? brmIsDamageLogText(txt) : evCat === cat);
+    return okCat && (!search || txt.toLocaleLowerCase('pt-BR').includes(search));
+  });
+
+  logEl.replaceChildren();
+  const frag = document.createDocumentFragment();
+  filtered.forEach(item => {
+    const txt = String(item.text || '');
+    const evCat = brmHistoryCategory(txt);
+    const entry = document.createElement('div');
+    entry.className = `log-entry ${item.player || 'sys'}`;
+    entry.dataset.category = evCat;
+    if (/^📋 COMBATE/.test(txt)) entry.classList.add('brm-history-combat-header');
+    if (brmIsDamageLogText(txt)) entry.classList.add('brm-history-damage');
+    if (/^💥 DANO|^✨ EFEITO/.test(txt)) entry.classList.add('brm-history-effect');
+    if (/^✅ EFEITO ATIVADO/.test(txt)) entry.classList.add('brm-history-fx-on');
+    if (/^⛔ EFEITO CANCELADO/.test(txt)) entry.classList.add('brm-history-fx-cancel');
+    if (/^⚪ EFEITO NÃO ATIVADO|^➖ SEM EFEITO/.test(txt)) entry.classList.add('brm-history-fx-off');
+    const meta = document.createElement('span');
+    meta.className = 'brm-history-meta';
+    meta.textContent = `[${item.time || '--:--'}] · T${item.round || 1} · ${item.player === 'p1' ? 'J1' : item.player === 'p2' ? 'J2' : 'Sistema'}`;
+    const body = document.createElement('span');
+    body.textContent = txt;
+    entry.append(meta, body);
+    frag.appendChild(entry);
+  });
+  logEl.appendChild(frag);
+  if (countEl) countEl.textContent = `${filtered.length}/${allEvents.length}`;
+}
+
+function brmExportSelectedMatchHistory() {
+  const list = brmLoadMatchHistory();
+  const selected = list.find(m => m.id === _brmMatchHistorySelectedId) || list[0];
+  if (!selected) return;
+  const header = [
+    `BRMATCHED — HISTÓRICO PÓS-PARTIDA`,
+    `Resultado: ${selected.title} (${selected.desc || '-'})`,
+    `Duelo: ${selected.p1?.name || 'J1'} (${selected.p1?.hp}/${selected.p1?.maxHp} PV, ${selected.p1?.dmgDealt} dano) vs ${selected.p2?.name || 'J2'} (${selected.p2?.hp}/${selected.p2?.maxHp} PV, ${selected.p2?.dmgDealt} dano)`,
+    `Arena: ${selected.arenaName || selected.arenaId} | Modo: ${brmModeLabel(selected.mode)} | Turnos: ${selected.rounds} | Data: ${brmFormatMatchDate(selected.finishedAt)}`,
+    '------------------------------------------------------------',
+  ];
+  const lines = (selected.events || []).map(e => `[${e.time || '--:--'}] [T${e.round || 1}] [${e.player === 'p1' ? 'J1' : e.player === 'p2' ? 'J2' : 'Sistema'}] ${e.text}`);
+  const blob = new Blob([[...header, ...lines].join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `brmatched-historico-${(selected.p1?.id || 'j1')}-vs-${(selected.p2?.id || 'j2')}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const BRMatchedMatchHistory = {
+  open(selectLatest = false) {
+    const modal = document.getElementById('brm-match-history-modal');
+    if (!modal) return;
+    const list = brmLoadMatchHistory();
+    if (selectLatest && list.length) _brmMatchHistorySelectedId = list[0].id;
+    const searchEl = document.getElementById('brm-mh-search');
+    const filterEl = document.getElementById('brm-mh-filter');
+    if (searchEl) searchEl.value = '';
+    if (filterEl) filterEl.value = 'all';
+    brmRenderMatchHistoryModal();
+    modal.classList.add('active');
+    if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 520, 'sine', 0.08);
+  },
+  close() {
+    const modal = document.getElementById('brm-match-history-modal');
+    if (modal) modal.classList.remove('active');
+  },
+  render: brmRenderMatchHistoryModal,
+  exportSelected: brmExportSelectedMatchHistory,
+  clearAll() {
+    if (typeof confirm === 'function' && !confirm('Deseja realmente apagar todo o histórico de partidas salvas?')) return;
+    try { localStorage.removeItem(BRM_MATCH_HISTORY_KEY); } catch {}
+    _brmMatchHistorySelectedId = null;
+    brmRenderMatchHistoryModal();
+  },
+  list: brmLoadMatchHistory,
+  saveCurrent: brmSaveFinishedMatchToHistory,
+};
+if (typeof window !== 'undefined') window.BRMatchedMatchHistory = BRMatchedMatchHistory;
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('brm-match-history-modal')?.classList.contains('active')) {
+      BRMatchedMatchHistory.close();
+      e.preventDefault();
+    }
+  });
 }
 function brmExportHistory() {
   const n1 = (typeof fighter1 !== 'undefined' && fighter1?.name) ? fighter1.name : 'Jogador 1';
@@ -5605,7 +5891,7 @@ function brmHandleArenaShortcut(event) {
       else { zoomEl.classList.remove('active'); zoomEl.style.display = 'none'; }
       event.preventDefault(); event.stopPropagation(); return true;
     }
-    const closableIds = ['discard-modal', 'ability-modal', 'rules-modal', 'settings-modal'];
+    const closableIds = ['brm-match-history-modal', 'discard-modal', 'ability-modal', 'rules-modal', 'settings-modal'];
     for (const mid of closableIds) {
       const m = document.getElementById(mid);
       if (m && m.classList.contains('active')) {
@@ -8307,6 +8593,7 @@ function performAiManeuvers(moversIndex, myFighters, enemyFighters) {
 let gameOverImageRequest = 0;
 function showGameOverScreen(title, desc, isVictory) {
   window.BRMatchedSaves?.clearFinished();
+  brmSaveFinishedMatchToHistory(title, desc, isVictory);
   const handoffCover = document.getElementById('local-hand-pass-overlay');
   if (handoffCover) handoffCover.hidden = true;
   localHandPendingPlayer = 0; localPrivateEffectPlayer = 0; localPrivateEffectCallback = null;
