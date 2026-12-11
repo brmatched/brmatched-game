@@ -282,6 +282,7 @@ function ensureLocalPrivateEffectViewer(playerNum, callback) {
   if (currentGameMode !== 'multi') return false;
   localPrivateEffectPlayer = playerNum;
   if (localHandAuthorizedPlayer === playerNum) return false;
+  if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
   localPrivateEffectCallback = callback;
   updateArenaUI();
   return true;
@@ -604,6 +605,7 @@ function ensureHandPickConfirmModal() {
   return m;
 }
 function v59StartDirectHandPick(options, controllerPlayer, title, onChosen, privateHand) {
+  if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
   const modal = document.getElementById('v59-choice-modal');
   if (modal) modal.classList.remove('active');
   v59ChoiceActive = false;
@@ -727,6 +729,7 @@ function finishBoardPickSkip() {
   return true;
 }
 function v59StartDirectBoardPick(kind, options, controllerPlayer, title, onChosen) {
+  if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
   const modal = document.getElementById('v59-choice-modal');
   if (modal) modal.classList.remove('active');
   v59ChoiceActive = false;
@@ -6173,6 +6176,10 @@ function brmRevealCardsBeforeCombatChoice(card, defCardUsed, labelText, onReady)
   const isTestEnv = typeof navigator !== 'undefined' && /node-test|headless/i.test(navigator.userAgent || '');
   if (!overlay || !atk || !def || !defWrap || !card || card._brmPreChoiceRevealed || !isDomInteractive || isTestEnv) {
     if (card) card._brmPreChoiceRevealed = true;
+    if (overlay && overlay.classList.contains('brm-pre-reveal-holding')) {
+      const logEl = document.getElementById('rev-log-text');
+      if (logEl) logEl.textContent = `CARTAS REVELADAS — ${labelText || (card?.titlePt || card?.name || '')}`;
+    }
     onReady();
     return;
   }
@@ -6219,6 +6226,7 @@ function startDuringCombatBoostChoice(card, defCardUsed) {
   pendingDefenseCard = defCardUsed;
 
   if (isHumanAttacker) {
+    if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
     interactionState = 'ATTACK_BOOST_SELECT';
     playSoundEffect('boost.mp3', 600, 'sine', 0.12);
     setBannerLog(`⚡ DURANTE O COMBATE: as cartas já foram reveladas. Clique numa carta da mão para REFORÇAR o ataque, ou clique em "Não Reforçar Ataque".`, 'sys', true);

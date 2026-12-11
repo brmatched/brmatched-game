@@ -356,6 +356,7 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
   const isOnline = (currentGameMode === 'online' && typeof onlineMySeat !== 'undefined');
 
   const delegateToDefenderOnline = (fxObj, bannerMsg) => {
+    if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
     pendingAttackCard = card;
     pendingDefenseCard = defCardUsed;
     pendingOnlineEffect = Object.assign({
