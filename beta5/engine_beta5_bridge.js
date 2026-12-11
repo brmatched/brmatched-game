@@ -501,25 +501,39 @@ function brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
     const fallenArcher = (owner.sidekicks || []).find(s => s && (s.hp <= 0 || s.pos < 0));
     const zoneSpaces = BOARD_NODES.map(n => n.id).filter(id => !isNodeOccupied(id) && shareZone(tempTarget.obj.pos, id));
     if (fallenArcher && zoneSpaces.length) {
-      const opts = [
-        ...zoneSpaces.map(id => ({ label: `🏹 Reviver Arqueira na Casa #${id + 1} (ela vira a atacante)`, pos: id, score: 24 + calcDistance(id, tempTarget.obj.pos) })),
-        { label: 'Não reviver — Ganhar +1 ação neste turno', pos: -1, score: 22 }
-      ];
+      const liveArchers = (owner.sidekicks || []).filter(s => s && s.hp > 0 && s.pos >= 0).length;
+      const aiPrefersRevive = liveArchers === 0 || (Number(owner.hp || 0) <= 10 && Number(tempTarget?.obj?.hp || 10) > 4);
       return withHumanReveal(atkPlayer, 'Voleio Surpresa (INSTANTÂNEO)', () => {
-        v59Choose(opts, atkPlayer, 'Voleio Surpresa (INSTANTÂNEO): reviver Arqueira na zona do alvo ou ganhar +1 ação?', pick => {
-          card._b5SurpriseVolleyResolved = true;
-          if (pick && Number.isInteger(pick.pos) && pick.pos >= 0 && !isNodeOccupied(pick.pos)) {
-            fallenArcher.hp = fallenArcher.maxHp || 2;
-            fallenArcher.pos = pick.pos;
-            fallenArcher.startTurnPos = pick.pos;
-            tempAttacker = { player: atkPlayer, obj: fallenArcher, isHero: false, owner };
-            addBattleLog(`🏹 Voleio Surpresa: Arqueira revivida na Casa #${pick.pos + 1} assume o ataque!`, atkPlayer === 1 ? 'p1' : 'p2');
-            updateArenaUI();
+        v59Choose([
+          { label: '🏹 Reviver 1 Arqueira derrotada na zona do oponente (ela vira a atacante)', revive: true, score: aiPrefersRevive ? 28 : 16 },
+          { label: '⚡ Não reviver — Ganhar +1 ação neste turno', revive: false, score: aiPrefersRevive ? 16 : 28 }
+        ], atkPlayer, 'Voleio Surpresa (INSTANTÂNEO): escolha qual efeito ativar', decision => {
+          if (decision?.revive) {
+            const spaceOpts = [
+              ...zoneSpaces.map(id => ({ label: `🏹 Reviver Arqueira na Casa #${id + 1} (ela vira a atacante)`, pos: id, score: 24 + calcDistance(id, tempTarget.obj.pos) })),
+              { label: '⚡ Mudar de ideia — Ganhar +1 ação neste turno', pos: -1, score: 1 }
+            ];
+            v59Choose(spaceOpts, atkPlayer, 'Voleio Surpresa: escolha a casa na zona do oponente para reviver a Arqueira', pick => {
+              card._b5SurpriseVolleyResolved = true;
+              if (pick && Number.isInteger(pick.pos) && pick.pos >= 0 && !isNodeOccupied(pick.pos)) {
+                fallenArcher.hp = fallenArcher.maxHp || 2;
+                fallenArcher.pos = pick.pos;
+                fallenArcher.startTurnPos = pick.pos;
+                tempAttacker = { player: atkPlayer, obj: fallenArcher, isHero: false, owner };
+                addBattleLog(`🏹 Voleio Surpresa: Arqueira revivida na Casa #${pick.pos + 1} assume o ataque!`, atkPlayer === 1 ? 'p1' : 'p2');
+                updateArenaUI();
+              } else {
+                actionsLeft += 1;
+                addBattleLog(`🏹 Voleio Surpresa: Yennenga ganhou +1 ação!`, atkPlayer === 1 ? 'p1' : 'p2');
+              }
+              resume();
+            });
           } else {
+            card._b5SurpriseVolleyResolved = true;
             actionsLeft += 1;
             addBattleLog(`🏹 Voleio Surpresa: Yennenga ganhou +1 ação!`, atkPlayer === 1 ? 'p1' : 'p2');
+            resume();
           }
-          resume();
         });
       });
     }
