@@ -6,11 +6,15 @@
   const defaults={ difficulty:'normal', botSpeed:'normal', uiSounds:true, combatSounds:true };
   const speedDelays=Object.freeze({slow:{action:3000,move:2100},normal:{action:2000,move:1400},fast:{action:1000,move:700}});
   const state={...defaults};
-  const levels=['easy','normal','hard','expert'];
+  const levels=['easy','normal','hard'];
+  function normalizeDifficulty(raw) {
+    if (raw === 'expert') return 'normal'; // Especialista foi promovido para o novo Médio
+    return levels.includes(raw) ? raw : defaults.difficulty;
+  }
   function read() {
     try {
       const data=JSON.parse(localStorage.getItem(KEY)||'{}');
-      if (levels.includes(data?.difficulty)) state.difficulty=data.difficulty;
+      if (typeof data?.difficulty === 'string') state.difficulty=normalizeDifficulty(data.difficulty);
       if (Object.hasOwn(speedDelays,data?.botSpeed)) state.botSpeed=data.botSpeed;
       if (typeof data?.uiSounds==='boolean') state.uiSounds=data.uiSounds;
       if (typeof data?.combatSounds==='boolean') state.combatSounds=data.combatSounds;

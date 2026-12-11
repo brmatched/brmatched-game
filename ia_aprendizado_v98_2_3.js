@@ -40,12 +40,14 @@
     return kindName+':'+ctx;
   }
   // Pequeno modificador somente DEPOIS de múltiplos resultados reais.
+  // Escala v5.0.18: easy = antigo Difícil (peso 9), normal = antigo Especialista (peso 12), hard = novo Difícil Mestre (peso 15).
   function bonus(hero,kind,context,difficulty){
-    if(!hasHero(hero)||difficulty==='easy')return 0;
+    if(!hasHero(hero))return 0;
     const item=profiles[hero]?.[keyFor(kind,context)];
     if(!item||item.n<MIN_SAMPLES)return 0;
     const confidence=Math.min(1,(item.n-MIN_SAMPLES+1)/12);
-    return clamp(item.mean * confidence * ((difficulty==='hard'||difficulty==='expert')?12:7),-12,12);
+    const weight = difficulty === 'hard' ? 15 : (difficulty === 'normal' || difficulty === 'expert' ? 12 : 9);
+    return clamp(item.mean * confidence * weight, -weight, weight);
   }
   function observe(hero,kind,context,reward){
     if(!hasHero(hero)||!Number.isFinite(reward))return false;

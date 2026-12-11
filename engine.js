@@ -6071,7 +6071,17 @@ function chooseSmartAiDefense(enemyOwner, attackerUnit, targetUnit) {
     if ((card.isRegroup || card.isRegroupNew) && enemyOwner.hand.length <= 4 && !isDisposableSidekick) score += 12;
     if ((card.isBigfootDisengage || card.pushSelf) && targetUnit.isHero && hp <= Math.ceil(enemyOwner.maxHp / 2)) score += 10;
     if (attack.isRobinDisarming && residual === 0) score += 16; // zerar dano impede Robin de comprar cartas
-    if (card.type === 'VERSATIL') score -= (aiDifficulty === 'hard' || aiDifficulty === 'expert') ? 6 : 4;
+    if (card.type === 'VERSATIL') score -= (aiDifficulty === 'hard' ? 9 : 6);
+    if (aiDifficulty === 'hard') {
+      // Novo Difícil (Mestre): evita desperdiçar cartas versáteis ofensivas fortes quando há defesa pura equivalente,
+      // e prioriza sobreviver a sequências letais de 2 ataques no mesmo turno.
+      if (card.type === 'DEFESA' && stopped > 0) score += 8;
+      if (card.type === 'VERSATIL' && (Number(card.val) || 0) >= 4 && legal.some(c => c.type === 'DEFESA' && (Number(c.val) || 0) >= (Number(card.val) || 0) - 1)) {
+        score -= 14;
+      }
+      if (targetUnit.isHero && hp <= incoming + 3 && residual < hp) score += 22;
+      if (stopsEffects && (attack.isBonusAttack || attack.bonusDmg || threateningEffect)) score += 16;
+    }
     if (preventsAll) score += (incoming >= 4 || threateningEffect) ? 26 : 4;
     if (enemyOwner === fighter2 && currentGameMode === 'solo') score += brmAiLearnBonus(enemyOwner.id, 'defense', card.name, aiDifficulty);
     if (score > bestScore) { bestScore = score; best = card; }
@@ -6245,7 +6255,7 @@ function startDuringCombatBoostChoice(card, defCardUsed) {
           if (disposableTarget && boost >= 3) score -= 18;
           return { card: c, score };
         }).sort((a, b) => b.score - a.score);
-        const minThreshold = (aiDifficulty === 'hard' || aiDifficulty === 'expert') ? 10 : 4;
+        const minThreshold = aiDifficulty === 'hard' ? 12 : 10;
         if (ranked[0] && ranked[0].score >= minThreshold) {
           let chosenBoost = ranked[0].card;
           manualBoostCard = owner.hand.splice(owner.hand.indexOf(chosenBoost), 1)[0];
@@ -7878,28 +7888,38 @@ function brmAiJackalopeHornsOpportunity(jack, enemies, playerNum) {
   return best;
 }
 
-// V97.4: heurística isolada da IA; nunca altera regras, dano ou elegibilidade.
+// V97.4 + v5.0.18: Escala de dificuldade renovada (sem antigo Fácil/Médio):
+// - 'easy'   (Fácil)   = nível do antigo Difícil (tier 1)
+// - 'normal' (Médio)   = nível do antigo Especialista (tier 2)
+// - 'hard'   (Difícil) = NOVO nível Mestre acima do Especialista (tier 3)
 function brmAiAttackResourcePenalty(card, owner, target, expectedPower, difficulty) {
-  if (!card || !owner || difficulty === 'easy') return 0;
+  if (!card || !owner) return 0;
+  const tier = brmAiTier(difficulty);
   let penalty = 0;
   const hp = Math.max(0, Number(target?.obj?.hp) || 0);
   const power = Math.max(0, Number(expectedPower) || 0);
   const overkill = Math.max(0, power - hp);
-  // Ataques especiais e valores altos são recursos escassos.
+  // Ataques especiais e valores altos são recursos escassos (todos os 3 novos níveis aplicam economia).
   if (!target?.isHero) {
-    penalty += Math.min(30, overkill * ((difficulty === 'hard' || difficulty === 'expert') ? 11 : 6));
-    if ((Number(card.val) || 0) >= 5 && hp <= 2) penalty += (difficulty === 'hard'||difficulty === 'expert') ? 26 : 12;
+    penalty += Math.min(36, overkill * (tier >= 3 ? 13 : 11));
+    if ((Number(card.val) || 0) >= 5 && hp <= 2) penalty += tier >= 3 ? 32 : 26;
   }
   const defensesRemaining = owner.hand.filter(c => c && (c.type === 'DEFESA' || c.type === 'VERSATIL')).length;
   if (card.type === 'VERSATIL' && defensesRemaining <= 1) {
-    penalty += owner.hp <= Math.ceil(owner.maxHp / 2) ? 48 : 20;
+    penalty += owner.hp <= Math.ceil(owner.maxHp / 2) ? (tier >= 3 ? 58 : 48) : (tier >= 3 ? 28 : 20);
   }
-  if (card.name === 'Excalibur!' && !target?.isHero && hp <= 2) penalty += 32;
+  if (card.name === 'Excalibur!' && !target?.isHero && hp <= 2) penalty += 36;
   // Quando o golpe vence a partida, não economizar.
   if (target?.isHero && hp > 0 && power >= hp) penalty = 0;
   return penalty;
 }
+function brmAiTier(difficulty) {
+  if (difficulty === 'hard') return 3;
+  if (difficulty === 'normal' || difficulty === 'expert') return 2;
+  return 1;
+}
 function brmAiChooseArthurBoost(hand, attackIndex, target, expectedPower, difficulty) {
+  const tier = brmAiTier(difficulty);
   const candidates = hand.map((card, index) => ({card, index})).filter(({card,index}) =>
     index !== attackIndex && card && card.name !== 'Excalibur!' && card.name !== 'Gaze of Stone' && !card.isFeint);
   if (!candidates.length) return -1;
@@ -7909,17 +7929,17 @@ function brmAiChooseArthurBoost(hand, attackIndex, target, expectedPower, diffic
   const hp = Math.max(0, Number(target?.obj?.hp) || 0);
   const power = Math.max(0, Number(expectedPower) || 0);
   // Não desperdiçar uma segunda carta em golpe que já é letal.
-  if (difficulty !== 'easy' && hp > 0 && power >= hp) return -1;
+  if (hp > 0 && power >= hp) return -1;
   // Caso não esteja em risco, reservar cartas de reforço para outro combate.
-  if ((difficulty === 'hard'||difficulty === 'expert') && hp > power + 5 && hand.length <= 3) return -1;
+  if (hp > power + 5 && hand.length <= (tier >= 3 ? 4 : 3)) return -1;
   const ranked = safe.map(({card,index}) => {
     const boost = Math.max(0, Number(card.boost) || 0);
-    const defenseCost = (card.type === 'DEFESA' || card.type === 'VERSATIL') ? 18 : 0;
+    const defenseCost = (card.type === 'DEFESA' || card.type === 'VERSATIL') ? (tier >= 3 ? 22 : 18) : 0;
     const overboost = Math.max(0, power + boost - hp);
-    const finish = hp > power && power + boost >= hp ? 50 : 0;
+    const finish = hp > power && power + boost >= hp ? (tier >= 3 ? 65 : 50) : 0;
     return {index, score: finish + Math.min(boost, Math.max(0,hp-power))*12 - overboost*5 - defenseCost};
   }).sort((x,y) => y.score-x.score || x.index-y.index);
-  return ranked[0].score > ((difficulty === 'hard'||difficulty === 'expert') ? 12 : 2) ? ranked[0].index : -1;
+  return ranked[0].score > (tier >= 3 ? 15 : 12) ? ranked[0].index : -1;
 }
 // V98.4.7 — IA Especialista: avalia consequências de uma ação sem
 // consultar a mão oculta do adversário e sem alterar regras de combate.
@@ -7965,6 +7985,87 @@ function brmAiExpertMoveAdjustment(mover, dest, enemies, ai, eligibleAttack) {
   } else if(mover.obj.hp<=1 && threats.length && !eligibleAttack) score-=34;
   // Ao ter poucas ações, preparar uma faixa de ataque no turno seguinte.
   if(eligibleAttack && living.some(e=>!inRange(dest,e) && calcDistance(dest,e.obj.pos)<=2)) score+=5;
+  return score;
+}
+
+// v5.0.18 — NOVO NÍVEL DIFÍCIL (MESTRE): acima do antigo Especialista.
+// Usa somente informações públicas (posições, zonas, Terreno Elevado, PV, tamanho da mão e descartes).
+function brmAiMasterAttackAdjustment(card, attacker, target, power, ai, allies, enemies) {
+  let score = 0;
+  const hp = Math.max(0, Number(target?.obj?.hp) || 0);
+  const enemyHero = enemies.find(e => e?.isHero && e.obj?.hp > 0);
+  const remActions = typeof actionsLeft === 'number' ? actionsLeft : 1;
+
+  // 1) Aproveita Terreno Elevado (+1 ATK incancelável) em Jardins Suspensos
+  if (typeof brm5GetLiveHighGroundBonus === 'function' && attacker?.obj && target?.obj) {
+    const hg = brm5GetLiveHighGroundBonus(attacker.obj.pos, target.obj.pos);
+    if (hg > 0) score += 24;
+  }
+  // 2) Valoriza ataques que concedem ação extra ou ataque bônus para combos de pressão
+  if (card.extraAction || card.name === 'Brothers in Arms' || card.name === 'Infinite Strikes' || card.name === 'Rain of Arrows') {
+    score += target.isHero ? 26 : 12;
+  }
+  // 3) Com 2+ ações, prepara sequência letal (deixa o herói adversário <= 4 PV para o 2º golpe!)
+  if (remActions >= 2 && target.isHero && hp > power && hp - power <= 4 && ai.hand.length >= 3) {
+    score += 22;
+  }
+  // 4) Contra Aquiles: evita despertar a Fúria (+2 ATK) matando Pátroclo se Aquiles ainda está saudável e acessível
+  if (!target.isHero && target.owner?.id === 'aquiles' && !target.owner.patroclusFallen && enemyHero && enemyHero.obj.hp > 6) {
+    if (power >= hp) score -= 28;
+  }
+  // 5) Contra Yennenga: se há Arqueiras na mesma zona dela, golpes pequenos drenam a guarda antes da carta pesada
+  if (target.isHero && target.owner?.id === 'yennenga') {
+    const zoneArchers = (target.owner.sidekicks || []).filter(sk => sk && sk.hp > 0 && sk.pos >= 0 && shareZone(target.obj.pos, sk.pos)).length;
+    if (zoneArchers > 0 && power >= 5 && remActions >= 2) score -= 18;
+    if (zoneArchers === 0) score += 22;
+  }
+  // 6) Nunca queimar Finta como ataque medíocre quando o oponente tem pressão de mão
+  if (card.isFeint && (!target.isHero || hp > 2)) score -= 35;
+  // 7) Pressão quando adversário tem poucas cartas na mão (menos chance de defesa)
+  const oppHandLen = (enemyHero?.owner?.hand?.length ?? 4);
+  if (target.isHero && oppHandLen <= 2 && power >= 4) score += 24;
+  return score;
+}
+
+function brmAiMasterMoveAdjustment(mover, dest, enemies, ai, eligibleAttack) {
+  const living = enemies.filter(e => e?.obj?.hp > 0 && e?.obj?.pos >= 0);
+  if (!living.length) return 0;
+  let score = 0;
+  const remActions = typeof actionsLeft === 'number' ? actionsLeft : 0;
+  const ownRange = getCombatantRange(mover);
+  const defCards = ai.hand.filter(c => c && (c.type === 'DEFESA' || c.type === 'VERSATIL')).length;
+
+  // 1) Domínio de Terreno Elevado em Jardins Suspensos (buscar +1 ATK e evitar ficar sob seta inimiga!)
+  if (typeof brm5GetLiveHighGroundBonus === 'function') {
+    for (const e of living) {
+      if (brm5GetLiveHighGroundBonus(dest, e.obj.pos) > 0 && eligibleAttack) score += 28;
+      if (brm5GetLiveHighGroundBonus(e.obj.pos, dest) > 0 && mover.isHero) score -= 24;
+    }
+  }
+  // 2) Sem defesa na mão e encerrando o turno: manter distância segura fora do alcance imediato
+  const nearest = Math.min(...living.map(e => calcDistance(dest, e.obj.pos)));
+  const enemyMeleeAdj = living.some(e => calcDistance(dest, e.obj.pos) === 1);
+  if (mover.isHero && remActions <= 0 && defCards === 0) {
+    if (nearest >= 3) score += 34;
+    else if (enemyMeleeAdj) score -= 42;
+  }
+  // 3) Sinergias táticas específicas dos heróis da Beta 5.0
+  if (ai.id === 'yennenga') {
+    const archers = (ai.sidekicks || []).filter(sk => sk && sk.hp > 0 && sk.pos >= 0);
+    if (mover.isHero && archers.some(a => shareZone(dest, a.pos))) score += 24;
+    if (!mover.isHero && ai.pos >= 0 && shareZone(dest, ai.pos)) score += 26;
+  }
+  if (ai.id === 'sun_wukong' && !mover.isHero) {
+    // Clones cercam o herói adversário para potencializar Golpes Infinitos e travar fuga
+    const oppHero = living.find(e => e.isHero);
+    if (oppHero && calcDistance(dest, oppHero.obj.pos) === 1) score += 28;
+  }
+  if (ai.id === 'maria_sangrenta' && mover.isHero && remActions <= 0 && ai.hand.length === 3) {
+    // Protege a configuração de 3 cartas para abrir o próximo turno com 3 ações
+    if (nearest >= 2 && nearest <= 3) score += 22;
+  }
+  // 4) Evitar que arqueiros encostem sem necessidade em inimigos corpo a corpo
+  if (ownRange > 1 && enemyMeleeAdj && nearest === 1) score -= 20;
   return score;
 }
 // V98.2.3: os modelos aprendidos apenas desempatarão/ajustarão escores
@@ -8183,15 +8284,16 @@ function runAiTurn() {
       if (sScore > bestSchemaScore) { bestSchemaScore = sScore; schemaIdx = i; }
     }
   }
-  // No Difícil/Especialista, não desperdiçar a ação em um esquema se já existe uma
-  // chance imediata de derrotar o herói adversário com ataque legal.
-  const finishingAttackAvailable = (aiDifficulty === 'hard' || aiDifficulty === 'expert') && brmAiHasFinishingAttack(ai, myFighters, enemyFighters);
-  if (aiDifficulty === 'expert' && schemaIdx >= 0) {
+  // Todos os 3 níveis atuais (Fácil=ex-Difícil, Médio=ex-Especialista, Difícil=Mestre) não desperdiçam finalização em esquema.
+  const aiTier = brmAiTier(aiDifficulty);
+  const finishingAttackAvailable = brmAiHasFinishingAttack(ai, myFighters, enemyFighters);
+  if (aiTier >= 2 && schemaIdx >= 0) {
     const scheme = ai.hand[schemaIdx];
     const essential = !!(scheme.heal && ai.hp <= Math.floor(ai.maxHp / 2)) || !!scheme.isJackalopeHorns || !!scheme.directDmg || !!scheme.isRestlessSpirits || !!scheme.searchExcalibur;
-    if (hasLegalAttackNow && !essential && bestSchemaScore < 55) schemaIdx = -1;
+    if (hasLegalAttackNow && !essential && bestSchemaScore < (aiTier >= 3 ? 60 : 55)) schemaIdx = -1;
   }
-  if (schemaIdx >= 0 && !finishingAttackAvailable && Math.random() > ((aiDifficulty === 'hard' || aiDifficulty === 'expert') ? 0.10 : aiDifficulty === 'easy' ? 0.50 : 0.25) - brmAiLearnBonus(ai.id, 'scheme', ai.hand[schemaIdx].name, aiDifficulty)/120) { brmAiLearnStart(ai.id, 'scheme', ai.hand[schemaIdx].name); tempAttackCardIdx = schemaIdx; playCardAction(schemaIdx); return; }
+  const schemeSkipChance = aiTier >= 3 ? 0 : (aiTier === 2 ? 0.05 : 0.10);
+  if (schemaIdx >= 0 && !finishingAttackAvailable && Math.random() > schemeSkipChance - brmAiLearnBonus(ai.id, 'scheme', ai.hand[schemaIdx].name, aiDifficulty)/120) { brmAiLearnStart(ai.id, 'scheme', ai.hand[schemaIdx].name); tempAttackCardIdx = schemaIdx; playCardAction(schemaIdx); return; }
 
   let bestAtk = -1; let bestAttacker = null; let bestTarget = null; let bestAtkScore = -999; let bestAtkEffVal = 0;
   for(let i = 0; i < ai.hand.length; i++) {
@@ -8246,7 +8348,7 @@ function runAiTurn() {
             if (c.canBoostAtk && tgt.isHero && ai.hand.length >= 3) score += 12;
             if ((c.discardOpponent || c.randomDiscardOpponent || c.isSnickerSnack) && tgt.isHero) score += 14;
             // Reservar efeitos fortes para o herói quando restam vários ajudantes.
-            if (!tgt.isHero && (aiDifficulty === 'hard'||aiDifficulty === 'expert') && c.val >= 5 && tgt.obj.hp <= 1) score -= 24;
+            if (!tgt.isHero && c.val >= 5 && tgt.obj.hp <= 1) score -= 24;
             if (tgt.obj.hp <= effVal + guaranteedExtraDmg) score += 45;
             if (tgt.obj.hp <= 2 && c.val >= 5) score -= 12;
             if ((c.isRegroup || c.isRegroupNew) && ai.hand.length >= 6) score -= 15;
@@ -8258,18 +8360,16 @@ function runAiTurn() {
             const remainingDefense = ai.hand.filter((item,j) => j!==i && (item.type==='DEFESA' || item.type==='VERSATIL')).length;
             if (c.type==='VERSATIL' && remainingDefense===0 && ai.hp <= Math.ceil(ai.maxHp/2)) score -= 32;
             // Ataque capaz de vencer a partida merece prioridade mesmo com carta valiosa.
-            if (tgt.isHero && tgt.obj.hp <= effVal + guaranteedExtraDmg && aiDifficulty !== 'easy') score += 45; 
+            if (tgt.isHero && tgt.obj.hp <= effVal + guaranteedExtraDmg) score += 45; 
             
-            // O modo Fácil escolhe golpes menos eficientes com alguma frequência;
-            // o Difícil dá mais peso ao nocaute e à vantagem de atacar o herói.
-            if (aiDifficulty === 'hard' || aiDifficulty === 'expert') {
-              if (tgt.obj.hp <= effVal + guaranteedExtraDmg) score += 75;
-              if (tgt.isHero) score += 18;
-            } else if (aiDifficulty === 'easy') {
-              score += Math.random() * 65 - 45;
-              if (tgt.isHero && tgt.obj.hp <= effVal) score -= 30;
-            }
-            if(aiDifficulty === 'expert') score += brmAiExpertAttackAdjustment(c, atk, tgt, effVal, ai, myFighters, enemyFighters);
+            // Nova escala v5.0.18:
+            // Tier 1 (Fácil = antigo Difícil): foco forte em nocaute e pressão no herói.
+            // Tier 2 (Médio = antigo Especialista): soma brmAiExpertAttackAdjustment.
+            // Tier 3 (Difícil = Mestre): soma Especialista + brmAiMasterAttackAdjustment!
+            if (tgt.obj.hp <= effVal + guaranteedExtraDmg) score += 75;
+            if (tgt.isHero) score += 18;
+            if (aiTier >= 2) score += brmAiExpertAttackAdjustment(c, atk, tgt, effVal, ai, myFighters, enemyFighters);
+            if (aiTier >= 3) score += brmAiMasterAttackAdjustment(c, atk, tgt, effVal, ai, myFighters, enemyFighters);
             score -= brmAiAttackResourcePenalty(c, ai, tgt, effVal, aiDifficulty);
             score += brmAiLearnBonus(ai.id, 'attack', c.name, aiDifficulty);
             if (score > bestAtkScore) { bestAtkScore = score; bestAtk = i; bestAttacker = atk; bestTarget = tgt; bestAtkEffVal = effVal; }
@@ -8333,8 +8433,9 @@ function aiScoreManeuverDestination(mover, destNode, enemies, ai) {
   if (eligibleAttack && attackable) score += 55;
   if (!eligibleAttack && !mover.isHero && attackable) score += 8;
   if (destNode === mover.obj.pos && eligibleAttack && attackable) score += 5;
-  // Passivas de zona dos heróis (usando apenas posições visíveis no tabuleiro):
-  if (mover.isHero && aiDifficulty !== 'easy') {
+  const aiTier = brmAiTier(aiDifficulty);
+  // Passivas de zona dos heróis (ativas em todos os 3 níveis: Fácil=ex-Difícil, Médio=ex-Especialista, Difícil=Mestre):
+  if (mover.isHero) {
     if (ai.id === 'bigfoot' && (remainingActions <= 0 || !eligibleAttack) && !sharedWithEnemy) {
       score += 34; // garante a compra grátis no fim do turno do Pé Grande
     }
@@ -8351,12 +8452,12 @@ function aiScoreManeuverDestination(mover, destNode, enemies, ai) {
   // Evitar sacrificar ajudantes com pouca vida quando outra casa é segura.
   if (!mover.isHero && mover.obj.hp <= 2) {
     const exposed=threats.length > 0;
-    if (exposed) score -= ((aiDifficulty === 'hard'||aiDifficulty === 'expert') ? 30 : 18);
+    if (exposed) score -= (aiTier >= 3 ? 36 : 30);
   }
   // Avaliar ameaças usando apenas alcance, posições e zonas visíveis.
   // A IA não sabe quais cartas o jogador guarda na mão.
   if (mover.isHero && mover.obj.hp <= Math.ceil(mover.obj.maxHp/3) && threats.length) score -= 35;
-  if (aiDifficulty === 'hard' || aiDifficulty === 'expert') {
+  {
     const currentThreats = targets.filter(t => calcDistance(t.obj.pos,mover.obj.pos)===1 ||
       (getCombatantRange(t)>1 && shareZone(t.obj.pos,mover.obj.pos))).length;
     // Fugir de cercos reais; não fugir só por existir uma peça distante.
@@ -8370,7 +8471,8 @@ function aiScoreManeuverDestination(mover, destNode, enemies, ai) {
     }
     if (!mover.isHero && mover.obj.hp === 1 && threats.length && !attackable) score -= 28;
   }
-  if(aiDifficulty === 'expert') score += brmAiExpertMoveAdjustment(mover,destNode,targets,ai,eligibleAttack);
+  if (aiTier >= 2) score += brmAiExpertMoveAdjustment(mover,destNode,targets,ai,eligibleAttack);
+  if (aiTier >= 3) score += brmAiMasterMoveAdjustment(mover,destNode,targets,ai,eligibleAttack);
   return score + brmAiLearnBonus(ai.id, 'maneuver', retreat ? 'retreat' : 'approach', window.BRMatchedOptions?.getDifficulty());
 }
 // =========================================================================
@@ -8468,7 +8570,7 @@ function brm4AiTryCloseTacticalDoor(mover, enemyFighters, ai) {
   if (!liveEnemies.length) return false;
 
   const aiDifficulty = window.BRMatchedOptions?.getDifficulty?.() || 'normal';
-  if (aiDifficulty === 'easy') return false;
+  const aiTier = brmAiTier(aiDifficulty);
 
   const hasAtkCard = ai.hand.some(c => c && (c.type === 'ATAQUE' || c.type === 'VERSATIL') &&
     (c.who === 'ANY' || (mover.isHero && c.who === 'HERO') || (!mover.isHero && c.who === 'SIDEKICK')));
@@ -8516,7 +8618,7 @@ function brm4AiTryCloseTacticalDoor(mover, enemyFighters, ai) {
     }
   }
 
-  if (bestDoor && bestGain >= 16) {
+  if (bestDoor && bestGain >= (aiTier >= 3 ? 12 : 16)) {
     brm4ClosedDoors.add(bestDoor.id);
     rebuildGraph();
     playSoundEffect('porta fechando.mp3', 210, 'triangle', 0.28);
