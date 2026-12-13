@@ -740,8 +740,10 @@
         <p id="game-over-description"></p>
       </div>
     </div>
+    <div id="game-over-rematch-status" class="game-over-rematch-status" hidden aria-live="polite"></div>
     <div class="game-over-visible-actions">
       <button type="button" class="game-over-cta" id="btn-game-over-rematch" onclick="resetBattle()">JOGAR NOVAMENTE</button>
+      <button type="button" class="game-over-cta game-over-cta-lobby" id="btn-game-over-lobby" onclick="BRMatchedOnline.requestRematch('lobby')" hidden>🎭 TROCAR HERÓIS</button>
       <button type="button" class="game-over-cta game-over-cta-history" id="btn-game-over-history" onclick="BRMatchedMatchHistory.open(true)">📜 VER HISTÓRICO</button>
       <button type="button" class="game-over-cta game-over-cta-secondary" onclick="exitToMenu()">MENU PRINCIPAL</button>
     </div>
@@ -1116,6 +1118,15 @@
             </div>
             <p id="ol-vis-hint" class="ol-vis-hint">Aparece na lista abaixo para qualquer duelista entrar na hora (e também gera código).</p>
           </div>
+          <div class="ol-field">
+            <label>⏱️ TEMPORIZADOR DE TURNO (OPCIONAL)</label>
+            <div class="ol-timer-create-switch" id="ol-create-timer-switch" role="group" aria-label="Temporizador de turno">
+              <button type="button" class="ol-vis-opt active" data-create-timer="0" onclick="BRMatchedOnline.setCreateTurnTimer(0)">∞ Livre</button>
+              <button type="button" class="ol-vis-opt" data-create-timer="60" onclick="BRMatchedOnline.setCreateTurnTimer(60)">⏱️ 60s</button>
+              <button type="button" class="ol-vis-opt" data-create-timer="90" onclick="BRMatchedOnline.setCreateTurnTimer(90)">⏱️ 90s</button>
+            </div>
+            <p id="ol-create-timer-hint" class="ol-vis-hint">Modo Livre: jogue sem relógio (ou escolha 60s/90s contra jogadores AFK).</p>
+          </div>
           <button type="button" id="ol-create-room-btn" class="ol-pill-btn ol-pill-gold" onclick="BRMatchedOnline.createRoom()">
             <span>🌐</span> CRIAR SALA PÚBLICA
           </button>
@@ -1285,15 +1296,33 @@
   <div id="online-arena-bar" hidden>
     <span id="ol-hud-room">SALA ------</span>
     <span id="ol-hud-score" class="ol-hud-score" hidden>🏆 0 × 0</span>
-    <span id="ol-hud-timer" class="ol-hud-timer" hidden>⏱️ 60s</span>
+    <span id="ol-hud-timer" class="ol-hud-timer" hidden>
+      <span id="ol-hud-timer-text">⏱️ 60s</span>
+      <span class="ol-hud-timer-bar" aria-hidden="true"><i id="ol-hud-timer-fill"></i></span>
+    </span>
+    <button type="button" id="ol-hud-afk-btn" class="ol-hud-afk-btn" onclick="BRMatchedOnline.claimAfkTimeout()" hidden title="Adversário estourou o tempo do turno — clique para passar o turno AFK">⏭️ Pular AFK</button>
     <span id="ol-hud-specs" class="ol-hud-specs" hidden>👁️ 0</span>
     <span id="ol-hud-peer" class="ol-hud-peer" title="Status de conexão do adversário">🟢 Adversário</span>
     <span id="ol-hud-ping">🟢 --ms</span>
-    <button type="button" id="ol-hud-sync-btn" onclick="BRMatchedOnline.forceSyncNow()" title="Ressincronizar estado da sala com o servidor">🔄 Sincronizar</button>
+    <button type="button" id="ol-hud-sync-btn" onclick="BRMatchedOnline.forceSyncNow()" title="Ressincronizar estado da sala com o servidor">🔄 Sync</button>
+    <button type="button" id="ol-hud-emote-btn" onclick="BRMatchedOnline.toggleEmoteTray()" title="Enviar emote tático rápido na arena">⚡ Emotes</button>
     <button type="button" id="ol-hud-chat-btn" onclick="BRMatchedOnline.toggleArenaChat()">💬 Chat</button>
-    <button type="button" id="ol-hud-rematch-btn" onclick="BRMatchedOnline.requestRematch()" hidden>🔁 Revanche</button>
+    <button type="button" id="ol-hud-rematch-btn" onclick="BRMatchedOnline.requestRematch('instant')" hidden>🔄 Revanche</button>
     <button type="button" onclick="BRMatchedOnline.leaveRoom(true)">🚪 Sair</button>
   </div>
+  <!-- Barra rápida de Emotes Táticos na Arena Online -->
+  <div id="online-arena-emote-tray" hidden role="toolbar" aria-label="Emotes táticos rápidos">
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('👏 Boa jogada!', true)">👏 Boa jogada!</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('🤔 Pensando...', true)">🤔 Pensando...</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('😅 Quase!', true)">😅 Quase!</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('🛡️ Defesa épica!', true)">🛡️ Defesa épica!</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('🔥 Que combo!', true)">🔥 Que combo!</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('😱 Eita!', true)">😱 Eita!</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('⏳ Sua vez!', true)">⏳ Sua vez!</button>
+    <button type="button" class="ol-emote-chip" onclick="BRMatchedOnline.sendQuickChat('🤝 GG! Boa partida!', true)">🤝 GG!</button>
+  </div>
+  <!-- Balões Flutuantes de Emotes na Arena Online -->
+  <div id="ol-emote-toast-layer" aria-live="polite"></div>
   <div id="online-arena-chat" hidden>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
       <strong style="color:#38bdf8; font-size:13px;">💬 Chat da Partida</strong>
@@ -1301,10 +1330,12 @@
     </div>
     <div id="ol-arena-chat-list" class="ol-chat-list"></div>
     <div class="ol-quick-emotes">
-      <button type="button" onclick="BRMatchedOnline.sendQuickChat('👏 Boa jogada!')">👏 Boa!</button>
-      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🤔 Pensando...')">🤔 Pensando</button>
-      <button type="button" onclick="BRMatchedOnline.sendQuickChat('😱 Eita!')">😱 Eita!</button>
-      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🤝 GG! Boa partida!')">🤝 GG!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('👏 Boa jogada!', true)">👏 Boa!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🤔 Pensando...', true)">🤔 Pensando</button>
+      <button type="button" class="ol-quick-btn" onclick="BRMatchedOnline.sendQuickChat('😅 Quase!', true)">😅 Quase!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🛡️ Defesa épica!', true)">🛡️ Defesa!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🔥 Que combo!', true)">🔥 Combo!</button>
+      <button type="button" onclick="BRMatchedOnline.sendQuickChat('🤝 GG! Boa partida!', true)">🤝 GG!</button>
     </div>
     <div class="ol-row">
       <input type="text" id="ol-arena-chat-input" maxlength="200" placeholder="Mensagem..." style="flex:1; padding:7px 10px; border-radius:8px; background:#020617; color:#f8fafc; border:1px solid rgba(148,163,184,0.35);" onkeydown="if(event.key==='Enter')BRMatchedOnline.sendChat(true)">

@@ -3416,7 +3416,7 @@ function confirmMulliganDecision(doMulligan) {
 }
 function resetBattle() {
   if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
-    window.BRMatchedOnline.requestRematch?.();
+    window.BRMatchedOnline.requestRematch?.('instant');
     return;
   }
   window.BRMatchedFinalFX?.reset(); gameOverImageRequest++; document.getElementById('game-over-overlay').style.display = 'none'; launchBattle();
@@ -8745,8 +8745,24 @@ function showGameOverScreen(title, desc, isVictory) {
   imgBox.classList.remove('game-over-has-art');
   fallback.hidden = false;
   const rematchBtn = document.getElementById('btn-game-over-rematch');
+  const lobbyBtn = document.getElementById('btn-game-over-lobby');
+  const rematchStatus = document.getElementById('game-over-rematch-status');
   if (rematchBtn) {
-    rematchBtn.textContent = (currentGameMode === 'online') ? '🔄 PEDIR REVANCHE' : 'JOGAR NOVAMENTE';
+    rematchBtn.hidden = false;
+    rematchBtn.disabled = false;
+    rematchBtn.classList.remove('is-accept-ready', 'is-waiting');
+    rematchBtn.textContent = (currentGameMode === 'online') ? '🔄 JOGAR NOVAMENTE' : 'JOGAR NOVAMENTE';
+  }
+  if (lobbyBtn) {
+    lobbyBtn.hidden = currentGameMode !== 'online';
+    lobbyBtn.disabled = false;
+  }
+  if (rematchStatus) {
+    rematchStatus.hidden = true;
+    rematchStatus.textContent = '';
+  }
+  if (currentGameMode === 'online' && typeof window !== 'undefined' && window.BRMatchedOnline?.syncGameOverUI) {
+    window.BRMatchedOnline.syncGameOverUI();
   }
   overlay.style.display = 'flex';
   window.BRMatchedAudio?.sync?.();
@@ -10768,12 +10784,28 @@ function brmOnlineHandleTurnTimeout() {
     if (firstBtn && typeof firstBtn.click === 'function') { firstBtn.click(); return true; }
   }
   if (interactionState === 'HAND_CARD_PICK' && pendingHandPick) {
-    const firstOpt = pendingHandPick.options?.[0];
-    if (firstOpt && typeof finishHandCardPick === 'function') { finishHandCardPick(firstOpt); return true; }
+    const pick = pendingHandPick;
+    const chosen = pick.stopOption || (pick.byCardIndex && pick.byCardIndex.size ? [...pick.byCardIndex.values()][0] : null);
+    if (chosen) {
+      closeHandPickConfirmModal();
+      pendingHandPick = null;
+      interactionState = pick.prevState === 'HAND_CARD_PICK' ? 'IDLE' : pick.prevState;
+      if (pick.privateHand) releaseLocalPrivateEffectViewer();
+      pick.onChosen(chosen);
+      if (interactionState !== 'HAND_CARD_PICK') updateArenaUI();
+      return true;
+    }
   }
   if (interactionState === 'BOARD_DIRECT_PICK' && pendingBoardPick) {
-    const firstOpt = pendingBoardPick.options?.[0];
-    if (firstOpt && typeof finishBoardDirectPick === 'function') { finishBoardDirectPick(firstOpt); return true; }
+    const pick = pendingBoardPick;
+    const chosen = pick.skipOption || pick.options?.[0] || (pick.byIndex ? [...pick.byIndex.values()][0]?.[0] : null);
+    if (chosen) {
+      pendingBoardPick = null;
+      interactionState = pick.prevState === 'BOARD_DIRECT_PICK' ? 'IDLE' : pick.prevState;
+      updateArenaUI();
+      pick.onChosen(chosen);
+      return true;
+    }
   }
   if (interactionState === 'SETUP_MULLIGAN' && typeof confirmMulliganDecision === 'function') {
     confirmMulliganDecision(false);
