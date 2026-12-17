@@ -556,6 +556,16 @@
 .brm-ambient-jardins .brm3-fog-band {
   background: radial-gradient(ellipse at center, rgba(254,240,138,.11), rgba(16,185,129,.05) 55%, transparent 78%);
 }
+/* Mina do Rei Salomão (Beta 6.0): poeira de ouro cintilante + brilho cristalino */
+.brm-v968-ambient.brm-ambient-mina .p {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 58%, rgba(56,189,248,.22));
+  box-shadow: 0 0 9px rgba(245,197,66,.75);
+  opacity: .38;
+}
+.brm-ambient-mina .brm3-fog-band {
+  background: radial-gradient(ellipse at center, rgba(245,197,66,.12), rgba(56,189,248,.06) 55%, transparent 78%);
+}
 
 /* === CLIMA ATMOSFÉRICO DAS 4 ARENAS CLÁSSICAS (8/8 ARENAS COMPLETAS!) === */
 /* Yukon: flocos de neve suaves + bruma ártica */

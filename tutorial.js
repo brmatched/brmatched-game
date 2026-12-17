@@ -79,8 +79,8 @@
   },
   {
     "title": "MECÂNICAS ESPECIAIS DAS ARENAS",
-    "body": "Alguns mapas trazem regras táticas próprias: em HEOROT, portas fechadas bloqueiam movimento e ataques até serem abertas (mova-se através para abrir ou use efeitos). Na MANSÃO BASKERVILLE, Passagens Secretas conectam salas distantes para movimento. Nos JARDINS SUSPENSOS (Beta 5.0), atacar um alvo adjacente seguindo uma seta amarela de Terreno Elevado soma +1 ao ataque — e esse bônus do mapa não pode ser cancelado por Finta!",
-    "example": "⛰️ Terreno Elevado (+1 ATK): vale apenas para ataque corpo a corpo na direção da seta amarela em Jardins Suspensos."
+    "body": "Alguns mapas trazem regras táticas próprias: em HEOROT, portas fechadas bloqueiam movimento e ataques até serem abertas. Na MANSÃO BASKERVILLE e na MINA DO REI SALOMÃO (Beta 6.0), Passagens Secretas conectam salas distantes para movimento (1 passo entre qualquer fechadura). Nos JARDINS SUSPENSOS (Beta 5.0), atacar um alvo adjacente seguindo uma seta amarela de Terreno Elevado soma +1 ao ataque — e esse bônus do mapa não pode ser cancelado por Finta!",
+    "example": "🔑 Passagens Secretas (Baskerville e Mina do Rei Salomão): valem para movimento (1 passo), nunca para ataques corpo a corpo."
   },
   {
     "title": "ATAQUES BÔNUS (COMBOS SEM GASTAR AÇÃO)",
@@ -101,6 +101,11 @@
     "title": "SUN WUKONG & YENNENGA (BETA 5.0)",
     "body": "No início do turno, Sun Wukong pode sofrer 1 de dano para invocar um Clone (1 PV, até 3 no tabuleiro) em casa vazia adjacente; Clones atacam, defendem e usam as cartas de Sun Wukong normalmente. Yennenga lidera 2 Arqueiras (2 PV cada, ataque à distância): sempre que ela ou uma Arqueira sofrer dano, você pode dividir esse dano livremente entre Yennenga e as Arqueiras que estiverem na mesma zona.",
     "example": "🏹 Dica de Yennenga: mantenha ao menos uma Arqueira na mesma zona para absorver dano letal e salvar sua heroína."
+  },
+  {
+    "title": "HOUDINI & O GÊNIO (BETA 6.0)",
+    "body": "Houdini & Bess (14/5 PV): ao realizar uma Manobra e usar REFORÇO, você pode colocar Houdini em QUALQUER espaço vazio do mapa em vez de movê-lo — e várias cartas do baralho ativam efeitos bônus extras sempre que são usadas como REFORÇO (curar 2, comprar carta, +1 ação, 2 de dano ou descartar carta inimiga)! O Gênio (16 PV, mov. 3, à distância): no início do turno, pode descartar 1 carta para ganhar +1 ação, e usa TRÊS DESEJOS para comprar 5 cartas, travar o valor das suas cartas em 4 pelo turno ou forçar o rival a descartar 2 cartas.",
+    "example": "🎩 Houdini: guarde cartas com faixa de REFORÇO para combos explosivos. 🧞 Gênio: combine Poder Infinito com Três Desejos!"
   },
   {
     "title": "EXEMPLOS DE EFEITOS DE CARTAS",

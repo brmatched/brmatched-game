@@ -1,9 +1,9 @@
 {
   "name": "brmatched-beta-offline",
-  "version": "5.0.23",
+  "version": "6.0.0",
   "author": "BRMATCHED",
   "private": true,
-  "description": "BRMATCHED Beta 5.0 — Aquiles, Bloody Mary, Sun Wukong, Yennenga & Jardins Suspensos + Salas Online 24h (16 Heróis, 8 Arenas, 480 Cartas, PT-BR)",
+  "description": "BRMATCHED Beta 6.0 — Houdini × O Gênio & Mina do Rei Salomão + Salas Online 24h (18 Heróis, 9 Arenas, 540 Cartas, PT-BR)",
   "scripts": {
     "desktop": "electron .",
     "verificar:beta": "node testes/verificar_beta4.js",
@@ -43,11 +43,11 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.brmatched.beta5",
-    "productName": "BRMATCHED Beta 5.0",
+    "appId": "com.brmatched.beta6",
+    "productName": "BRMATCHED Beta 6.0",
     "asar": true,
     "directories": {
-      "output": "dist-beta-5.0"
+      "output": "dist-beta-6.0"
     },
     "files": [
       "!online.html",
@@ -63,13 +63,11 @@
       "beta5/modais_beta5.js",
       "beta5/audio_beta5_sfx.js",
       "beta5/engine_beta5_bridge.js",
+      "beta6/audio_beta6_sfx.js",
+      "beta6/engine_beta6_bridge.js",
       "MAPAS_BETA/**/*",
       "LAYOUT/**/*",
-      "!LAYOUT/MAPAS/mina do rei salomão.png",
-      "!LAYOUT/MAPAS/handarena/minadoreisalomao_handarena.png",
       "BARALHOS/**/*",
-      "!BARALHOS/houdini/**/*",
-      "!BARALHOS/genio/**/*",
       "SONS/**/*",
       "MARCADORES/**/*",
       "AUDIO/**/*",
@@ -95,6 +93,7 @@
       "!dist-beta-3.1/**/*",
       "!dist-beta-4.0/**/*",
       "!dist-beta-5.0/**/*",
+      "!dist-beta-6.0/**/*",
       "!node_modules/.cache/**/*",
       "!RESULTADOS_BOTS_BETA3.json"
     ],
@@ -112,7 +111,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "BRMATCHED-Beta-5.0-Portatil-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-6.0-Portatil-Windows-${arch}.${ext}"
     },
     "npmRebuild": false,
     "nsis": {
@@ -125,7 +124,7 @@
       "installerIcon": "electron/icon.ico",
       "uninstallerIcon": "electron/icon.ico",
       "installerHeaderIcon": "electron/icon.ico",
-      "artifactName": "BRMATCHED-Beta-5.0.23-Setup-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-6.0.0-Setup-Windows-${arch}.${ext}"
     }
   }
 }

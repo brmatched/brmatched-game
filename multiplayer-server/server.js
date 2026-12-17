@@ -45,7 +45,10 @@ const VALID_MAPS_BETA4 = new Set([
 const VALID_MAPS_BETA5 = new Set([
   ...VALID_MAPS_BETA4, 'jardins_suspensos'
 ]);
-const VALID_MAPS = VALID_MAPS_BETA5;
+const VALID_MAPS_BETA6 = new Set([
+  ...VALID_MAPS_BETA5, 'mina_rei_salomao'
+]);
+const VALID_MAPS = VALID_MAPS_BETA6;
 
 const VALID_HEROES_BETA4 = new Set([
   'medusa', 'arthur', 'alice', 'sinbad', 'bigfoot', 'robinhood',
@@ -55,13 +58,21 @@ const VALID_HEROES_BETA5 = new Set([
   ...VALID_HEROES_BETA4,
   'aquiles', 'maria_sangrenta', 'sun_wukong', 'yennenga'
 ]);
-const VALID_HEROES = VALID_HEROES_BETA5;
+const VALID_HEROES_BETA6 = new Set([
+  ...VALID_HEROES_BETA5,
+  'houdini', 'genio'
+]);
+const VALID_HEROES = VALID_HEROES_BETA6;
 
 function getHeroSetForRoom(room) {
-  return Number(room?.protocolVersion || 4) >= 5 ? VALID_HEROES_BETA5 : VALID_HEROES_BETA4;
+  const p = Number(room?.protocolVersion || 4);
+  if (p >= 6) return VALID_HEROES_BETA6;
+  return p >= 5 ? VALID_HEROES_BETA5 : VALID_HEROES_BETA4;
 }
 function getMapSetForRoom(room) {
-  return Number(room?.protocolVersion || 4) >= 5 ? VALID_MAPS_BETA5 : VALID_MAPS_BETA4;
+  const p = Number(room?.protocolVersion || 4);
+  if (p >= 6) return VALID_MAPS_BETA6;
+  return p >= 5 ? VALID_MAPS_BETA5 : VALID_MAPS_BETA4;
 }
 const VALID_TURN_TIMERS = new Set([0, 60, 90]);
 const MAX_SPECTATORS = 6;
@@ -74,6 +85,334 @@ function pickRandomFromSet(set, exclude = null) {
 /** @type {Map<string, any>} */
 const rooms = new Map();
 const rateMap = new Map();
+
+// ==================== MURAL PÚBLICO DE BUGS, OPINIÕES & RESPOSTAS DO ADM ====================
+const REPORTS_DATA_DIR = path.join(__dirname, 'data');
+const REPORTS_FILE = path.join(REPORTS_DATA_DIR, 'bug_reports.json');
+const ADMIN_KEY = String(process.env.BRM_ADMIN_KEY || 'brmatched-adm-2026').trim();
+const VALID_REPORT_CATEGORIES = new Set(['bug', 'erro_carta', 'online', 'sugestao']);
+const VALID_REPORT_STATUSES = new Set(['novo', 'em_analise', 'em_correcao', 'corrigido']);
+
+// ==================== NOTIFICAÇÕES AUTOMÁTICAS DISCORD (WEBHOOKS) ====================
+const HERO_LABELS = {
+  medusa: 'Medusa',
+  arthur: 'Rei Arthur',
+  alice: 'Alice',
+  sinbad: 'Sinbad',
+  bigfoot: 'Pé-Grande',
+  robinhood: 'Robin Hood',
+  sherlock: 'Sherlock Holmes',
+  dracula: 'Drácula',
+  invisible: 'Homem Invisível',
+  jekyll: 'Jekyll & Hyde',
+  beowulf: 'Beowulf',
+  littlered: 'Chapeuzinho Vermelho',
+  aquiles: 'Aquiles & Pátroclo',
+  maria_sangrenta: 'Bloody Mary',
+  sun_wukong: 'Sun Wukong',
+  yennenga: 'Yennenga',
+  houdini: 'Houdini & Bess',
+  genio: 'O Gênio',
+};
+
+const MAP_LABELS = {
+  marmoreal: 'Marmoreal',
+  sarpedon: 'Sarpedon',
+  floresta_sherwood: 'Floresta de Sherwood',
+  yukon: 'Yukon',
+  soho: 'Soho',
+  mansao_baskerville: 'Mansão Baskerville',
+  heorot: 'Heorot',
+  jardins_suspensos: 'Jardins Suspensos',
+  mina_rei_salomao: 'Mina do Rei Salomão',
+};
+
+const REPORT_CATEGORY_META = {
+  bug: { label: '🐛 Bug no Jogo', color: 0xe62429 },
+  erro_carta: { label: '🃏 Erro em Carta / Regra', color: 0xff7a18 },
+  online: { label: '🌐 Online 24h', color: 0x24d1ff },
+  sugestao: { label: '💡 Sugestão / Melhoria', color: 0xf5c542 },
+};
+
+const REPORT_STATUS_LABELS = {
+  novo: '🆕 Novo',
+  em_analise: '🔎 Em Análise',
+  em_correcao: '🛠️ Em Correção',
+  corrigido: '✅ Corrigido',
+};
+
+function getRoomsWebhookUrl() {
+  return String(process.env.DISCORD_ROOMS_WEBHOOK_URL || '').trim();
+}
+
+function getBugsWebhookUrl() {
+  return String(process.env.DISCORD_BUGS_WEBHOOK_URL || '').trim();
+}
+
+function isAllowedWebhookUrl(url) {
+  return (
+    /^https:\/\/(?:ptb\.|canary\.)?(?:discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/.test(url) ||
+    /^http:\/\/127\.0\.0\.1:\d+\//.test(url)
+  );
+}
+
+async function postDiscordWebhook(url, payload) {
+  if (!url || !isAllowedWebhookUrl(url)) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function notifyDiscordPublicRoom(room) {
+  const url = getRoomsWebhookUrl();
+  if (!url || !room?.isPublic) return;
+  const p1 = room.players?.[1];
+  const heroName = HERO_LABELS[p1?.heroId] || p1?.heroId || 'Herói';
+  const mapName = MAP_LABELS[room.mapId] || room.mapId || 'Arena';
+  const timerLabel = room.turnTimerSec ? `⏱️ ${room.turnTimerSec}s por turno` : '♾️ Tempo Livre';
+  void postDiscordWebhook(url, {
+    username: 'BRMatched • Salas Online 24h',
+    avatar_url: 'https://brmatched.github.io/images/brmatched-logo-sm.png',
+    embeds: [
+      {
+        title: '⚔️ Nova Sala Pública Aberta no Online 24h!',
+        description:
+          `**${p1?.name || 'Um duelista'}** abriu uma sala pública e está aguardando adversário!\n` +
+          'Abra o **BRMatched → Online 24h → Salas Públicas** para entrar em 1 clique ou digite o código abaixo.',
+        color: 0x10d876,
+        fields: [
+          { name: '🔑 Código da Sala', value: `\`${room.code}\``, inline: true },
+          { name: '🛡️ Herói', value: heroName, inline: true },
+          { name: '🗺️ Arena', value: mapName, inline: true },
+          { name: '⏱️ Relógio', value: timerLabel, inline: true },
+          { name: '📦 Versão', value: room.protocolVersion >= 6 ? 'Beta 6.0' : (room.protocolVersion >= 5 ? 'Beta 5.0' : 'Beta 4.0'), inline: true },
+        ],
+        footer: { text: 'BRMatched Online 24h • https://brmatched.github.io/' },
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  });
+}
+
+function notifyDiscordNewReport(report) {
+  const url = getBugsWebhookUrl();
+  if (!url || !report) return;
+  const meta = REPORT_CATEGORY_META[report.category] || REPORT_CATEGORY_META.bug;
+  const desc = String(report.description || '').slice(0, 420);
+  void postDiscordWebhook(url, {
+    username: 'BRMatched • Mural de Bugs',
+    avatar_url: 'https://brmatched.github.io/images/brmatched-logo-sm.png',
+    embeds: [
+      {
+        title: `${meta.label} — #${report.id}: ${String(report.title || '').slice(0, 120)}`,
+        url: 'https://brmatched.github.io/bugs',
+        description: desc.length < String(report.description || '').length ? `${desc}...` : desc,
+        color: meta.color,
+        fields: [
+          { name: '👤 Autor', value: report.author || 'Duelista', inline: true },
+          { name: '🛡️ Herói', value: report.hero || 'Geral', inline: true },
+          { name: '📦 Versão', value: report.version || 'v5.0.23', inline: true },
+          { name: '📌 Status', value: REPORT_STATUS_LABELS[report.status] || '🆕 Novo', inline: true },
+        ],
+        footer: { text: 'Opine ou responda no site: https://brmatched.github.io/bugs' },
+        timestamp: report.createdAt || new Date().toISOString(),
+      },
+    ],
+  });
+}
+
+function notifyDiscordNewComment(report, comment) {
+  const url = getBugsWebhookUrl();
+  if (!url || !report || !comment) return;
+  const isAdm = !!comment.isAdmin;
+  const text = String(comment.text || '').slice(0, 380);
+  void postDiscordWebhook(url, {
+    username: 'BRMatched • Mural de Bugs',
+    avatar_url: 'https://brmatched.github.io/images/brmatched-logo-sm.png',
+    embeds: [
+      {
+        title: isAdm
+          ? `🛡️ Resposta Oficial do ADM no relato #${report.id}`
+          : `💬 Nova opinião no relato #${report.id}`,
+        url: 'https://brmatched.github.io/bugs',
+        description:
+          `**Relato:** ${String(report.title || '').slice(0, 110)}\n\n` +
+          `> ${text.replace(/\n/g, '\n> ')}`,
+        color: isAdm ? 0xf5c542 : 0x38bdf8,
+        fields: [
+          { name: isAdm ? '🛡️ Respondido por' : '👤 Opinião de', value: comment.author || 'Duelista', inline: true },
+          { name: '📌 Status atual', value: REPORT_STATUS_LABELS[report.status] || report.status, inline: true },
+        ],
+        footer: { text: 'Veja a discussão completa em https://brmatched.github.io/bugs' },
+        timestamp: comment.createdAt || new Date().toISOString(),
+      },
+    ],
+  });
+}
+
+function isValidAdminRequest(req, explicitKey = null) {
+  const provided = String(explicitKey ?? req.headers['x-admin-key'] ?? '').trim();
+  if (!provided || !ADMIN_KEY) return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(ADMIN_KEY, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function sanitizeLongText(raw, maxLen = 1500) {
+  return String(raw || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F<>]/g, '').trim().slice(0, maxLen);
+}
+
+function createInitialBugReportsStore() {
+  const now = new Date().toISOString();
+  return {
+    nextReportId: 2,
+    nextCommentId: 2,
+    reports: [
+      {
+        id: 1,
+        category: 'bug',
+        status: 'em_analise',
+        pinned: true,
+        hero: 'Geral',
+        version: 'v5.0.23',
+        title: 'Bem-vindo ao Mural Oficial de Bugs & Opiniões do BRMatched!',
+        description:
+          'Encontrou algum erro em carta, travamento de combate, problema no Online 24h ou tem uma sugestão para melhorar o jogo? Clique em "Reportar Erro / Bug" acima! Todos os jogadores podem comentar, opinar e votar nos relatos, e a equipe ADM responde aqui mesmo acompanhando o status até a correção.',
+        author: 'ADM • BRMATCHED',
+        isAdminAuthor: true,
+        votes: 1,
+        voters: ['seed-adm'],
+        createdAt: now,
+        updatedAt: now,
+        comments: [
+          {
+            id: 1,
+            author: 'ADM • BRMATCHED',
+            isAdmin: true,
+            text: 'Dica: se o erro aconteceu em uma carta ou mapa específico, diga qual Herói e Arena estavam em jogo — assim corrigimos e liberamos no Live Patch ainda mais rápido!',
+            createdAt: now,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+let reportsStore = createInitialBugReportsStore();
+
+function loadReportsStore() {
+  try {
+    if (fs.existsSync(REPORTS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(REPORTS_FILE, 'utf8'));
+      if (parsed && Array.isArray(parsed.reports)) {
+        reportsStore = {
+          nextReportId: Math.max(1, Number(parsed.nextReportId) || (parsed.reports.length + 1)),
+          nextCommentId: Math.max(1, Number(parsed.nextCommentId) || 1),
+          reports: parsed.reports,
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[BRMATCHED Reports] Falha ao carregar bug_reports.json:', err?.message || err);
+  }
+}
+
+let gistSyncTimer = null;
+function saveReportsStore() {
+  try {
+    fs.mkdirSync(REPORTS_DATA_DIR, { recursive: true });
+    fs.writeFileSync(REPORTS_FILE, JSON.stringify(reportsStore, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[BRMATCHED Reports] Falha ao salvar bug_reports.json:', err?.message || err);
+  }
+  // Espelhamento opcional em GitHub Gist (zero perda de dados em reinícios do Render)
+  const ghToken = process.env.GITHUB_TOKEN;
+  const gistId = process.env.REPORTS_GIST_ID;
+  if (ghToken && gistId && typeof fetch === 'function') {
+    clearTimeout(gistSyncTimer);
+    gistSyncTimer = setTimeout(() => {
+      fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${ghToken}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'brmatched-online-server',
+        },
+        body: JSON.stringify({
+          files: { 'bug_reports.json': { content: JSON.stringify(reportsStore, null, 2) } },
+        }),
+      }).catch(() => {});
+    }, 800);
+  }
+}
+
+async function hydrateReportsFromGistIfConfigured() {
+  const ghToken = process.env.GITHUB_TOKEN;
+  const gistId = process.env.REPORTS_GIST_ID;
+  if (!ghToken || !gistId || typeof fetch !== 'function') return;
+  try {
+    const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+      headers: {
+        Authorization: `Bearer ${ghToken}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'brmatched-online-server',
+      },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const raw = data?.files?.['bug_reports.json']?.content;
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.reports) && parsed.reports.length > 0) {
+      reportsStore = parsed;
+      saveReportsStore();
+    }
+  } catch {}
+}
+
+function publicReportView(report, voterId = '') {
+  const voters = Array.isArray(report.voters) ? report.voters : [];
+  return {
+    id: report.id,
+    category: report.category,
+    status: report.status,
+    pinned: !!report.pinned,
+    hero: report.hero || 'Geral',
+    version: report.version || 'v5.0.23',
+    title: report.title,
+    description: report.description,
+    author: report.author,
+    isAdminAuthor: !!report.isAdminAuthor,
+    votes: Number(report.votes || voters.length || 0),
+    votedByMe: !!(voterId && voters.includes(voterId)),
+    createdAt: report.createdAt,
+    updatedAt: report.updatedAt,
+    comments: (Array.isArray(report.comments) ? report.comments : []).map((c) => ({
+      id: c.id,
+      author: c.author,
+      isAdmin: !!c.isAdmin,
+      text: c.text,
+      createdAt: c.createdAt,
+    })),
+  };
+}
+
+loadReportsStore();
+hydrateReportsFromGistIfConfigured();
 
 function randomCode() {
   // Código numérico de 6 dígitos (100000–999999): fácil de ditar e digitar
@@ -93,8 +432,8 @@ function corsHeaders(req) {
   const origin = req.headers.origin;
   return {
     'Access-Control-Allow-Origin': origin && origin !== 'null' ? origin : '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key',
     'Access-Control-Max-Age': '86400',
     'X-Content-Type-Options': 'nosniff',
   };
@@ -485,7 +824,7 @@ function serveStatic(req, res, u) {
         version: '5.0.0',
         mode: 'api',
         roomsActive: rooms.size,
-        protocolVersions: [4, 5],
+        protocolVersions: [4, 5, 6],
         health: '/api/health',
       });
     }
@@ -558,26 +897,197 @@ function createOnlineServer() {
         return sendJson(req, res, 200, {
           ok: true,
           service: 'brmatched-online',
-          version: '5.2.0',
+          version: '6.0.0',
           roomsActive: rooms.size,
           publicRoomsOpen,
           connectedPlayers,
-          heroesCount: VALID_HEROES_BETA5.size,
-          mapsCount: VALID_MAPS_BETA5.size,
-          protocolVersions: [4, 5],
-          features: ['publicRooms', 'instantRematch', 'quickEmotes', 'afkTurnTimer'],
+          reportsCount: reportsStore.reports.length,
+          heroesCount: VALID_HEROES_BETA6.size,
+          mapsCount: VALID_MAPS_BETA6.size,
+          protocolVersions: [4, 5, 6],
+          features: ['publicRooms', 'instantRematch', 'quickEmotes', 'afkTurnTimer', 'bugReportsBoard', 'discordWebhooks', 'beta6HoudiniGenio'],
+          webhooks: {
+            rooms: Boolean(getRoomsWebhookUrl()),
+            bugs: Boolean(getBugsWebhookUrl()),
+          },
           retrocompat: {
             beta4: { heroes: VALID_HEROES_BETA4.size, maps: VALID_MAPS_BETA4.size },
             beta5: { heroes: VALID_HEROES_BETA5.size, maps: VALID_MAPS_BETA5.size },
+            beta6: { heroes: VALID_HEROES_BETA6.size, maps: VALID_MAPS_BETA6.size },
           },
         });
+      }
+
+      // ==================== ROTAS DO MURAL DE BUGS & OPINIÕES ====================
+      if (req.method === 'POST' && u.pathname === '/api/reports/admin/auth') {
+        if (checkRate(req, res, 'adm_auth', 20)) return;
+        const data = await readBody(req, 1024);
+        if (!isValidAdminRequest(req, data.adminKey)) {
+          return sendJson(req, res, 401, { error: 'Chave de ADM inválida.' });
+        }
+        return sendJson(req, res, 200, { ok: true, role: 'admin', label: 'ADM • BRMATCHED' });
+      }
+
+      if (req.method === 'POST' && u.pathname === '/api/reports/admin/import') {
+        if (!isValidAdminRequest(req)) return sendJson(req, res, 403, { error: 'Apenas o ADM pode importar backup.' });
+        const data = await readBody(req, 512 * 1024);
+        if (!Array.isArray(data.reports)) return sendJson(req, res, 400, { error: 'Backup inválido (esperado campo reports[]).' });
+        const maxR = data.reports.reduce((m, r) => Math.max(m, Number(r?.id) || 0), 0);
+        const maxC = data.reports.reduce((m, r) => Math.max(m, ...(Array.isArray(r?.comments) ? r.comments.map(c => Number(c?.id) || 0) : [0])), 0);
+        reportsStore = {
+          nextReportId: Math.max(Number(data.nextReportId) || 1, maxR + 1),
+          nextCommentId: Math.max(Number(data.nextCommentId) || 1, maxC + 1),
+          reports: data.reports.slice(0, 300),
+        };
+        saveReportsStore();
+        return sendJson(req, res, 200, { ok: true, count: reportsStore.reports.length });
+      }
+
+      if (req.method === 'GET' && u.pathname === '/api/reports') {
+        if (checkRate(req, res, 'reports_get', 120)) return;
+        const voterId = sanitizeName(u.searchParams.get('voterId') || '', '');
+        const list = reportsStore.reports
+          .map((r) => publicReportView(r, voterId))
+          .sort((a, b) => {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          });
+        const summary = {
+          total: list.length,
+          open: list.filter((r) => r.status !== 'corrigido').length,
+          inProgress: list.filter((r) => r.status === 'em_analise' || r.status === 'em_correcao').length,
+          fixed: list.filter((r) => r.status === 'corrigido').length,
+        };
+        return sendJson(req, res, 200, { ok: true, summary, reports: list });
+      }
+
+      if (req.method === 'POST' && u.pathname === '/api/reports') {
+        if (checkRate(req, res, 'reports_post', 15)) return;
+        const data = await readBody(req, 16 * 1024);
+        const isAdmin = isValidAdminRequest(req);
+        const category = VALID_REPORT_CATEGORIES.has(data.category) ? data.category : 'bug';
+        const title = sanitizeLongText(data.title, 120);
+        const description = sanitizeLongText(data.description, 1500);
+        const author = isAdmin ? sanitizeName(data.author, 'ADM • BRMATCHED') : sanitizeName(data.author, 'Duelista Anônimo');
+        const hero = sanitizeName(data.hero, 'Geral');
+        const version = sanitizeName(data.version, 'v5.0.23');
+        const voterId = sanitizeName(data.voterId, '');
+        if (title.length < 4) return sendJson(req, res, 400, { error: 'Digite um título com pelo menos 4 caracteres.' });
+        if (description.length < 10) return sendJson(req, res, 400, { error: 'Descreva o erro ou sugestão com pelo menos 10 caracteres.' });
+        const now = new Date().toISOString();
+        const report = {
+          id: reportsStore.nextReportId++,
+          category,
+          status: 'novo',
+          pinned: isAdmin && !!data.pinned,
+          hero,
+          version,
+          title,
+          description,
+          author: isAdmin ? 'ADM • BRMATCHED' : author,
+          isAdminAuthor: isAdmin,
+          votes: 1,
+          voters: voterId ? [voterId] : [],
+          createdAt: now,
+          updatedAt: now,
+          comments: [],
+        };
+        reportsStore.reports.unshift(report);
+        if (reportsStore.reports.length > 300) reportsStore.reports.length = 300;
+        saveReportsStore();
+        notifyDiscordNewReport(report);
+        return sendJson(req, res, 201, { ok: true, report: publicReportView(report, voterId) });
+      }
+
+      const repMatch = u.pathname.match(/^\/api\/reports\/(\d+)(?:\/(comments|vote)(?:\/(\d+))?)?$/);
+      if (repMatch) {
+        const repId = Number(repMatch[1]);
+        const sub = repMatch[2] || '';
+        const subId = repMatch[3] ? Number(repMatch[3]) : 0;
+        const idx = reportsStore.reports.findIndex((r) => r.id === repId);
+        if (idx < 0) return sendJson(req, res, 404, { error: 'Relato não encontrado.' });
+        const report = reportsStore.reports[idx];
+
+        // Comentar / opinar (público ou resposta oficial do ADM)
+        if (sub === 'comments' && !subId && req.method === 'POST') {
+          if (checkRate(req, res, 'reports_comment', 30)) return;
+          const data = await readBody(req, 8 * 1024);
+          const isAdmin = isValidAdminRequest(req);
+          const text = sanitizeLongText(data.text, 1000);
+          if (text.length < 2) return sendJson(req, res, 400, { error: 'Escreva um comentário antes de enviar.' });
+          const author = isAdmin ? 'ADM • BRMATCHED' : sanitizeName(data.author, 'Duelista');
+          const now = new Date().toISOString();
+          const comment = {
+            id: reportsStore.nextCommentId++,
+            author,
+            isAdmin,
+            text,
+            createdAt: now,
+          };
+          if (!Array.isArray(report.comments)) report.comments = [];
+          report.comments.push(comment);
+          if (isAdmin && data.newStatus && VALID_REPORT_STATUSES.has(data.newStatus)) {
+            report.status = data.newStatus;
+          }
+          report.updatedAt = now;
+          saveReportsStore();
+          notifyDiscordNewComment(report, comment);
+          return sendJson(req, res, 201, { ok: true, comment, report: publicReportView(report, sanitizeName(data.voterId, '')) });
+        }
+
+        // Excluir comentário (ADM)
+        if (sub === 'comments' && subId && req.method === 'DELETE') {
+          if (!isValidAdminRequest(req)) return sendJson(req, res, 403, { error: 'Apenas o ADM pode remover comentários.' });
+          report.comments = (report.comments || []).filter((c) => c.id !== subId);
+          report.updatedAt = new Date().toISOString();
+          saveReportsStore();
+          return sendJson(req, res, 200, { ok: true, report: publicReportView(report) });
+        }
+
+        // Votar ("Também tive esse bug / Apoiar")
+        if (sub === 'vote' && req.method === 'POST') {
+          if (checkRate(req, res, 'reports_vote', 60)) return;
+          const data = await readBody(req, 1024);
+          const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || 'anon';
+          const voterId = sanitizeName(data.voterId, '') || `ip:${ip}`;
+          if (!Array.isArray(report.voters)) report.voters = [];
+          const pos = report.voters.indexOf(voterId);
+          if (pos >= 0) {
+            report.voters.splice(pos, 1);
+            report.votes = Math.max(0, Number(report.votes || 1) - 1);
+          } else {
+            report.voters.push(voterId);
+            report.votes = Number(report.votes || 0) + 1;
+          }
+          saveReportsStore();
+          return sendJson(req, res, 200, { ok: true, report: publicReportView(report, voterId) });
+        }
+
+        // Atualizar status / fixar (ADM)
+        if (!sub && req.method === 'PATCH') {
+          if (!isValidAdminRequest(req)) return sendJson(req, res, 403, { error: 'Apenas o ADM pode alterar status ou fixar.' });
+          const data = await readBody(req, 2048);
+          if (data.status && VALID_REPORT_STATUSES.has(data.status)) report.status = data.status;
+          if (typeof data.pinned === 'boolean') report.pinned = data.pinned;
+          report.updatedAt = new Date().toISOString();
+          saveReportsStore();
+          return sendJson(req, res, 200, { ok: true, report: publicReportView(report) });
+        }
+
+        // Excluir relato (ADM)
+        if (!sub && req.method === 'DELETE') {
+          if (!isValidAdminRequest(req)) return sendJson(req, res, 403, { error: 'Apenas o ADM pode remover relatos.' });
+          reportsStore.reports.splice(idx, 1);
+          saveReportsStore();
+          return sendJson(req, res, 200, { ok: true, deletedId: repId });
+        }
       }
 
       // Listar salas públicas abertas (e partidas públicas assistíveis)
       if (req.method === 'GET' && u.pathname === '/api/rooms/public') {
         if (checkRate(req, res, 'public_list', 120)) return;
         const maxProtoParam = u.searchParams.get('protocol');
-        const maxProto = maxProtoParam ? Number(maxProtoParam) : 5;
+        const maxProto = maxProtoParam ? Number(maxProtoParam) : 6;
         return sendJson(req, res, 200, {
           ok: true,
           serverNow: Date.now(),
@@ -595,9 +1105,10 @@ function createOnlineServer() {
         const name = sanitizeName(data.playerName, 'Jogador 1');
         const turnTimerSec = VALID_TURN_TIMERS.has(Number(data.turnTimerSec)) ? Number(data.turnTimerSec) : 0;
         const isPublic = !!data.isPublic;
-        const protocolVersion = Number(data.protocolVersion) >= 5 ? 5 : 4;
-        const allowedMaps = protocolVersion >= 5 ? VALID_MAPS_BETA5 : VALID_MAPS_BETA4;
-        const allowedHeroes = protocolVersion >= 5 ? VALID_HEROES_BETA5 : VALID_HEROES_BETA4;
+        const reqProto = Number(data.protocolVersion || 4);
+        const protocolVersion = reqProto >= 6 ? 6 : (reqProto >= 5 ? 5 : 4);
+        const allowedMaps = protocolVersion >= 6 ? VALID_MAPS_BETA6 : (protocolVersion >= 5 ? VALID_MAPS_BETA5 : VALID_MAPS_BETA4);
+        const allowedHeroes = protocolVersion >= 6 ? VALID_HEROES_BETA6 : (protocolVersion >= 5 ? VALID_HEROES_BETA5 : VALID_HEROES_BETA4);
         const room = {
           code,
           phase: 'LOBBY',
@@ -631,11 +1142,55 @@ function createOnlineServer() {
           gameState: null,
         };
         rooms.set(code, room);
+        if (room.isPublic) notifyDiscordPublicRoom(room);
         return sendJson(req, res, 201, {
           roomCode: code,
           seat: 1,
           token,
           room: publicRoomView(room, 1),
+        });
+      }
+
+      // Teste manual dos Webhooks do Discord (protegido por chave ADM)
+      if (req.method === 'POST' && u.pathname === '/api/discord/test') {
+        if (!isValidAdminRequest(req)) return sendJson(req, res, 403, { error: 'Apenas o ADM pode testar webhooks.' });
+        const roomsUrl = getRoomsWebhookUrl();
+        const bugsUrl = getBugsWebhookUrl();
+        const [roomsOk, bugsOk] = await Promise.all([
+          roomsUrl
+            ? postDiscordWebhook(roomsUrl, {
+                username: 'BRMatched • Salas Online 24h',
+                avatar_url: 'https://brmatched.github.io/images/brmatched-logo-sm.png',
+                embeds: [
+                  {
+                    title: '🟢 Avisos de Salas Públicas Online 24h conectados!',
+                    description: 'A partir de agora, sempre que alguém abrir uma **Sala Pública** no BRMatched, o código e o herói vão aparecer automaticamente aqui em `#procurar-duelo`!',
+                    color: 0x10d876,
+                    timestamp: new Date().toISOString(),
+                  },
+                ],
+              })
+            : Promise.resolve(false),
+          bugsUrl
+            ? postDiscordWebhook(bugsUrl, {
+                username: 'BRMatched • Mural de Bugs',
+                avatar_url: 'https://brmatched.github.io/images/brmatched-logo-sm.png',
+                embeds: [
+                  {
+                    title: '🟢 Avisos do Mural de Bugs & Opiniões conectados!',
+                    url: 'https://brmatched.github.io/bugs',
+                    description: 'Novos relatos de bugs, opiniões da comunidade e respostas oficiais do **ADM • BRMATCHED** em `https://brmatched.github.io/bugs` serão anunciados automaticamente aqui!',
+                    color: 0xf5c542,
+                    timestamp: new Date().toISOString(),
+                  },
+                ],
+              })
+            : Promise.resolve(false),
+        ]);
+        return sendJson(req, res, 200, {
+          ok: true,
+          configured: { rooms: Boolean(roomsUrl), bugs: Boolean(bugsUrl) },
+          sent: { rooms: roomsOk, bugs: bugsOk },
         });
       }
 

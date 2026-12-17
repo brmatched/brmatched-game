@@ -893,6 +893,9 @@ function v59ChooseDiscard(victim, player, source, done) {
     if (choice && victim.hand[choice.idx]) {
       const card = victim.hand.splice(choice.idx,1)[0]; victim.discard.push(card); window.BRMatchedFX?.forcedDiscard?.(victim, fighter1, fighter2);
       addBattleLog(`${source}: ${victim.name} descartou [${card.name}].`, 'sys');
+      if (typeof brm6OnCardDiscardedByOpponent === 'function' && source && !/Ira Aprisionada|Seu Desejo|Poder Infinito|Limite/i.test(source)) {
+        brm6OnCardDiscardedByOpponent(victim, card, source);
+      }
     }
     updateArenaUI(); done();
   }, true);
@@ -1449,13 +1452,17 @@ function openInspectHandModal(targetOwner, customTitle = '👁️ OLHAR A MÃO D
   renderInspectCards(targetOwner.hand);
 }
 function brm3RevealOpponentHand(viewerPlayer, targetOwner, title, done) {
-  const human = currentGameMode === 'multi' || (currentGameMode === 'online' ? (viewerPlayer === onlineMySeat) : (viewerPlayer === 1));
-  if (human && v59CanUseDirectBoardPick(viewerPlayer)) {
-    openInspectHandModal(targetOwner, `👁️ ${title}`, done, viewerPlayer);
-    return;
-  }
-  addBattleLog(`👁️ ${title}: ${targetOwner.name} revelou a mão (${targetOwner.hand.length} carta(s)).`, viewerPlayer === 1 ? 'p1' : 'p2');
-  done();
+  const proceed = () => {
+    const human = currentGameMode === 'multi' || (currentGameMode === 'online' ? (viewerPlayer === onlineMySeat) : (viewerPlayer === 1));
+    if (human && v59CanUseDirectBoardPick(viewerPlayer)) {
+      openInspectHandModal(targetOwner, `👁️ ${title}`, done, viewerPlayer);
+      return;
+    }
+    addBattleLog(`👁️ ${title}: ${targetOwner.name} revelou a mão (${targetOwner.hand.length} carta(s)).`, viewerPlayer === 1 ? 'p1' : 'p2');
+    done();
+  };
+  if (typeof brm6CheckRevealHandCancel === 'function' && brm6CheckRevealHandCancel(viewerPlayer, targetOwner, title, proceed, done)) return;
+  proceed();
 }
 function closeInspectHandModal() {
   releaseLocalPrivateEffectViewer();
@@ -2398,7 +2405,10 @@ const LIFE_MARKER_FILES = Object.freeze({
   patroclo: 'patroclo_marcador',
   maria_sangrenta: 'bloodymary_marcador',
   sun_wukong: 'sunwukong_marcador',
-  yennenga: 'yennenga_marcador'
+  yennenga: 'yennenga_marcador',
+  houdini: 'houdini_marcador',
+  bess: 'bess_marcador',
+  genio: 'genio_marcador'
 });
 function lifeMarkerAsset(base) {
   const extensions = ['png', 'webp', 'jpg', 'jpeg', 'svg'];
@@ -2429,7 +2439,10 @@ function lifeMarkerAsset(base) {
     patroclo_marcador: 'patroclo',
     bloodymary_marcador: 'bloody mary',
     sunwukong_marcador: 'sun wukong',
-    yennenga_marcador: 'yennenga'
+    yennenga_marcador: 'yennenga',
+    houdini_marcador: 'houdini',
+    bess_marcador: 'bess',
+    genio_marcador: 'genio'
   };
   if (iconFallbackMap[base]) {
     paths.push(...extensions.map(ext => encodeURI(`LAYOUT/ICONES DOS HEROIS/${iconFallbackMap[base]}.${ext}`)));
@@ -2649,6 +2662,11 @@ function renderHeroSideCard(fighter, num) {
       clonesInReserve: Number(fighter.clonesInReserve ?? (fighter.id === 'sun_wukong' ? 3 : 0))
     };
     const badges = globalThis.BRM5_UI_HUD.brm5GetHeroHudBadges(pState, fighter, fighter.sidekicks || [], arenaObj) || [];
+    if (typeof brm6GetHeroHudBadges === 'function') {
+      (brm6GetHeroHudBadges(fighter) || []).forEach(txt => {
+        badges.push({ text: txt, variant: txt.includes('ATIVO') || txt.includes('= 4') ? 'gold' : 'default' });
+      });
+    }
     if (badges.length) {
       if (!badgeWrap) {
         badgeWrap = document.createElement('div');
@@ -2965,6 +2983,10 @@ const BATTLE_ART_THEMES = Object.freeze({
   jardins_suspensos: {
     arena: ['LAYOUT/MAPAS/fundo_jardins_suspensos', 'LAYOUT/MAPAS/fundo_sarpedon', 'LAYOUT/MAPAS/fundo_marmoreal'],
     hand: ['LAYOUT/MAPAS/handarena/jardimsuspenso_handarena', 'LAYOUT/MAPAS/handarena/jardins_suspensos_handarena', 'LAYOUT/MAPAS/handarena/marmoreal_handarena']
+  },
+  mina_rei_salomao: {
+    arena: ['LAYOUT/MAPAS/fundo_mina do rei salomão', 'LAYOUT/MAPAS/fundo_mina_rei_salomao', 'LAYOUT/MAPAS/fundo_marmoreal'],
+    hand: ['LAYOUT/MAPAS/handarena/minadoreisalomao_handarena', 'LAYOUT/MAPAS/handarena/mina_rei_salomao_handarena', 'LAYOUT/MAPAS/handarena/marmoreal_handarena']
   }
 });
 let battleThemeRevision = 0;
@@ -3187,6 +3209,7 @@ function launchBattle(forcedStartingPlayer = null) {
     fighter1 = { id: h1.id, name: h1.name, iconImg: h1.iconImg, iconFallback: h1.iconFallback, move: h1.move, range: h1.range, passive: h1.passive, sidekick: h1.sidekick, sidekicks: [], cardBack: h1.cardBack, abilityCard: h1.abilityCard, maxHp: h1.hp, hp: h1.hp, pos: startNode1, startTurnPos: startNode1, setupAnchorPos: startNode1, isHero: true, deck: createDeck(h1), hand: [], discard: [], mulliganUsed: false, size: (h1.id === 'alice' ? 'BIG' : null), form: (h1.id==='jekyll'?'JEKYLL':null), rage: (h1.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter1.owner = fighter1;
     fighter2 = { id: h2.id, name: h2.name, iconImg: h2.iconImg, iconFallback: h2.iconFallback, move: h2.move, range: h2.range, passive: h2.passive, sidekick: h2.sidekick, sidekicks: [], cardBack: h2.cardBack, abilityCard: h2.abilityCard, maxHp: h2.hp, hp: h2.hp, pos: startNode2, startTurnPos: startNode2, setupAnchorPos: startNode2, isHero: true, deck: createDeck(h2), hand: [], discard: [], mulliganUsed: false, size: (h2.id === 'alice' ? 'BIG' : null), form: (h2.id==='jekyll'?'JEKYLL':null), rage: (h2.id === 'beowulf' ? 1 : 0), fogNodes: [] }; fighter2.owner = fighter2;
     if (typeof brm5InitFighter === 'function') { brm5InitFighter(fighter1); brm5InitFighter(fighter2); }
+    if (typeof brm6InitFighter === 'function') { brm6InitFighter(fighter1); brm6InitFighter(fighter2); }
     if (typeof brm5PendingBonusAttack !== 'undefined') brm5PendingBonusAttack = null;
     
     for (let i = 0; i < 5; i++) { drawCard(fighter1, true); drawCard(fighter2, true); }
@@ -3498,7 +3521,7 @@ function getDraggableCombatActor() {
     const remaining = currentManeuverActor ? [currentManeuverActor] : maneuverFightersQueue;
     const validActors = remaining.filter(f => f?.obj?.hp > 0 && f.obj.pos >= 0);
     return validActors.map(f => ({ unit: f.obj, player: activePlayer,
-      valid: getValidMoves(f.obj, getManeuverMaxDist(f), activePlayer) }));
+      valid: (typeof brm6GetHoudiniManeuverTeleportNodes === 'function' && brm6GetHoudiniManeuverTeleportNodes(f)) || getValidMoves(f.obj, getManeuverMaxDist(f), activePlayer) }));
   }
   if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length) {
     const move = postCombatQueue[0];
@@ -3959,6 +3982,17 @@ function onCellClicked(cellId) {
     if (!currentManeuverActor) {
       setBannerLog('👣 Selecione primeiro o herói ou um ajudante disponível.', 'sys', true); return;
     }
+    const houdiniTpNodes = (typeof brm6GetHoudiniManeuverTeleportNodes === 'function') ? brm6GetHoudiniManeuverTeleportNodes(currentManeuverActor) : null;
+    if (Array.isArray(houdiniTpNodes) && houdiniTpNodes.includes(cellId)) {
+      window.BRMatchedFX?.moveUnit(currentManeuverActor.obj, currentManeuverActor.obj.pos, cellId, 'teleport');
+      currentManeuverActor.obj.pos = cellId;
+      currentManeuverActor.obj.houdiniBoostedManeuver = false;
+      if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
+      spawnFloatingText(cellId, 'ARTISTA DA FUGA!', '#f5c542');
+      addBattleLog(`🎩 ARTISTA DA FUGA: Houdini foi colocado na casa #${cellId+1} (teleporte de reforço)!`, activePlayer === 1 ? 'p1' : 'p2');
+      startNextManeuverPiece();
+      return;
+    }
     const legalRoutes = getLegalMovementRoutes(currentManeuverActor.obj, getManeuverMaxDist(currentManeuverActor), activePlayer);
     if (legalRoutes.has(cellId)) {
       const route = legalRoutes.get(cellId);
@@ -4113,6 +4147,10 @@ function applyBoostCardToManeuver(cardIdx) {
   maneuverOptionsCollapsed = false;
   playSoundEffect('boost.mp3', 720, 'triangle', 0.15);
   addBattleLog(`⚡ ${currentFighter.name} descartou [${boostCard.name}] para REFORÇAR a manobra (+${currentManeuverBoostBonus}).`, activePlayer === 1 ? 'p1' : 'p2');
+  if (typeof brm6OnManeuverBoost === 'function' && brm6OnManeuverBoost(currentFighter, boostCard, activePlayer)) {
+    updateArenaUI();
+    return;
+  }
   setBannerLog(`⚡ MANOBRA REFORÇADA: +${currentManeuverBoostBonus} espaço(s) para seus combatentes nesta manobra. Agora escolha quem movimentar.`, activePlayer === 1 ? 'p1' : 'p2', true);
   updateArenaUI();
 }
@@ -5312,6 +5350,7 @@ function playCardAction(idx) {
     if (typeof brmLogSchemeEffect === 'function') brmLogSchemeEffect(card, activePlayer, !schemeNoTarget, schemeNoTarget ? 'alvo/carta ou Fúria indisponível no momento' : '');
     if (typeof brm4ResolveScheme === 'function' && brm4ResolveScheme(owner, card, activePlayer)) return;
     if (typeof brm5ResolveScheme === 'function' && brm5ResolveScheme(owner, card, activePlayer)) return;
+    if (typeof brm6ResolveScheme === 'function' && brm6ResolveScheme(owner, card, activePlayer)) return;
 
     if(owner.id==='invisible' && card.name==='Reign of Terror') {
       const targets=getAllMyFighters(activePlayer===1?2:1);
@@ -6630,6 +6669,10 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
   if (typeof brm5CheckPreCombatChoices === 'function' && brm5CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCanceledPre, defCanceledPre, () => checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved))) {
     return;
   }
+  // Beta 6.0 — Escolhas Instantâneas e Durante o Combate (Houdini & Bess, O Gênio)
+  if (typeof brm6CheckPreCombatChoices === 'function' && brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCanceledPre, defCanceledPre, () => checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, biddingResolved, powerDiscardResolved))) {
+    return;
+  }
 
   // Cartas com efeito DURANTE O COMBATE (ex.: Second Shot) só oferecem
   // a escolha de reforço depois que as duas cartas já foram reveladas.
@@ -7048,9 +7091,19 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
     defPower = b5Ctx.defPower;
     b5ReflectDamageToAttacker = !!b5Ctx.b5ReflectDamageToAttacker;
   }
+  if (typeof brm6ApplyCombatCalculation === 'function') {
+    const b6Ctx = { owner, enemyOwner, card, defCardUsed, atkFeinted, defFeinted, atkPower, defPower, visualLogs, atkEffectNotes, defEffectNotes };
+    brm6ApplyCombatCalculation(b6Ctx);
+    atkPower = b6Ctx.atkPower;
+    defPower = b6Ctx.defPower;
+  }
   if (typeof brm5CleanCardFlags === 'function') {
     brm5CleanCardFlags(card);
     brm5CleanCardFlags(defCardUsed);
+  }
+  if (typeof brm6CleanCardFlags === 'function') {
+    brm6CleanCardFlags(card);
+    brm6CleanCardFlags(defCardUsed);
   }
   let netDamage = Math.max(0, atkPower - defPower);
   if (defCardUsed && (defCardUsed.isBewildermentNew || defCardUsed.isBewilderment) && !defFeinted) { netDamage = 0; defEffectNotes.push('dano de combate anulado'); visualLogs.push("Defesa: Ilusão! (Dano anulado)"); }
@@ -7408,6 +7461,7 @@ function finalizeCombatPhaseTwo(state) {
   state.actualDamage = state._b5YennengaDamageHandled ? (state._b5YennengaActualDmg || 0) : Math.max(0, brmHpBeforeCombat - state.tempTarget.obj.hp);
   brmCombatDamageLog(state, Math.max(0, brmHpBeforeCombat - state.tempTarget.obj.hp), brmHpBeforeCombat);
   if (state.boostApplied > 0) combatLog += ` (Reforço +${state.boostApplied})`;
+  if (typeof brm6InterceptAllPartOfTheShow === 'function') brm6InterceptAllPartOfTheShow(state);
   if (state.netDamage > 0 && state.tempTarget?.isHero && state.tempTarget.obj.hp <= 0) window.BRMatchedOptimizeFX?.ending('combat',state.tempAttacker?.player);
   if (checkGameWinner()) { brmLogCombatEffectsOutcome(state); return; }
 
@@ -7443,6 +7497,7 @@ function finalizeCombatPhaseTwo(state) {
     brm3AfterCombatCard(dCard,state,state.enemyOwner,state.tempTarget.player,false,v59AfterCombatChoices);
     if (typeof brm4AfterCombatCard === 'function') brm4AfterCombatCard(dCard,state,state.enemyOwner,state.tempTarget.player,false,v59AfterCombatChoices);
     if (typeof brm5AfterCombatCard === 'function') brm5AfterCombatCard(dCard,state,state.enemyOwner,state.tempTarget.player,false,v59AfterCombatChoices);
+    if (typeof brm6AfterCombatCard === 'function') brm6AfterCombatCard(dCard,state,state.enemyOwner,state.tempTarget.player,false,v59AfterCombatChoices);
     if (dCard.isRobinDefenders && state.enemyOwner.id === 'robinhood') {
       brmMarkCardEffect(state, 'def', 'retorno de Fora da Lei');
       v59AfterCombatChoices.push(done => brmRobinReviveOutlaw(state.enemyOwner, state.tempTarget.player, done));
@@ -7488,6 +7543,7 @@ function finalizeCombatPhaseTwo(state) {
     brm3AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
     if (typeof brm4AfterCombatCard === 'function') brm4AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
     if (typeof brm5AfterCombatCard === 'function') brm5AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
+    if (typeof brm6AfterCombatCard === 'function') brm6AfterCombatCard(aCard,state,state.owner,state.tempAttacker.player,true,v59AfterCombatChoices);
     if (aCard.isAidChosen && state.attackerWonCombat) { for (let i = 0; i < 2; i++) { if (!drawCard(state.owner)) break; } brmMarkCardEffect(state, 'atk', 'venceu e comprou 2 cartas'); combatLog += ` 🃏 Aid the Chosen One comprou 2 cartas!`; }
     if (aCard.bonusDmg && state.attackerWonCombat && state.tempTarget.obj.hp > 0) { const beforeEffectHp = state.tempTarget.obj.hp; window.BRMatchedFX?.heroAbility('medusa', state.tempTarget.obj.pos, 'gaze'); state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - aCard.bonusDmg); const bonusDealt = Math.max(0, beforeEffectHp - state.tempTarget.obj.hp); brmMarkCardEffect(state, 'atk', `venceu e causou +${bonusDealt} de dano`); if (bonusDealt > 0 && typeof brmRecordDamageDealt === 'function') brmRecordDamageDealt(state.tempAttacker.player, bonusDealt); const cardLbl = typeof brmCardDisplayName === 'function' ? brmCardDisplayName(aCard) : aCard.name; addBattleLog(`💥 DANO CAUSADO [Efeito · ${cardLbl}]: +${bonusDealt} de dano adicional em ${state.tempTarget.obj.name} (${beforeEffectHp} → ${state.tempTarget.obj.hp} PV).`, state.tempAttacker.player === 1 ? 'p1' : 'p2'); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog += ` 🐍 Olhar de Pedra causou +${aCard.bonusDmg} de dano!`; spawnFloatingText(state.tempTarget.obj.pos, `-${aCard.bonusDmg}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, bonusDealt); }
     if (aCard.adjDmgAfter && state.tempAttacker.obj.hp > 0 && state.tempAttacker.obj.pos >= 0) {
@@ -7759,6 +7815,7 @@ function brmHasPendingTurnStartAbility(nextFighter, finishedFighter) {
     return targetsInZone.length > 0;
   }
   if (typeof brm5HasTurnStartAbility === 'function' && brm5HasTurnStartAbility(nextFighter)) return true;
+  if (typeof brm6HasTurnStartAbility === 'function' && brm6HasTurnStartAbility(nextFighter)) return true;
   return false;
 }
 function brmRunTurnStartAbility(onDone = null) {
@@ -7840,6 +7897,9 @@ function brmRunTurnStartAbility(onDone = null) {
     if (typeof brm5RunTurnStartAbility === 'function' && brm5RunTurnStartAbility(nextFighter, finishedFighter, activePlayer, finish)) {
       return true;
     }
+    if (typeof brm6RunTurnStartAbility === 'function' && brm6RunTurnStartAbility(nextFighter, finishedFighter, activePlayer, finish)) {
+      return true;
+    }
   }
   finish();
   return false;
@@ -7863,6 +7923,7 @@ function switchTurn() {
   if (activePlayer === secondPlayer) brmBattleRound++;
   activePlayer = (activePlayer === 1) ? 2 : 1; actionsLeft = 2; interactionState = 'IDLE'; currentManeuverActor = null; maneuverFightersQueue = []; currentManeuverBoostBonus = 0; isSelectingBoostCard = false;
   if (typeof brm5OnTurnStartAuto === 'function') brm5OnTurnStartAuto(nextFighter);
+  if (typeof brm6OnTurnStartAuto === 'function') brm6OnTurnStartAuto(nextFighter);
   // V97.8.2: Momentous Shift usa o INÍCIO DO TURNO ATUAL,
   // inclusive para quem defende no turno do adversário.
   // Antes, apenas o jogador ativo recebia a nova referência, e uma defesa
@@ -8311,6 +8372,9 @@ function runAiTurn() {
     if (typeof brm5AiScoreScheme === 'function') {
       sScore = Math.max(sScore, brm5AiScoreScheme(ai, player, c, myFighters, enemyFighters));
     }
+    if (typeof brm6AiScoreScheme === 'function') {
+      sScore = Math.max(sScore, brm6AiScoreScheme(ai, player, c, myFighters, enemyFighters));
+    }
     if (sScore > 0) {
       sScore += brmAiLearnBonus(ai.id, 'scheme', c.name, aiDifficulty);
       if (sScore > bestSchemaScore) { bestSchemaScore = sScore; schemaIdx = i; }
@@ -8354,6 +8418,7 @@ function runAiTurn() {
               if (c.name === 'Once Upon a Time' && brm4BasketMatches(ai, 'laminas')) effVal += 3;
             }
             if (typeof brm5AiAttackBonus === 'function') effVal += brm5AiAttackBonus(ai, atk, tgt, c);
+            if (typeof brm6AiAttackBonus === 'function') effVal += brm6AiAttackBonus(ai, atk, tgt, c);
             // Cartas que não causam dano imediato não devem ser tratadas
             // como golpes certeiros na heurística de finalização.
             effVal = Math.max(0, Number(effVal) || 0);
@@ -9459,7 +9524,7 @@ function updateArenaUI(forceInitNodes = false) {
   else if (interactionState === 'WINGED_FRENZY_REVIVE' && pendingWingedFrenzyRevive) { validMoves = wingedFrenzyReviveNodes(pendingWingedFrenzyRevive.owner); }
   else if (interactionState === 'SETUP_SIDEKICKS' && currentSetupTask) { validMoves = getValidSidekickSetupNodes(currentSetupTask.fighter); }
   else if (interactionState === 'SETUP_FOG' && currentSetupTask) { validMoves = getValidFogSetupNodes(currentSetupTask.fighter); } 
-  else if (interactionState === 'MANEUVER_QUEUE' && currentManeuverActor) { validMoves = getValidMoves(currentManeuverActor.obj, getManeuverMaxDist(currentManeuverActor), activePlayer); } 
+  else if (interactionState === 'MANEUVER_QUEUE' && currentManeuverActor) { validMoves = (typeof brm6GetHoudiniManeuverTeleportNodes === 'function' && brm6GetHoudiniManeuverTeleportNodes(currentManeuverActor)) || getValidMoves(currentManeuverActor.obj, getManeuverMaxDist(currentManeuverActor), activePlayer); } 
   else if (interactionState === 'POST_COMBAT_MOVE' && postCombatQueue.length > 0) { validMoves = getValidMoves(postCombatQueue[0].unit.obj, postCombatQueue[0].dist, postCombatQueue[0].unit.player, postCombatQueue[0].ignoreEnemies); } 
   else if (interactionState === 'DIVINE_INTERVENTION_TELEPORT') { let arthurNode = fighter1.id === 'arthur' ? fighter1 : fighter2; validMoves = BOARD_NODES.map(n => n.id).filter(id => !isNodeOccupied(id) && shareZone(arthurNode.pos, id)); } 
   else if (interactionState === 'LOOKING_GLASS_TELEPORT') { validMoves = BOARD_NODES.map(n => n.id).filter(id => !isNodeOccupied(id)); }
@@ -9781,6 +9846,7 @@ function brmDiscardRandomFromVictim(victim) {
     return { ...removed, name: 'Carta aleatória', titlePt: 'Carta aleatória', boost: 2, onlinePendingServer: true };
   }
   victim.discard.push(removed);
+  if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(victim, removed, 'descarte aleatório');
   return removed;
 }
 function brmOnlineShowTurnToast(text, kind = 'turn', durationMs = 3000) {

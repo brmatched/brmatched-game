@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const cat=()=>window.BRMatchedAudioCatalog||{tracks:{},sfx:{}};
 const KEY='brmatched_v96_12_audio_tracks';
-const ARENA_TRACK_KEYS=['marmoreal','sarpedon','floresta_sherwood','yukon','soho','mansao_baskerville','heorot','jardins_suspensos'];
+const ARENA_TRACK_KEYS=['marmoreal','sarpedon','floresta_sherwood','yukon','soho','mansao_baskerville','heorot','jardins_suspensos','mina_rei_salomao'];
 const TRACK_KEYS=['menu','selection',...ARENA_TRACK_KEYS,'victory','defeat','danger'];
 // Procura primeiro a estrutura oficial; aceita também pastas herdadas do projeto.
 // Nunca presume que um arquivo existe: o erro do elemento Audio tenta a próxima opção.

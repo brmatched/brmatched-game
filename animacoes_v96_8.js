@@ -49,6 +49,7 @@
       mansao_baskerville: 'brm-ambient-baskerville',
       heorot: 'brm-ambient-heorot',
       jardins_suspensos: 'brm-ambient-jardins',
+      mina_rei_salomao: 'brm-ambient-mina',
       yukon: 'brm-ambient-yukon',
       floresta_sherwood: 'brm-ambient-sherwood',
       marmoreal: 'brm-ambient-marmoreal',
