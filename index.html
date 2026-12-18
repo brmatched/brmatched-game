@@ -56,7 +56,10 @@
           <span class="btn-ico">🃏</span> COLEÇÃO DE BARALHOS
         </button>
         <button type="button" class="btn-menu btn-menu-cream" id="btn-match-history-menu" onclick="BRMatchedMatchHistory.open(true)">
-          <span class="btn-ico">📜</span> HISTÓRICO DE PARTIDAS
+          <span class="btn-ico">🏆</span> HISTÓRICO &amp; RANKING
+        </button>
+        <button type="button" class="btn-menu btn-menu-discord" id="btn-discord-menu" onclick="brmOpenOfficialDiscord()" title="Entrar no servidor oficial do BRMatched no Discord para combinar duelos e tirar dúvidas">
+          <span class="btn-ico">💬</span> DISCORD OFICIAL (COMUNIDADE)
         </button>
         <button type="button" class="btn-menu btn-menu-cream" onclick="document.getElementById('settings-modal').classList.add('active')">
           <span class="btn-ico">⚙️</span> CONFIGURAÇÕES
@@ -93,13 +96,18 @@
     <div class="brm-mh-window">
       <div class="brm-mh-header">
         <div class="brm-mh-header-left">
-          <h2 id="brm-mh-title">📜 HISTÓRICO DE PARTIDAS</h2>
-          <span class="brm-mh-sub">Revise todos os lances, combates, danos e cartas das partidas concluídas</span>
+          <h2 id="brm-mh-title">🏆 HISTÓRICO, HERÓIS &amp; RANKING</h2>
+          <span class="brm-mh-sub">Revise partidas salvas, taxa de vitória por herói e o placar comunitário Online 24h</span>
         </div>
         <button type="button" class="brm-win-close" onclick="BRMatchedMatchHistory.close()" aria-label="Fechar histórico">✕</button>
       </div>
       <div id="brm-mh-career" class="brm-mh-career"></div>
-      <div class="brm-mh-body">
+      <div class="brm-mh-tabs" role="tablist" aria-label="Seções do histórico e ranking">
+        <button type="button" id="brm-mh-tab-matches" class="brm-mh-tab active" role="tab" aria-selected="true" onclick="BRMatchedMatchHistory.setTab('matches')">📜 Partidas Salvas</button>
+        <button type="button" id="brm-mh-tab-heroes" class="brm-mh-tab" role="tab" aria-selected="false" onclick="BRMatchedMatchHistory.setTab('heroes')">📊 Estatísticas por Herói</button>
+        <button type="button" id="brm-mh-tab-leaderboard" class="brm-mh-tab" role="tab" aria-selected="false" onclick="BRMatchedMatchHistory.setTab('leaderboard')">🌐 Ranking Online 24h</button>
+      </div>
+      <div id="brm-mh-panel-matches" class="brm-mh-body">
         <aside class="brm-mh-sidebar">
           <div class="brm-mh-sidebar-head">
             <span>ÚLTIMAS PARTIDAS</span>
@@ -124,6 +132,22 @@
           </div>
           <div id="brm-mh-log" class="brm-mh-log" role="log" aria-live="off"></div>
         </section>
+      </div>
+      <div id="brm-mh-panel-heroes" class="brm-mh-panel-scroll" hidden>
+        <div id="brm-mh-hero-stats"></div>
+      </div>
+      <div id="brm-mh-panel-leaderboard" class="brm-mh-panel-scroll" hidden>
+        <div class="brm-mh-lb-topbar">
+          <div>
+            <strong>🌐 Placar Comunitário — Servidor Online 24h</strong>
+            <span id="brm-mh-lb-meta" class="brm-mh-sub" style="display:block;">Vitória = +3 pts · Participação = +1 pt</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="brm-mh-export-btn" onclick="brmOpenOfficialDiscord()">💬 Discord (#procurar-duelo)</button>
+            <button type="button" class="brm-mh-export-btn" onclick="BRMatchedMatchHistory.refreshLeaderboard()">🔄 Atualizar</button>
+          </div>
+        </div>
+        <div id="brm-mh-lb-content"></div>
       </div>
     </div>
   </div>
@@ -1176,7 +1200,11 @@
 
       <!-- Rodapé da Entrada Online -->
       <div id="ol-entry-footer" class="ol-entry-footer">
-        <button type="button" class="ol-back-pill" onclick="BRMatchedOnline.leaveRoom(true)">← VOLTAR AO MENU</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="ol-back-pill" onclick="BRMatchedOnline.leaveRoom(true)">← VOLTAR AO MENU</button>
+          <button type="button" class="ol-back-pill ol-rank-pill" onclick="BRMatchedMatchHistory.open(false, 'leaderboard')">🏆 RANKING ONLINE</button>
+          <button type="button" class="ol-back-pill ol-discord-pill" onclick="brmOpenOfficialDiscord()">💬 PROCURAR DUELO NO DISCORD</button>
+        </div>
         <div class="ol-footer-tagline">
           <span class="ol-gold-flare left" aria-hidden="true"></span>
           <span>18 HERÓIS · 9 ARENAS · DUELOS EM TEMPO REAL</span>

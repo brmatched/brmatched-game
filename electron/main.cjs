@@ -40,7 +40,7 @@ function isTrustedExternalUrl(raw) {
   try {
     const u = new URL(raw);
     if (u.protocol !== 'https:') return false;
-    return u.hostname === 'brmatched.github.io' || u.hostname === 'github.com';
+    return u.hostname === 'brmatched.github.io' || u.hostname === 'github.com' || u.hostname === 'discord.gg' || u.hostname === 'discord.com';
   } catch {
     return false;
   }

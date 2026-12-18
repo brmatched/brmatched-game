@@ -2128,8 +2128,204 @@ function brmExportSelectedMatchHistory() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+const BRM_OFFICIAL_DISCORD_URL = 'https://discord.gg/QJt2bXkNsU';
+const BRM_DEFAULT_ONLINE_SERVER = 'https://brmatched-online.onrender.com';
+let _brmMatchHistoryTab = 'matches';
+let _brmLeaderboardCache = { fetchedAt: 0, data: null };
+
+function brmOpenOfficialDiscord() {
+  try {
+    if (typeof window !== 'undefined' && window.brmatchedDesktop?.openExternal) {
+      window.brmatchedDesktop.openExternal(BRM_OFFICIAL_DISCORD_URL).then(res => {
+        if (!res?.ok) window.open(BRM_OFFICIAL_DISCORD_URL, '_blank', 'noopener');
+      }).catch(() => window.open(BRM_OFFICIAL_DISCORD_URL, '_blank', 'noopener'));
+      return;
+    }
+    if (typeof window !== 'undefined' && typeof window.open === 'function') {
+      window.open(BRM_OFFICIAL_DISCORD_URL, '_blank', 'noopener');
+    }
+  } catch {}
+}
+
+function brmEscapeHtmlSafe(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function brmComputeLocalHeroStats(list) {
+  const byHero = new Map();
+  (Array.isArray(list) ? list : []).forEach(m => {
+    const heroId = m?.p1?.id || '';
+    const heroName = m?.p1?.name || heroId || 'Desconhecido';
+    if (!heroName) return;
+    const key = heroId || heroName.toLowerCase();
+    if (!byHero.has(key)) {
+      const def = (typeof HEROES_DATA !== 'undefined') ? HEROES_DATA.find(h => h.id === heroId) : null;
+      byHero.set(key, {
+        id: heroId,
+        name: def?.name || heroName,
+        icon: m?.p1?.icon || def?.iconImg || '',
+        matches: 0,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        dmgDealt: 0,
+        totalRounds: 0,
+      });
+    }
+    const rec = byHero.get(key);
+    rec.matches += 1;
+    if (m.outcome === 'victory') rec.wins += 1;
+    else if (m.outcome === 'defeat') rec.losses += 1;
+    else rec.draws += 1;
+    rec.dmgDealt += Number(m?.p1?.dmgDealt || 0);
+    rec.totalRounds += Number(m?.rounds || 1);
+  });
+  return Array.from(byHero.values())
+    .map(r => ({
+      ...r,
+      winRate: r.matches > 0 ? Math.round((r.wins / r.matches) * 100) : 0,
+      avgDmg: r.matches > 0 ? (r.dmgDealt / r.matches).toFixed(1) : '0.0',
+      avgRounds: r.matches > 0 ? (r.totalRounds / r.matches).toFixed(1) : '0.0',
+    }))
+    .sort((a, b) => (b.matches - a.matches) || (b.winRate - a.winRate) || (b.wins - a.wins));
+}
+
+function brmRenderHeroStatsTab(list) {
+  const wrap = document.getElementById('brm-mh-hero-stats');
+  if (!wrap) return;
+  const stats = brmComputeLocalHeroStats(list);
+  if (!stats.length) {
+    wrap.innerHTML = '<div class="brm-mh-empty">Jogue pelo menos uma partida (Offline ou Online) para acompanhar sua taxa de vitória por herói aqui!</div>';
+    return;
+  }
+  const rows = stats.map(s => {
+    const iconHtml = s.icon ? `<img src="${encodeURI(s.icon)}" alt="">` : '';
+    return `<tr>
+      <td><div class="brm-mh-hero-cell">${iconHtml}<span>${brmEscapeHtmlSafe(s.name)}</span></div></td>
+      <td><strong>${s.matches}</strong></td>
+      <td style="color:#4ade80;font-weight:800;">${s.wins}</td>
+      <td style="color:#f87171;font-weight:800;">${s.losses}</td>
+      <td>
+        <div class="brm-mh-winbar-wrap">
+          <div class="brm-mh-winbar"><span style="width:${s.winRate}%"></span></div>
+          <strong style="min-width:38px;text-align:right;color:#fde047;">${s.winRate}%</strong>
+        </div>
+      </td>
+      <td>${s.avgDmg}</td>
+      <td>${s.avgRounds}</td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML = `<table class="brm-mh-hero-table">
+    <thead><tr><th>Herói (Seu Baralho)</th><th>Partidas</th><th>Vitórias</th><th>Derrotas</th><th>Taxa de Vitória</th><th>Dano Méd.</th><th>Turnos Méd.</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function brmGetLeaderboardServerBase() {
+  try {
+    const saved = localStorage.getItem('brmatched_online_server_url');
+    if (saved && /^https?:\/\//i.test(saved.trim())) return saved.trim().replace(/\/+$/, '');
+  } catch {}
+  return BRM_DEFAULT_ONLINE_SERVER;
+}
+
+function brmRenderOnlineLeaderboardData(data) {
+  const wrap = document.getElementById('brm-mh-lb-content');
+  const meta = document.getElementById('brm-mh-lb-meta');
+  if (!wrap) return;
+  if (meta && data) {
+    meta.textContent = `${data.totalMatches || 0} duelo(s) ranqueado(s) no servidor 24h · Vitória = +3 pts · Participação = +1 pt`;
+  }
+  const players = Array.isArray(data?.topPlayers) ? data.topPlayers : [];
+  const heroes = Array.isArray(data?.topHeroes) ? data.topHeroes : [];
+
+  const playersHtml = players.length
+    ? `<table class="brm-mh-hero-table">
+        <thead><tr><th>#</th><th>Duelista</th><th>Pts</th><th>V/D</th><th>Taxa</th><th>Favorito</th></tr></thead>
+        <tbody>${players.map((p, idx) => {
+          const cls = idx === 0 ? 'top1' : (idx === 1 ? 'top2' : (idx === 2 ? 'top3' : ''));
+          return `<tr>
+            <td><span class="brm-mh-rank-badge ${cls}">${idx + 1}º</span></td>
+            <td><strong>${brmEscapeHtmlSafe(p.name)}</strong></td>
+            <td style="color:#fde047;font-weight:900;">${p.points}</td>
+            <td><span style="color:#4ade80;">${p.wins}</span>/<span style="color:#f87171;">${p.losses}</span></td>
+            <td><strong>${p.winRate}%</strong></td>
+            <td style="color:#cbd5e1;font-size:12px;">${brmEscapeHtmlSafe(p.favoriteHero || '—')}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`
+    : '<div class="brm-mh-empty">Ainda não há duelos concluídos no placar Online 24h. Abra uma sala pública ou chame alguém no Discord para estrear o ranking!</div>';
+
+  const heroesHtml = heroes.length
+    ? `<table class="brm-mh-hero-table">
+        <thead><tr><th>Herói</th><th>V/D</th><th>Taxa de Vitória</th></tr></thead>
+        <tbody>${heroes.slice(0, 18).map(h => `<tr>
+          <td><strong>${brmEscapeHtmlSafe(h.name)}</strong></td>
+          <td><span style="color:#4ade80;">${h.wins}</span>/<span style="color:#f87171;">${h.losses}</span></td>
+          <td>
+            <div class="brm-mh-winbar-wrap">
+              <div class="brm-mh-winbar"><span style="width:${h.winRate}%"></span></div>
+              <strong style="min-width:36px;text-align:right;color:#fde047;">${h.winRate}%</strong>
+            </div>
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>`
+    : '<div class="brm-mh-empty">As estatísticas globais dos 18 heróis aparecerão automaticamente conforme as partidas Online 24h forem finalizadas.</div>';
+
+  wrap.innerHTML = `<div class="brm-mh-lb-grid">
+    <div class="brm-mh-lb-card"><h3>🏆 Top Duelistas Online 24h</h3>${playersHtml}</div>
+    <div class="brm-mh-lb-card"><h3>⚔️ Heróis Mais Vitoriosos (Global)</h3>${heroesHtml}</div>
+  </div>`;
+}
+
+async function brmFetchAndRenderOnlineLeaderboard(force = false) {
+  const wrap = document.getElementById('brm-mh-lb-content');
+  if (!wrap) return;
+  const now = Date.now();
+  if (!force && _brmLeaderboardCache.data && (now - _brmLeaderboardCache.fetchedAt) < 30000) {
+    brmRenderOnlineLeaderboardData(_brmLeaderboardCache.data);
+    return;
+  }
+  wrap.innerHTML = '<div class="brm-mh-empty">🌐 Carregando placar comunitário do servidor Online 24h...</div>';
+  try {
+    const base = brmGetLeaderboardServerBase();
+    const res = await fetch(`${base}/api/leaderboard`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data?.ok) throw new Error('Resposta inválida');
+    _brmLeaderboardCache = { fetchedAt: Date.now(), data };
+    brmRenderOnlineLeaderboardData(data);
+  } catch (err) {
+    wrap.innerHTML = `<div class="brm-mh-empty">⚠️ Não foi possível carregar o Ranking Online agora (servidor acordando ou sem conexão).<br><br><button type="button" class="brm-mh-export-btn" onclick="BRMatchedMatchHistory.refreshLeaderboard()">🔄 Tentar novamente</button></div>`;
+  }
+}
+
+function brmSetMatchHistoryTab(tab = 'matches') {
+  _brmMatchHistoryTab = ['matches', 'heroes', 'leaderboard'].includes(tab) ? tab : 'matches';
+  const tabs = ['matches', 'heroes', 'leaderboard'];
+  tabs.forEach(t => {
+    const btn = document.getElementById(`brm-mh-tab-${t}`);
+    const panel = document.getElementById(`brm-mh-panel-${t}`);
+    const active = t === _brmMatchHistoryTab;
+    if (btn) {
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    if (panel) panel.hidden = !active;
+  });
+  if (_brmMatchHistoryTab === 'heroes') {
+    brmRenderHeroStatsTab(brmLoadMatchHistory());
+  } else if (_brmMatchHistoryTab === 'leaderboard') {
+    brmFetchAndRenderOnlineLeaderboard(false);
+  }
+}
+
 const BRMatchedMatchHistory = {
-  open(selectLatest = false) {
+  open(selectLatest = false, initialTab = 'matches') {
     const modal = document.getElementById('brm-match-history-modal');
     if (!modal) return;
     const list = brmLoadMatchHistory();
@@ -2139,6 +2335,8 @@ const BRMatchedMatchHistory = {
     if (searchEl) searchEl.value = '';
     if (filterEl) filterEl.value = 'all';
     brmRenderMatchHistoryModal();
+    brmRenderHeroStatsTab(list);
+    brmSetMatchHistoryTab(initialTab || 'matches');
     modal.classList.add('active');
     if (typeof playSoundEffect === 'function') playSoundEffect('click.mp3', 520, 'sine', 0.08);
   },
@@ -2146,6 +2344,8 @@ const BRMatchedMatchHistory = {
     const modal = document.getElementById('brm-match-history-modal');
     if (modal) modal.classList.remove('active');
   },
+  setTab: brmSetMatchHistoryTab,
+  refreshLeaderboard: () => brmFetchAndRenderOnlineLeaderboard(true),
   render: brmRenderMatchHistoryModal,
   exportSelected: brmExportSelectedMatchHistory,
   clearAll() {
@@ -2153,11 +2353,16 @@ const BRMatchedMatchHistory = {
     try { localStorage.removeItem(BRM_MATCH_HISTORY_KEY); } catch {}
     _brmMatchHistorySelectedId = null;
     brmRenderMatchHistoryModal();
+    brmRenderHeroStatsTab([]);
   },
   list: brmLoadMatchHistory,
+  heroStats: () => brmComputeLocalHeroStats(brmLoadMatchHistory()),
   saveCurrent: brmSaveFinishedMatchToHistory,
 };
-if (typeof window !== 'undefined') window.BRMatchedMatchHistory = BRMatchedMatchHistory;
+if (typeof window !== 'undefined') {
+  window.BRMatchedMatchHistory = BRMatchedMatchHistory;
+  window.brmOpenOfficialDiscord = brmOpenOfficialDiscord;
+}
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && document.getElementById('brm-match-history-modal')?.classList.contains('active')) {
