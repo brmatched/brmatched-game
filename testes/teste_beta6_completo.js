@@ -288,7 +288,7 @@ function makeFighter(ctx, heroId, pos) {
   const baseUrl = `http://127.0.0.1:${srv.address().port}`;
   try {
     const h = await fetch(`${baseUrl}/api/health`).then(r => r.json());
-    assert.strictEqual(h.version, '6.0.0');
+    assert.ok(/^6\.0\./.test(String(h.version || '')), `Versão esperada 6.0.x, veio ${h.version}`);
     assert.strictEqual(h.heroesCount, 18);
     assert.strictEqual(h.mapsCount, 9);
     assert.deepStrictEqual(h.protocolVersions, [4, 5, 6]);

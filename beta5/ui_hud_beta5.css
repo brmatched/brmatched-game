@@ -88,6 +88,13 @@
   color: #fefce8;
 }
 
+.b5-badge--genio-wish {
+  background: linear-gradient(135deg, #4c1d95, #9333ea 65%, #b45309);
+  border-color: #fde047;
+  color: #fef9c3;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.55);
+}
+
 /* --- 3. Overlay de Setas de Terreno Elevado (Jardins Suspensos) --- */
 .b5-high-ground-overlay {
   position: absolute;

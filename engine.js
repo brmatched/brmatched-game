@@ -3984,9 +3984,11 @@ function onCellClicked(cellId) {
     }
     const houdiniTpNodes = (typeof brm6GetHoudiniManeuverTeleportNodes === 'function') ? brm6GetHoudiniManeuverTeleportNodes(currentManeuverActor) : null;
     if (Array.isArray(houdiniTpNodes) && houdiniTpNodes.includes(cellId)) {
-      window.BRMatchedFX?.moveUnit(currentManeuverActor.obj, currentManeuverActor.obj.pos, cellId, 'teleport');
+      const fromPos = currentManeuverActor.obj.pos;
+      window.BRMatchedFX?.moveUnit(currentManeuverActor.obj, fromPos, cellId, 'teleport');
       currentManeuverActor.obj.pos = cellId;
       currentManeuverActor.obj.houdiniBoostedManeuver = false;
+      window.BRMatchedFX?.houdiniEscapeFX?.(fromPos, cellId, '🎩 Artista da Fuga!');
       if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
       spawnFloatingText(cellId, 'ARTISTA DA FUGA!', '#f5c542');
       addBattleLog(`🎩 ARTISTA DA FUGA: Houdini foi colocado na casa #${cellId+1} (teleporte de reforço)!`, activePlayer === 1 ? 'p1' : 'p2');
@@ -8730,7 +8732,9 @@ function brm4AiTryCloseTacticalDoor(mover, enemyFighters, ai) {
 function performAiManeuvers(moversIndex, myFighters, enemyFighters) {
   if (currentGameMode !== 'solo' || activePlayer !== 2 || isGameOver) return;
   const ai = fighter2; const player = fighter1;
+  if (moversIndex === 0) ai._b6AiManeuverBoostVal = 0;
   if (moversIndex >= myFighters.length || checkGameWinner()) {
+      ai._b6AiManeuverBoostVal = 0;
       if (!isGameOver && ai.id === 'jekyll' && ai.form === 'HYDE' && ai.hp > 0) {
         v59ApplyDamage(ai, 1, 'Manobra de Sr. Hyde');
         if (checkGameWinner()) { isProcessingTurn = false; return; }
@@ -8743,7 +8747,7 @@ function performAiManeuvers(moversIndex, myFighters, enemyFighters) {
   let mover = myFighters[moversIndex];
   if (mover.obj.hp <= 0 || mover.obj.pos < 0) { performAiManeuvers(moversIndex + 1, myFighters, enemyFighters); return; }
 
-  let maxDist = mover.owner.move || 2; if (ai.id === 'sinbad') maxDist += countVoyages(ai);
+  let maxDist = (mover.owner.move || 2) + (Number(ai._b6AiManeuverBoostVal) || 0); if (ai.id === 'sinbad') maxDist += countVoyages(ai);
   let validMoves = getValidMoves(mover.obj, maxDist, activePlayer); validMoves.push(mover.obj.pos); 
   let bestScore = -Infinity; let bestDest = mover.obj.pos;
   // Determinístico em empates: facilita reproduzir e depurar as partidas.
@@ -8753,6 +8757,16 @@ function performAiManeuvers(moversIndex, myFighters, enemyFighters) {
       bestScore = score;
       bestDest = destNode;
     }
+  }
+
+  // Beta 6.0 — IA de Houdini avalia usar Artista da Fuga (reforço de manobra = teleporte + efeito de reforço!)
+  if (typeof brm6AiTryHoudiniEscapeManeuver === 'function' && ai.id === 'houdini' && mover.isHero) {
+    const usedEscape = brm6AiTryHoudiniEscapeManeuver(mover, enemyFighters, ai, bestDest, bestScore, () => {
+      if (isGameOver || checkGameWinner()) { isProcessingTurn = false; return; }
+      updateArenaUI();
+      aiTimer = setTimeout(() => performAiManeuvers(moversIndex + 1, myFighters, enemyFighters), aiPresentationDelay('move'));
+    });
+    if (usedEscape) return;
   }
 
   const doorPlan = brm4AiPlanDoorManeuver(mover, maxDist, enemyFighters, ai, bestDest, bestScore);

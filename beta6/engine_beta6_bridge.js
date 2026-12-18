@@ -82,6 +82,7 @@ function brm6OnCardDiscardedByOpponent(victim, discardedCard, sourceLabel = '') 
     const pTag = victim === fighter1 ? 'p1' : 'p2';
     addBattleLog(`🎭 E A BELA BESS! Descartada por efeito de oponente${sourceLabel ? ` (${sourceLabel})` : ''}: ${victim.name} compra 1 carta!`, pTag);
     if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
+    window.BRMatchedFX?.houdiniBoostFX?.(victim.pos, '🎭 E a Bela Bess! +1 carta');
     drawCard(victim);
   }
 }
@@ -206,6 +207,7 @@ function brm6TriggerBoostEffect(owner, boostCard, ownerPlayer, contextLabel, don
       owner.hp = Math.min(owner.maxHp, owner.hp + 2);
       const rec = owner.hp - before;
       if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
+      window.BRMatchedFX?.houdiniBoostFX?.(owner.pos);
       if (rec > 0) {
         spawnFloatingText(owner.pos, `+${rec} PV`, '#2ed573');
         triggerCellAnimation(owner.pos, 'heal-anim');
@@ -223,6 +225,7 @@ function brm6TriggerBoostEffect(owner, boostCard, ownerPlayer, contextLabel, don
     if (ownerPlayer === activePlayer) {
       actionsLeft += 1;
       if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
+      window.BRMatchedFX?.houdiniBoostFX?.(owner.pos, '🎭 Reforço: +1 AÇÃO!');
       spawnFloatingText(owner.pos, '+1 AÇÃO!', '#f5c542');
       addBattleLog(`🎭 Efeito de Reforço [${boostCard.titlePt || boostCard.name}]: é o seu turno — ${owner.name} ganhou +1 ação (restantes: ${actionsLeft})!`, pTag);
       updateArenaUI();
@@ -235,6 +238,7 @@ function brm6TriggerBoostEffect(owner, boostCard, ownerPlayer, contextLabel, don
 
   if (fx === 'DRAW_1') {
     if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
+    window.BRMatchedFX?.houdiniBoostFX?.(owner.pos);
     drawCard(owner);
     addBattleLog(`🎩 Efeito de Reforço [${boostCard.titlePt || boostCard.name}]: ${owner.name} comprou 1 carta.`, pTag);
     updateArenaUI();
@@ -261,6 +265,7 @@ function brm6TriggerBoostEffect(owner, boostCard, ownerPlayer, contextLabel, don
     v59Choose(opts, ownerPlayer, `🎩 Reforço [${boostCard.titlePt || boostCard.name}]: causar 2 de dano a qualquer lutador`, pick => {
       if (pick?.target && pick.target.hp > 0) {
         if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
+        window.BRMatchedFX?.houdiniBoostFX?.(pick.target.pos);
         v59ApplyDamage(pick.target, 2, `Reforço: ${boostCard.titlePt || boostCard.name}`, ownerPlayer);
       }
       finish();
@@ -270,6 +275,7 @@ function brm6TriggerBoostEffect(owner, boostCard, ownerPlayer, contextLabel, don
 
   if (fx === 'LOOK_DISCARD_OPP') {
     if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
+    window.BRMatchedFX?.houdiniBoostFX?.(owner.pos);
     brm6LookAndDiscardOpponent(owner, ownerPlayer, `Reforço: ${boostCard.titlePt || boostCard.name}`, finish);
     return true;
   }
@@ -344,6 +350,7 @@ function brm6RunTurnStartAbility(nextFighter, finishedFighter, activeP, finish) 
       nextFighter.discard.push(dropped);
       actionsLeft += 1;
       if (typeof playBeta6Sfx === 'function') playBeta6Sfx('genio_wish');
+      window.BRMatchedFX?.genioWishFX?.(nextFighter.pos, '🧞 PODER INFINITO! +1 AÇÃO');
       spawnFloatingText(nextFighter.pos, '+1 AÇÃO!', '#a855f7');
       addBattleLog(`🧞 PODER INFINITO! ${nextFighter.name} descartou [${dropped.titlePt || dropped.name}] e ganhou +1 ação (total: ${actionsLeft} ações)!`, pTag);
       updateArenaUI();
@@ -428,15 +435,18 @@ function brm6ResolveScheme(owner, card, activeP) {
       const w = pick?.wish || 'DRAW_5';
       if (w === 'DRAW_5') {
         for (let i = 0; i < 5 && !isGameOver; i++) drawCard(owner);
+        window.BRMatchedFX?.genioWishFX?.(owner.pos, '🧞 TRÊS DESEJOS: +5 CARTAS!');
         spawnFloatingText(owner.pos, '+5 CARTAS!', '#38bdf8');
         addBattleLog(`🧞 [Três Desejos]: ${owner.name} ganhou +1 ação e comprou 5 cartas!`, pTag);
         finishScheme();
       } else if (w === 'VAL_4') {
         owner.genioWishesVal4 = true;
+        window.BRMatchedFX?.genioWishFX?.(owner.pos, '✨ TRÊS DESEJOS: TODAS AS CARTAS = 4!');
         spawnFloatingText(owner.pos, 'CARTAS = 4!', '#f5c542');
         addBattleLog(`🧞 [Três Desejos]: ${owner.name} ganhou +1 ação! Pelo resto deste turno, todas as suas cartas têm valor 4 e NÃO podem ser alteradas!`, pTag);
         finishScheme();
       } else {
+        window.BRMatchedFX?.genioWishFX?.(owner.pos, '🔥 TRÊS DESEJOS: OPONENTE DESCARTA 2!');
         spawnFloatingText(enemy.pos, 'DESCARTE 2!', '#ef4444');
         addBattleLog(`🧞 [Três Desejos]: ${owner.name} ganhou +1 ação e forçou ${enemy.name} a descartar 2 cartas!`, pTag);
         const oppPlayer = activeP === 1 ? 2 : 1;
@@ -529,10 +539,12 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
         defCardUsed._b6SmokeResolved = true;
         if (doSwap) {
           const pA = defender.pos;
-          defender.pos = bess.pos;
+          const pB = bess.pos;
+          defender.pos = pB;
           bess.pos = pA;
           tempTarget = { obj: otherObj, isHero: otherIsHero, player: defP, owner: defender };
           if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
+          window.BRMatchedFX?.houdiniEscapeFX?.(pA, pB, '🎩 Fumaça e Espelhos: troca!');
           spawnFloatingText(otherObj.pos, 'TROCA!', '#f5c542');
           addBattleLog(`🎩 [Fumaça e Espelhos]: Houdini e Bess trocaram de espaço! ${otherObj.name} assumiu a defesa.`, defP === 1 ? 'p1' : 'p2');
           updateArenaUI();
@@ -573,6 +585,7 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
       defender.hp = Math.min(defender.maxHp, defender.hp + 4);
       const rec = defender.hp - before;
       if (typeof playBeta6Sfx === 'function') playBeta6Sfx('genio_lamp');
+      window.BRMatchedFX?.genioWishFX?.(defender.pos, `🪔 De Volta à Lâmpada! +${rec} PV`);
       if (rec > 0) {
         spawnFloatingText(defender.pos, `+${rec} PV`, '#2ed573');
         triggerCellAnimation(defender.pos, 'heal-anim');
@@ -599,10 +612,12 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
         v59Choose(opts, atkP, '🎩 Fumaça e Espelhos: trocar Houdini e Bess?', pick => {
           if (pick?.swap) {
             const pA = owner.pos;
-            owner.pos = bess.pos;
+            const pB = bess.pos;
+            owner.pos = pB;
             bess.pos = pA;
             tempAttacker = { obj: otherObj, isHero: otherIsHero, player: atkP, owner };
             if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
+            window.BRMatchedFX?.houdiniEscapeFX?.(pA, pB, '🎩 Fumaça e Espelhos: troca!');
             spawnFloatingText(otherObj.pos, 'TROCA!', '#f5c542');
             addBattleLog(`🎩 [Fumaça e Espelhos]: Houdini e Bess trocaram de espaço! ${otherObj.name} assumiu o ataque.`, atkP === 1 ? 'p1' : 'p2');
             updateArenaUI();
@@ -911,6 +926,7 @@ function brm6InterceptAllPartOfTheShow(state) {
   state._b6PartOfShowRevived = true;
   const pTag = state.tempTarget.player === 1 ? 'p1' : 'p2';
   if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_revive');
+  window.BRMatchedFX?.houdiniReviveFX?.(u.pos, `🎩 PARTE DO ESPETÁCULO! ${u.name} voltou com ${restoredHp} PV!`);
   spawnFloatingText(u.pos, 'PARTE DO ESPETÁCULO! 4 PV', '#f5c542');
   triggerCellAnimation(u.pos, 'heal-anim');
   addBattleLog(`🎩 PARTE DO ESPETÁCULO! ${u.name} evitou a derrota, definiu a vida para ${restoredHp} PV e vai reaparecer em qualquer espaço!`, pTag);
@@ -947,8 +963,11 @@ function brm6AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
       });
       v59Choose(opts, player, `${label}: escolha qualquer espaço vazio para ${unitObj.name}`, pick => {
         if (pick && Number.isInteger(pick.pos)) {
+          const oldPos = unitObj.pos;
           unitObj.pos = pick.pos;
           if (typeof playBeta6Sfx === 'function') playBeta6Sfx(cardOwner.id === 'genio' ? 'genio_freed' : 'houdini_escape');
+          if (cardOwner.id === 'genio') window.BRMatchedFX?.genioFreedFX?.(oldPos, unitObj.pos, `🧞 ${label}!`);
+          else window.BRMatchedFX?.houdiniEscapeFX?.(oldPos, unitObj.pos, `🎩 ${label}!`);
           spawnFloatingText(unitObj.pos, 'TELEPORTE!', '#38bdf8');
           addBattleLog(`✨ [${label}]: ${unitObj.name} foi colocado na casa ${unitObj.pos + 1}.`, pTag);
           updateArenaUI();
@@ -1035,8 +1054,10 @@ function brm6AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
         ];
         v59Choose(opts, player, `🎩 Ato de Desaparecimento: mover ${chosenUnit.obj.name} até 3 espaços (atravessa inimigos)`, pick => {
           if (pick && Number.isInteger(pick.pos) && pick.pos >= 0) {
+            const oldPos = chosenUnit.obj.pos;
             chosenUnit.obj.pos = pick.pos;
             if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
+            window.BRMatchedFX?.houdiniEscapeFX?.(oldPos, pick.pos, '🎩 Ato de Desaparecimento!');
             addBattleLog(`🎩 [Ato de Desaparecimento]: ${chosenUnit.obj.name} moveu-se para a casa ${pick.pos + 1}.`, pTag);
             updateArenaUI();
           }
@@ -1208,6 +1229,90 @@ function brm6AiAttackBonus(ai, atk, tgt, card) {
   return bonus;
 }
 
+// IA de Houdini: avalia reforçar a manobra (Artista da Fuga) para teleportar para a melhor casa do tabuleiro
+// e disparar efeitos de reforço (+2 dano, cura +2, +1 ação, compra 1 ou olhar+descartar).
+function brm6AiTryHoudiniEscapeManeuver(mover, enemyFighters, ai, normalBestDest, normalBestScore, onDone) {
+  if (!ai || ai.id !== 'houdini' || !mover?.isHero || ai.hp <= 0 || ai.pos < 0) return false;
+  if (!Array.isArray(ai.hand) || ai.hand.length < 2) return false;
+  if (Number(ai._b6AiManeuverBoostVal || 0) > 0) return false;
+
+  const emptyNodes = BOARD_NODES.filter(n => !isNodeOccupied(n.id)).map(n => n.id);
+  if (!emptyNodes.length) return false;
+
+  let bestTpDest = mover.obj.pos;
+  let bestTpScore = normalBestScore;
+  for (const destId of emptyNodes) {
+    const sc = (typeof aiScoreManeuverDestination === 'function')
+      ? aiScoreManeuverDestination(mover, destId, enemyFighters, ai)
+      : 0;
+    if (sc > bestTpScore) {
+      bestTpScore = sc;
+      bestTpDest = destId;
+    }
+  }
+
+  const liveEnemies = (enemyFighters || []).filter(e => e?.obj && e.obj.hp > 0 && e.obj.pos >= 0);
+  const canKillWith2 = liveEnemies.some(e => e.obj.hp <= 2);
+  const oppOwner = brm6EnemyOf(ai);
+  const defCardsCount = ai.hand.filter(c => c && (c.type === 'DEFESA' || c.type === 'VERSATIL')).length;
+
+  let bestCardIdx = -1;
+  let bestCardGain = -Infinity;
+
+  ai.hand.forEach((c, idx) => {
+    if (!c) return;
+    // Evita queimar a única defesa quando está com pouca vida
+    if ((c.type === 'DEFESA' || c.type === 'VERSATIL') && defCardsCount <= 1 && ai.hp <= 7) return;
+    if (c.name === 'All Part of the Show' && ai.hp <= 6) return;
+
+    let fxVal = 0;
+    if (c.boostEffect === 'DEAL_2_ANY') fxVal = canKillWith2 ? 85 : 42;
+    else if (c.boostEffect === 'HEAL_HOUDINI_2') fxVal = (ai.hp <= ai.maxHp - 2) ? (ai.hp <= 8 ? 48 : 34) : 6;
+    else if (c.boostEffect === 'GAIN_ACTION_ON_TURN') fxVal = 40;
+    else if (c.boostEffect === 'LOOK_DISCARD_OPP') fxVal = (oppOwner?.hand?.length > 0) ? 32 : 4;
+    else if (c.boostEffect === 'DRAW_1') fxVal = (ai.deck?.length > 0) ? 24 : 2;
+    else fxVal = -18;
+
+    // Custo de perder a carta da mão (cartas muito fortes ou mão curta pesam mais)
+    const handCost = (ai.hand.length <= 3 ? 16 : (ai.hand.length >= 6 ? 2 : 8)) + (Number(c.val) || 0) * 3;
+    const netGain = fxVal - handCost;
+    if (netGain > bestCardGain) {
+      bestCardGain = netGain;
+      bestCardIdx = idx;
+    }
+  });
+
+  const posGain = bestTpScore - normalBestScore;
+  const totalGain = posGain + bestCardGain;
+  if (bestCardIdx < 0 || totalGain < 20) return false;
+  // Se nem mudou para uma casa melhor nem tem boostEffect vantajoso, não desperdiça carta
+  const chosenCard = ai.hand[bestCardIdx];
+  if (bestTpDest === mover.obj.pos && !chosenCard.boostEffect) return false;
+
+  ai.hand.splice(bestCardIdx, 1);
+  ai.discard.push(chosenCard);
+  ai._b6AiManeuverBoostVal = Math.max(1, Number(chosenCard.boost) || 1);
+
+  const oldPos = mover.obj.pos;
+  if (bestTpDest !== oldPos) {
+    mover.obj.pos = bestTpDest;
+    window.BRMatchedFX?.moveUnit?.(mover.obj, oldPos, bestTpDest, 'teleport');
+  }
+  if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
+  window.BRMatchedFX?.houdiniEscapeFX?.(oldPos, mover.obj.pos, '🎩 IA: Artista da Fuga!');
+  spawnFloatingText(mover.obj.pos, 'ARTISTA DA FUGA!', '#f5c542');
+  addBattleLog(
+    `🎩 IA ARTISTA DA FUGA! Houdini reforçou a manobra com [${chosenCard.titlePt || chosenCard.name}] (+${chosenCard.boost || 0}) e teleportou-se para a casa #${mover.obj.pos + 1}!`,
+    'p2'
+  );
+  updateArenaUI();
+
+  brm6TriggerBoostEffect(ai, chosenCard, activePlayer, 'maneuver', () => {
+    if (typeof onDone === 'function') onDone();
+  });
+  return true;
+}
+
 // ----------------------------------------------------------------------------
 // HUD BADGES BETA 6.0 (PAINEL LATERAL DO HERÓI)
 // ----------------------------------------------------------------------------
@@ -1250,5 +1355,6 @@ if (typeof globalThis !== 'undefined') {
   globalThis.brm6AfterCombatCard = brm6AfterCombatCard;
   globalThis.brm6AiScoreScheme = brm6AiScoreScheme;
   globalThis.brm6AiAttackBonus = brm6AiAttackBonus;
+  globalThis.brm6AiTryHoudiniEscapeManeuver = brm6AiTryHoudiniEscapeManeuver;
   globalThis.brm6GetHeroHudBadges = brm6GetHeroHudBadges;
 }

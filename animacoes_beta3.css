@@ -724,6 +724,128 @@
 }
 
 /* === RESPEITO ÀS CONFIGURAÇÕES DE DESEMPENHO / ACESSIBILIDADE === */
+/* === BETA 6.0 — EFEITOS EXCLUSIVOS DE HOUDINI & BESS E O GÊNIO === */
+.brm-strike-houdini { --strike-color: #f5c542; }
+.brm-strike-genio   { --strike-color: #a855f7; }
+.brm9610-victory.houdini { border-color: #f5c542; color: #fef08a; }
+.brm9610-victory.genio   { border-color: #a855f7; color: #e9d5ff; }
+
+.brm-strike-impact.brm-strike-houdini {
+  width: 130px; height: 130px;
+  filter: drop-shadow(0 0 16px #f5c542) drop-shadow(0 0 10px #38bdf8);
+}
+.brm-strike-impact.brm-strike-houdini::before {
+  border-width: 4px; border-style: double; border-color: #fde047;
+  box-shadow: 0 0 28px #f5c542, inset 0 0 18px rgba(56,189,248,.65);
+}
+.brm-strike-impact.brm-strike-genio {
+  width: 136px; height: 136px;
+  filter: drop-shadow(0 0 18px #a855f7) drop-shadow(0 0 12px #facc15);
+}
+.brm-strike-impact.brm-strike-genio::before {
+  border-width: 5px; border-style: solid; border-color: #c084fc;
+  box-shadow: 0 0 32px #a855f7, inset 0 0 20px rgba(250,204,21,.72);
+}
+
+.brm3-proj-cards {
+  width: 44px; height: 14px; border-radius: 4px;
+  background: linear-gradient(90deg, rgba(245,197,66,.2), #f5c542 48%, #ffffff 100%);
+  border: 1px solid #fef08a;
+  box-shadow: 0 0 18px #f5c542, 0 0 12px #38bdf8;
+}
+.brm3-proj-genie {
+  width: 64px; height: 16px; border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #6b21a8 26%, #a855f7 66%, #fde047 100%);
+  box-shadow: 0 0 24px #a855f7, 0 0 16px #facc15;
+}
+
+.brm6-fx-houdini-smoke {
+  position: fixed; z-index: 3365; pointer-events: none;
+  width: 96px; height: 96px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 36px;
+  border: 3px dashed #fde047;
+  background: radial-gradient(circle, rgba(254,240,138,.45) 0%, rgba(56,189,248,.28) 52%, rgba(15,23,42,.12) 78%, transparent 100%);
+  box-shadow: 0 0 28px rgba(245,197,66,.85), inset 0 0 16px rgba(56,189,248,.6);
+  animation: brm6HoudiniSmoke .96s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes brm6HoudiniSmoke {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.35) rotate(-18deg); }
+  28%  { opacity: 1; transform: translate(-50%,-50%) scale(1.16) rotate(4deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.62) rotate(18deg); }
+}
+
+.brm6-fx-houdini-revive {
+  position: fixed; z-index: 3390; pointer-events: none;
+  width: 118px; height: 118px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 46px;
+  border: 4px double #fef08a;
+  background: radial-gradient(circle, rgba(254,249,195,.7) 0%, rgba(245,158,11,.42) 50%, rgba(168,85,247,.18) 76%, transparent 100%);
+  box-shadow: 0 0 38px rgba(250,204,21,.95), inset 0 0 22px rgba(255,255,255,.75);
+  animation: brm6HoudiniSmoke 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.brm6-fx-houdini-card {
+  position: fixed; z-index: 3375; pointer-events: none;
+  width: 22px; height: 30px; border-radius: 4px;
+  display: grid; place-items: center; font-size: 13px; font-weight: 900;
+  color: #1e1b4b;
+  background: linear-gradient(145deg, #fffbeb 0%, #fde047 65%, #f59e0b 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 14px rgba(245,197,66,.9), 0 4px 10px rgba(0,0,0,.55);
+}
+
+.brm6-fx-houdini-arc,
+.brm6-fx-genio-beam {
+  position: fixed; inset: 0; z-index: 3348; pointer-events: none;
+}
+.brm6-fx-houdini-arc line {
+  stroke: #fde047; stroke-width: 4.5; stroke-linecap: round;
+  stroke-dasharray: 10 8;
+  filter: drop-shadow(0 0 8px #f5c542) drop-shadow(0 0 14px #38bdf8);
+  animation: brm3PortalBeam .8s ease-out both;
+}
+.brm6-fx-genio-beam line {
+  stroke: #c084fc; stroke-width: 6; stroke-linecap: round;
+  stroke-dasharray: 14 7;
+  filter: drop-shadow(0 0 10px #a855f7) drop-shadow(0 0 18px #facc15);
+  animation: brm3PortalBeam .84s ease-out both;
+}
+
+.brm6-fx-genio-vortex {
+  position: fixed; z-index: 3370; pointer-events: none;
+  width: 104px; height: 104px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 40px;
+  border: 3px solid #d8b4fe;
+  background: radial-gradient(circle, rgba(254,240,138,.52) 0%, rgba(168,85,247,.42) 52%, rgba(88,28,135,.22) 76%, transparent 100%);
+  box-shadow: 0 0 32px rgba(168,85,247,.95), inset 0 0 20px rgba(250,204,21,.68);
+  animation: brm6GenioVortex 1.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes brm6GenioVortex {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(.3) rotate(-60deg); }
+  30%  { opacity: 1; transform: translate(-50%,-50%) scale(1.16) rotate(22deg); }
+  72%  { opacity: .94; transform: translate(-50%,-50%) scale(1.06) rotate(75deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.58) rotate(135deg); }
+}
+
+.brm6-fx-genio-spark {
+  position: fixed; z-index: 3378; pointer-events: none;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle, #fef9c3 0%, #c084fc 55%, #7e22ce 100%);
+  box-shadow: 0 0 14px #c084fc, 0 0 8px #fde047;
+}
+
+.brm6-fx-genio-wave {
+  position: fixed; z-index: 3352; pointer-events: none;
+  width: 185px; height: 185px; border-radius: 50%;
+  border: 4px solid #c084fc;
+  background: radial-gradient(circle, rgba(192,132,252,.32), rgba(250,204,21,.2) 58%, transparent 78%);
+  box-shadow: 0 0 30px rgba(168,85,247,.88), inset 0 0 18px rgba(250,204,21,.5);
+  animation: brm3AreaWave .96s ease-out both;
+}
+
+.brm6-cell-houdini { box-shadow: 0 0 0 4px rgba(245,197,66,.85), 0 0 26px rgba(56,189,248,.75) !important; }
+.brm6-cell-genio   { box-shadow: 0 0 0 4px rgba(192,132,252,.88), 0 0 28px rgba(250,204,21,.75) !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .brm3-fx-blood-orb,.brm3-fx-fog-drift,.brm3-fx-vanish,.brm3-fx-transform,
   .brm3-fx-deduce,.brm3-fx-area,.brm3-fx-portal,.brm3-fx-portal-beam,.brm3-fog-band,
@@ -731,7 +853,9 @@
   .brm5-fx-achilles-fury,.brm5-fx-mirror-ring,.brm5-fx-mirror-shard,
   .brm5-fx-wukong-spark,.brm5-fx-wukong-cloud,.brm5-fx-shield-beam,
   .brm5-fx-door-burst,.brm5-fx-highground,.brm5-fx-bonus-attack,
-  .brm5-fx-reflect-beam,.brm5-fx-helm-beam,.brm5-fx-helm-ring {
+  .brm5-fx-reflect-beam,.brm5-fx-helm-beam,.brm5-fx-helm-ring,
+  .brm6-fx-houdini-smoke,.brm6-fx-houdini-revive,.brm6-fx-houdini-card,.brm6-fx-houdini-arc,
+  .brm6-fx-genio-vortex,.brm6-fx-genio-spark,.brm6-fx-genio-wave,.brm6-fx-genio-beam {
     display: none !important; animation: none !important;
   }
 }
@@ -758,6 +882,22 @@ body.graphics-low .brm3-fx-portal-beam,
 body.graphics-low .brm3-fog-band,
 body.graphics-low .brm3-proj,
 body.graphics-low .brm3-claw-slash,
-body.graphics-low .brm3-defense-shield {
+body.graphics-low .brm3-defense-shield,
+body.graphics-no-motion .brm6-fx-houdini-smoke,
+body.graphics-no-motion .brm6-fx-houdini-revive,
+body.graphics-no-motion .brm6-fx-houdini-card,
+body.graphics-no-motion .brm6-fx-houdini-arc,
+body.graphics-no-motion .brm6-fx-genio-vortex,
+body.graphics-no-motion .brm6-fx-genio-spark,
+body.graphics-no-motion .brm6-fx-genio-wave,
+body.graphics-no-motion .brm6-fx-genio-beam,
+body.graphics-low .brm6-fx-houdini-smoke,
+body.graphics-low .brm6-fx-houdini-revive,
+body.graphics-low .brm6-fx-houdini-card,
+body.graphics-low .brm6-fx-houdini-arc,
+body.graphics-low .brm6-fx-genio-vortex,
+body.graphics-low .brm6-fx-genio-spark,
+body.graphics-low .brm6-fx-genio-wave,
+body.graphics-low .brm6-fx-genio-beam {
   display: none !important; animation: none !important;
 }

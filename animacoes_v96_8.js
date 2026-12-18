@@ -14,7 +14,9 @@
     'achilles\' heel','calcanhar de aquiles','under achilles\' helm','sob o elmo de aquiles','the day of your doom','o dia da sua ruína','spear throw','arremesso de lança',
     'bloody, bloody, bloody','diga três vezes','broken glass','vidro estilhaçado','closer than she appears','mais perto do que parece','ghostly touch','toque fantasmagórico',
     '72 transformations','72 transformações','infinite strikes','golpes infinitos','golden chain mail','cota de malha dourada','ox form','forma de boi',
-    'rain of arrows','chuva de flechas','stallion charge','investida do garanhão','one with the land','uma com a terra','surprise volley','voleio surpresa'
+    'rain of arrows','chuva de flechas','stallion charge','investida do garanhão','one with the land','uma com a terra','surprise volley','voleio surpresa',
+    'all part of the show','parte do espetáculo','the big reveal','a grande revelação','grand escape','a grande fuga','a magician never reveals his secrets','um mágico nunca revela seus segredos',
+    'three wishes','três desejos','i am freed','eu estou livre','this is no parlor trick','isso não é truque de salão','back in the lamp','de volta à lâmpada'
   ];
   const enabled=()=>!document.hidden && !document.body.classList.contains('graphics-no-motion') && !document.body.classList.contains('graphics-low') && !(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false);
   const boardLocal=()=>$('#board-nodes-container');

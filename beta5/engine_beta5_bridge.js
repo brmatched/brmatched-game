@@ -1993,6 +1993,26 @@ function brm5GetAttackPreviewBonuses(attackerUnit, targetUnit, card, ownerOverri
     });
   }
 
+  // 6. Beta 6.0 — O Gênio: Isso Não É Truque de Salão & Três Desejos (Valor 4 inalterável!)
+  if (owner.id === 'genio' && card.name === 'This Is No Parlor Trick') {
+    items.push({
+      key: 'genio_parlor',
+      shortLabel: '🧞 = REFORÇO',
+      label: '🧞 Truque de Salão: defesa rival = valor de Reforço dela',
+      cls: 'b5-badge--genio-wish'
+    });
+  }
+  if (owner.id === 'genio' && owner.genioWishesVal4) {
+    effectiveBase = 4;
+    totalBonus = 0;
+    items.unshift({
+      key: 'genio_wish_val4',
+      shortLabel: '✨ VAL 4',
+      label: '✨ TRÊS DESEJOS: VALOR 4 INALTERÁVEL',
+      cls: 'b5-badge--genio-wish'
+    });
+  }
+
   return {
     baseVal,
     totalBonus,
@@ -2003,12 +2023,18 @@ function brm5GetAttackPreviewBonuses(attackerUnit, targetUnit, card, ownerOverri
 }
 
 function brm5BuildCardZoomBonusesHtml(card, ownerId) {
-  if (!card || (card.type !== 'ATAQUE' && card.type !== 'VERSATIL')) return '';
+  if (!card) return '';
   if (typeof isGameOver !== 'undefined' && isGameOver) return '';
   if (typeof interactionState !== 'undefined' && interactionState !== 'IDLE' && interactionState !== 'ATTACK_SELECT_ATTACKER' && interactionState !== 'ATTACK_SELECT_TARGET') return '';
   const activeOwner = typeof activePlayer !== 'undefined' ? (activePlayer === 1 ? fighter1 : fighter2) : null;
   if (!activeOwner || (ownerId && activeOwner.id !== ownerId)) return '';
   if (typeof currentGameMode !== 'undefined' && currentGameMode === 'solo' && activePlayer === 2) return '';
+  if (card.type !== 'ATAQUE' && card.type !== 'VERSATIL') {
+    if (card.type === 'DEFESA' && activeOwner.id === 'genio' && activeOwner.genioWishesVal4) {
+      return `<div class="b5-card-zoom-bonuses"><span class="b5-badge b5-badge--genio-wish">✨ TRÊS DESEJOS: VALOR 4 INALTERÁVEL</span></div>`;
+    }
+    return '';
+  }
   const prev = brm5GetAttackPreviewBonuses(
     (typeof interactionState !== 'undefined' && interactionState === 'ATTACK_SELECT_TARGET') ? tempAttacker : null,
     null,

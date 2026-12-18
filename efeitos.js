@@ -250,7 +250,9 @@ function showValueTag(nodeId, before, after) {
     aquiles:         { label:'⚔️', defLabel:'🛡️', css:'aquiles',         proj:'spear',   slash:true,  name:'Lança Solar de Aquiles' },
     maria_sangrenta: { label:'🪞', defLabel:'🪞', css:'maria_sangrenta', proj:'shard',   slash:true,  name:'Estilhaços de Bloody Mary' },
     sun_wukong:      { label:'🐒', defLabel:'☁️', css:'sun_wukong',      proj:'staff',   slash:false, name:'Bastão Ruyi de Sun Wukong' },
-    yennenga:        { label:'🏹', defLabel:'🛡️', css:'yennenga',        proj:'spear',   slash:false, name:'Lança Real de Yennenga' }
+    yennenga:        { label:'🏹', defLabel:'🛡️', css:'yennenga',        proj:'spear',   slash:false, name:'Lança Real de Yennenga' },
+    houdini:         { label:'🎩', defLabel:'🃏', css:'houdini',         proj:'cards',   slash:false, name:'Ilusão de Houdini' },
+    genio:           { label:'🧞', defLabel:'✨', css:'genio',           proj:'genie',   slash:false, name:'Poder Cósmico d\'O Gênio' }
   });
   function resolveHeroTheme(owner, piece) {
     const id = owner?.id || '';
@@ -266,6 +268,7 @@ function showValueTag(nodeId, before, after) {
     if (unitName.includes('pátroclo') || unitName.includes('patroclo')) return 'spear';
     if (unitName.includes('clone')) return 'staff';
     if (unitName.includes('wiglaf')) return 'gold';
+    if (unitName.includes('bess')) return 'cards';
     return HERO_STRIKES[atkTheme]?.proj || 'gold';
   }
   function spawnClawSlash(pt, theme) {
@@ -982,5 +985,207 @@ function showValueTag(nodeId, before, after) {
     return true;
   }
 
-  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX, highGroundFX, bonusAttackFX, goldenReflectFX, helmSwapFX, achillesFuryFX, mirrorShatterFX, wukongCloneFX, yennengaVolleyFX, yennengaShieldFX };
+  // Beta 6.0 — Efeitos exclusivos de Houdini & Bess e O Gênio (somente visuais).
+  function houdiniEscapeFX(fromNodeId, toNodeId, message = '') {
+    if (!allowed() || document.hidden) return false;
+    const from = Number.isInteger(fromNodeId) && fromNodeId >= 0 ? cellCenter(fromNodeId) : null;
+    const to = Number.isInteger(toNodeId) && toNodeId >= 0 ? cellCenter(toNodeId) : null;
+    const spawnSmoke = (pt, glyph) => {
+      const smoke = document.createElement('div');
+      smoke.className = 'brm6-fx-houdini-smoke';
+      smoke.setAttribute('aria-hidden', 'true');
+      smoke.style.left = `${pt.x}px`;
+      smoke.style.top = `${pt.y}px`;
+      smoke.innerHTML = `<span>${glyph}</span>`;
+      document.body.appendChild(smoke);
+      const done = () => smoke.remove();
+      smoke.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1050);
+    };
+    const spawnCardBurst = (pt, count = 6) => {
+      const suits = ['♠', '♥', '♦', '♣', '★', '✦'];
+      for (let i = 0; i < count; i++) {
+        const card = document.createElement('div');
+        card.className = 'brm6-fx-houdini-card';
+        card.setAttribute('aria-hidden', 'true');
+        card.textContent = suits[i % suits.length];
+        card.style.left = `${pt.x}px`;
+        card.style.top = `${pt.y}px`;
+        document.body.appendChild(card);
+        const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
+        const dist = 54 + (i % 2) * 18;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 10;
+        const rot = (i % 2 ? 1 : -1) * (160 + i * 25);
+        const done = () => card.remove();
+        if (card.animate) {
+          const anim = card.animate([
+            { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0.95 },
+            { transform: `translate(calc(-50% + ${dx * 0.65}px), calc(-50% + ${dy * 0.65}px)) scale(1.12) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.48 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.55) rotate(${rot}deg)`, opacity: 0 }
+          ], { duration: 680 + i * 35, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          anim.addEventListener('finish', done, { once: true });
+          anim.addEventListener('cancel', done, { once: true });
+        }
+        window.setTimeout(done, 1000);
+      }
+    };
+    if (from) {
+      spawnSmoke(from, '💨');
+      spawnCardBurst(from, 5);
+    }
+    if (to) {
+      window.setTimeout(() => {
+        spawnSmoke(to, '🎩');
+        spawnCardBurst(to, 6);
+        effectPulseElement(to.cell, 'brm6-cell-houdini', 980);
+      }, from && to !== from ? 130 : 0);
+    }
+    if (from && to && fromNodeId !== toNodeId) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'brm6-fx-houdini-arc');
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+      line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+      svg.appendChild(line);
+      document.body.appendChild(svg);
+      window.setTimeout(() => svg.remove(), 820);
+    }
+    if (message) toast(message, 'brm-toast-turn', 1550);
+    return true;
+  }
+
+  function houdiniReviveFX(nodeId, message = '🎩 PARTE DO ESPETÁCULO! Retornou com 4 PV!') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (c) {
+      const burst = document.createElement('div');
+      burst.className = 'brm6-fx-houdini-revive';
+      burst.setAttribute('aria-hidden', 'true');
+      burst.style.left = `${c.x}px`;
+      burst.style.top = `${c.y}px`;
+      burst.innerHTML = '<span>🎩</span>';
+      document.body.appendChild(burst);
+      const done = () => burst.remove();
+      burst.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1200);
+      houdiniEscapeFX(-1, nodeId, '');
+      areaBurst(nodeId, 'gold');
+      effectPulseElement(c.cell, 'brm6-cell-houdini', 1200);
+    }
+    if (message) toast(message, 'brm-toast-heal', 1800);
+    return true;
+  }
+
+  function houdiniBoostFX(nodeId, message = '') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (c) {
+      const suits = ['♠', '♦', '♥', '♣', '★'];
+      for (let i = 0; i < 5; i++) {
+        const card = document.createElement('div');
+        card.className = 'brm6-fx-houdini-card';
+        card.setAttribute('aria-hidden', 'true');
+        card.textContent = suits[i % suits.length];
+        card.style.left = `${c.x}px`;
+        card.style.top = `${c.y}px`;
+        document.body.appendChild(card);
+        const angle = -Math.PI * 0.85 + (Math.PI * 0.7 * i) / 4;
+        const dist = 48 + (i % 2) * 14;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 14;
+        const done = () => card.remove();
+        if (card.animate) {
+          const anim = card.animate([
+            { transform: 'translate(-50%,-50%) scale(.45) rotate(0deg)', opacity: 0.95 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.08) rotate(${(i - 2) * 55}deg)`, opacity: 0 }
+          ], { duration: 600 + i * 35, easing: 'ease-out' });
+          anim.addEventListener('finish', done, { once: true });
+          anim.addEventListener('cancel', done, { once: true });
+        }
+        window.setTimeout(done, 900);
+      }
+      effectPulseElement(c.cell, 'brm6-cell-houdini', 780);
+    }
+    if (message) toast(message, 'brm-toast-turn', 1350);
+    return true;
+  }
+
+  function genioWishFX(nodeId, message = '✨ PODER D\'O GÊNIO!') {
+    if (!allowed() || document.hidden) return false;
+    const c = cellCenter(nodeId);
+    if (c) {
+      const vortex = document.createElement('div');
+      vortex.className = 'brm6-fx-genio-vortex';
+      vortex.setAttribute('aria-hidden', 'true');
+      vortex.style.left = `${c.x}px`;
+      vortex.style.top = `${c.y}px`;
+      vortex.innerHTML = '<span>🪔</span>';
+      document.body.appendChild(vortex);
+      const done = () => vortex.remove();
+      vortex.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1200);
+
+      for (let i = 0; i < 7; i++) {
+        const spark = document.createElement('div');
+        spark.className = 'brm6-fx-genio-spark';
+        spark.setAttribute('aria-hidden', 'true');
+        spark.style.left = `${c.x}px`;
+        spark.style.top = `${c.y}px`;
+        document.body.appendChild(spark);
+        const a0 = (Math.PI * 2 * i) / 7;
+        const a1 = a0 + 1.15;
+        const r1 = 36 + (i % 3) * 10;
+        const r2 = 66 + (i % 2) * 16;
+        const doneS = () => spark.remove();
+        if (spark.animate) {
+          const anim = spark.animate([
+            { transform: 'translate(-50%,-50%) scale(.35)', opacity: 0.25 },
+            { transform: `translate(calc(-50% + ${Math.cos(a0) * r1}px), calc(-50% + ${Math.sin(a0) * r1 - 12}px)) scale(1.25)`, opacity: 1, offset: 0.45 },
+            { transform: `translate(calc(-50% + ${Math.cos(a1) * r2}px), calc(-50% + ${Math.sin(a1) * r2 - 28}px)) scale(.45)`, opacity: 0 }
+          ], { duration: 760 + i * 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          anim.addEventListener('finish', doneS, { once: true });
+          anim.addEventListener('cancel', doneS, { once: true });
+        }
+        window.setTimeout(doneS, 1100);
+      }
+      effectPulseElement(c.cell, 'brm6-cell-genio', 1100);
+    }
+    if (message) toast(message, 'brm-toast-choice', 1650);
+    return true;
+  }
+
+  function genioFreedFX(fromNodeId, toNodeId, message = '🧞 EU ESTOU LIVRE!') {
+    if (!allowed() || document.hidden) return false;
+    const from = Number.isInteger(fromNodeId) && fromNodeId >= 0 ? cellCenter(fromNodeId) : null;
+    const to = Number.isInteger(toNodeId) && toNodeId >= 0 ? cellCenter(toNodeId) : null;
+    if (from && to && fromNodeId !== toNodeId) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'brm6-fx-genio-beam');
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', from.x); line.setAttribute('y1', from.y);
+      line.setAttribute('x2', to.x); line.setAttribute('y2', to.y);
+      svg.appendChild(line);
+      document.body.appendChild(svg);
+      window.setTimeout(() => svg.remove(), 860);
+    }
+    if (to) {
+      const wave = document.createElement('div');
+      wave.className = 'brm6-fx-genio-wave';
+      wave.setAttribute('aria-hidden', 'true');
+      wave.style.left = `${to.x}px`;
+      wave.style.top = `${to.y}px`;
+      document.body.appendChild(wave);
+      const done = () => wave.remove();
+      wave.addEventListener('animationend', done, { once: true });
+      window.setTimeout(done, 1050);
+      genioWishFX(toNodeId, '');
+    }
+    if (message) toast(message, 'brm-toast-turn', 1650);
+    return true;
+  }
+
+  window.BRMatchedFX = { draw, syncDiscard, combatStart, combatResult, power, moveUnit, heroAbility, openHelp, closeHelp, turnChange, choicePrompt, cancel, heal, forcedDiscard, exhaust, combatValue, reinforce, simultaneousKO, bloodDrain, fogDrift, vanishFX, transformFX, deduceFX, secretPassage, areaBurst, rageFX, basketFX, doorFX, highGroundFX, bonusAttackFX, goldenReflectFX, helmSwapFX, achillesFuryFX, mirrorShatterFX, wukongCloneFX, yennengaVolleyFX, yennengaShieldFX, houdiniEscapeFX, houdiniReviveFX, houdiniBoostFX, genioWishFX, genioFreedFX };
 })();
