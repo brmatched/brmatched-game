@@ -124,7 +124,7 @@
       "installerIcon": "electron/icon.ico",
       "uninstallerIcon": "electron/icon.ico",
       "installerHeaderIcon": "electron/icon.ico",
-      "artifactName": "BRMATCHED-Beta-6.0.0-Setup-Windows-${arch}.${ext}"
+      "artifactName": "BRMATCHED-Beta-${version}-Setup-Windows-${arch}.${ext}"
     }
   }
 }
