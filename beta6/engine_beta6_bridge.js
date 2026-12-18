@@ -28,12 +28,14 @@ function brm6OnTurnStartAuto(nextFighter) {
 function brm6CleanCardFlags(card) {
   if (!card) return;
   delete card._b6SmokeResolved;
+  delete card._b6OnlineSmokeSwap;
   delete card._b6SleightResolved;
   delete card._b6LampResolved;
   delete card._b6IllusionOppResolved;
   delete card._b6BoostResolved;
   delete card._b6CombatBoostVal;
   delete card._b6BoostEffectsQueue;
+  delete card._b6RevealBoostCards;
 }
 
 function brm6OwnerPlayer(owner) {
@@ -139,7 +141,7 @@ function brm6LookAndDiscardOpponent(actorOwner, actorPlayer, sourceLabel, done) 
         if (pickedCard && Number.isInteger(pickedIdx) && pickedIdx >= 0 && pickedIdx < victim.hand.length) {
           victim.hand.splice(pickedIdx, 1);
           victim.discard.push(pickedCard);
-          brmOnlineQueueOpponentOp({ type: 'discardAt', index: pickedIdx, cardName: pickedCard.name });
+          brmOnlineQueueOpponentOp({ type: 'discardIndex', index: pickedIdx, alreadyInDiscard: true, cardName: pickedCard.name });
           brm6OnCardDiscardedByOpponent(victim, pickedCard, sourceLabel);
           addBattleLog(`👁️ ${sourceLabel}: ${actorOwner.name} escolheu [${pickedCard.titlePt || pickedCard.name}] para ${victim.name} descartar!`, actorPlayer === 1 ? 'p1' : 'p2');
         } else {
@@ -288,7 +290,8 @@ function brm6OnManeuverBoost(owner, boostCard, ownerPlayer) {
   addBattleLog(`🎩 ARTISTA DA FUGA! Ao reforçar a manobra, Houdini pode ser colocado em QUALQUER espaço vazio do tabuleiro!`, pTag);
   brm6TriggerBoostEffect(owner, boostCard, ownerPlayer, 'maneuver', () => {
     if (!isGameOver && interactionState === 'MANEUVER_QUEUE') {
-      setBannerLog(`🎩 ARTISTA DA FUGA ATIVO! Clique em Houdini para colocá-lo em QUALQUER espaço vazio (ou mova Bess em até ${getManeuverMaxDist({ obj: owner, isHero: false })}).`, pTag, true);
+      const bessMax = getManeuverMaxDist({ obj: owner, owner, isHero: false });
+      setBannerLog(`🎩 ARTISTA DA FUGA ATIVO! Clique em Houdini para colocá-lo em QUALQUER espaço vazio (ou mova Bess em até ${bessMax}).`, pTag, true);
       updateArenaUI();
     }
   });
@@ -332,7 +335,7 @@ function brm6RunTurnStartAbility(nextFighter, finishedFighter, activeP, finish) 
         score
       };
     }),
-    { label: 'Não usar Poder Infinito neste turno', idx: -1, score: 12 }
+    { label: 'Não usar Poder Infinito neste turno', idx: -1, stop: true, score: 12 }
   ];
 
   v59Choose(opts, activeP, '🧞 PODER INFINITO: descartar 1 carta para ganhar +1 ação? (opcional)', pick => {
@@ -475,7 +478,7 @@ function brm6ChooseBoostCard(owner, ownerPlayer, title, done, allowSkip = true) 
       score
     };
   });
-  if (allowSkip) opts.push({ label: 'Não reforçar', idx: -1, score: 16 });
+  if (allowSkip) opts.push({ label: 'Não reforçar', idx: -1, stop: true, score: 16 });
   v59Choose(opts, ownerPlayer, title, pick => {
     if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && owner.hand[pick.idx]) {
       const chosen = owner.hand.splice(pick.idx, 1)[0];
@@ -490,6 +493,26 @@ function brm6ChooseBoostCard(owner, ownerPlayer, title, done, allowSkip = true) 
 function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCanceledPre, defCanceledPre, resume) {
   const atkP = tempAttacker?.player || activePlayer;
   const defP = tempTarget?.player || (atkP === 1 ? 2 : 1);
+  const isOnline = (currentGameMode === 'online' && typeof onlineMySeat !== 'undefined');
+
+  const delegateToDefenderOnline = (fxObj, bannerMsg) => {
+    if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
+    pendingAttackCard = card;
+    pendingDefenseCard = defCardUsed;
+    pendingOnlineEffect = Object.assign({
+      controllerPlayer: defP,
+      attackCardPreview: card ? {
+        name: card.name,
+        titlePt: card.titlePt || card.name,
+        val: Number(card.val || 0),
+        img: card.img || ''
+      } : null
+    }, fxObj);
+    interactionState = 'ONLINE_DEFENDER_COMBAT_CHOICE';
+    setBannerLog(bannerMsg, 'sys', true);
+    updateArenaUI();
+    return true;
+  };
 
   const revealFirst = (label, next) => {
     if (typeof brmShowPreCombatReveal === 'function') brmShowPreCombatReveal(card, defCardUsed, label);
@@ -500,26 +523,42 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
   if (defCardUsed?.name === 'Smoke and Mirrors' && defender?.id === 'houdini' && !defCanceledPre && !defCardUsed._b6SmokeResolved) {
     const bess = (defender.sidekicks || []).find(s => s && s.hp > 0 && s.pos >= 0);
     if (bess && defender.hp > 0 && defender.pos >= 0) {
-      defCardUsed._b6SmokeResolved = true;
       const otherIsHero = !tempTarget.isHero;
       const otherObj = otherIsHero ? defender : bess;
+      const applySmokeSwap = (doSwap) => {
+        defCardUsed._b6SmokeResolved = true;
+        if (doSwap) {
+          const pA = defender.pos;
+          defender.pos = bess.pos;
+          bess.pos = pA;
+          tempTarget = { obj: otherObj, isHero: otherIsHero, player: defP, owner: defender };
+          if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
+          spawnFloatingText(otherObj.pos, 'TROCA!', '#f5c542');
+          addBattleLog(`🎩 [Fumaça e Espelhos]: Houdini e Bess trocaram de espaço! ${otherObj.name} assumiu a defesa.`, defP === 1 ? 'p1' : 'p2');
+          updateArenaUI();
+        }
+        resume();
+      };
+      if (defCardUsed._b6OnlineSmokeSwap !== undefined) {
+        const doSwap = !!defCardUsed._b6OnlineSmokeSwap;
+        delete defCardUsed._b6OnlineSmokeSwap;
+        applySmokeSwap(doSwap);
+        return true;
+      }
+      if (isOnline && defP !== onlineMySeat) {
+        return delegateToDefenderOnline(
+          { type: 'B6_SMOKE_DEF', currentDefName: tempTarget.obj.name, otherName: otherObj.name, currentDefHp: tempTarget.obj.hp },
+          `🎩 Fumaça e Espelhos: aguardando ${defender.name} decidir se troca Houdini ↔ Bess (Online)...`
+        );
+      }
+      defCardUsed._b6SmokeResolved = true;
       const opts = [
         { label: `🎩 Trocar Houdini ↔ Bess (${otherObj.name} assume a defesa!)`, swap: true, score: tempTarget.obj.hp <= 5 ? 45 : 15 },
         { label: `Manter ${tempTarget.obj.name} na defesa`, swap: false, score: 20 }
       ];
       revealFirst('Fumaça e Espelhos (INSTANTÂNEO)', () => {
         v59Choose(opts, defP, '🎩 Fumaça e Espelhos: trocar Houdini e Bess?', pick => {
-          if (pick?.swap) {
-            const pA = defender.pos;
-            defender.pos = bess.pos;
-            bess.pos = pA;
-            tempTarget = { obj: otherObj, isHero: otherIsHero, player: defP, owner: defender };
-            if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
-            spawnFloatingText(otherObj.pos, 'TROCA!', '#f5c542');
-            addBattleLog(`🎩 [Fumaça e Espelhos]: Houdini e Bess trocaram de espaço! ${otherObj.name} assumiu a defesa.`, defP === 1 ? 'p1' : 'p2');
-            updateArenaUI();
-          }
-          resume();
+          applySmokeSwap(!!pick?.swap);
         });
       });
       return true;
@@ -590,7 +629,7 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
           handPickOwner: owner,
           score: (Number(c.val) || 0) * 15 + (c.name === 'The Big Reveal' ? 18 : 0)
         })),
-        { label: 'Manter Prestidigitação (Ataque 1)', idx: -1, score: 5 }
+        { label: 'Manter Prestidigitação (Ataque 1)', idx: -1, stop: true, score: 5 }
       ];
       revealFirst('Prestidigitação (INSTANTÂNEO)', () => {
         v59Choose(opts, atkP, '🎩 Prestidigitação: retornar à mão e jogar outra carta?', pick => {
@@ -619,8 +658,14 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
 
   // --- 5. IMEDIATAMENTE (ATACANTE): Uma Ilusão do Meu Próprio Desenho — oponente pode REFORÇAR a carta dele ---
   if (card?.name === 'An Illusion of My Own Design' && owner?.id === 'houdini' && !atkCanceledPre && !card._b6IllusionOppResolved) {
-    card._b6IllusionOppResolved = true;
-    if (defCardUsed && defender?.hand?.length > 0 && !(currentGameMode === 'online' && defP !== onlineMySeat)) {
+    if (defCardUsed && defender?.hand?.length > 0) {
+      if (isOnline && defP !== onlineMySeat) {
+        return delegateToDefenderOnline(
+          { type: 'B6_ILLUSION_DEF_BOOST', defCardTitle: defCardUsed.titlePt || defCardUsed.name },
+          `⚡ Uma Ilusão: aguardando ${defender.name} decidir se reforça a defesa (Online)...`
+        );
+      }
+      card._b6IllusionOppResolved = true;
       revealFirst('Uma Ilusão do Meu Próprio Desenho (IMEDIATAMENTE)', () => {
         brm6ChooseBoostCard(defender, defP, `⚡ Uma Ilusão: ${defender.name} pode REFORÇAR [${defCardUsed.titlePt || defCardUsed.name}]`, chosen => {
           if (chosen) {
@@ -635,12 +680,19 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
       });
       return true;
     }
+    card._b6IllusionOppResolved = true;
   }
 
   // --- 6. DURANTE O COMBATE (DEFENSOR): A Grande Fuga (pode REFORÇAR) ---
   if (defCardUsed?.name === 'Grand Escape' && defender?.id === 'houdini' && !defCanceledPre && !defCardUsed._b6BoostResolved) {
-    defCardUsed._b6BoostResolved = true;
-    if (defender.hand.length > 0 && !(currentGameMode === 'online' && defP !== onlineMySeat)) {
+    if (defender.hand.length > 0) {
+      if (isOnline && defP !== onlineMySeat) {
+        return delegateToDefenderOnline(
+          { type: 'B6_GRAND_ESCAPE_DEF_BOOST' },
+          `🎩 A Grande Fuga: aguardando ${defender.name} decidir se reforça a defesa (Online)...`
+        );
+      }
+      defCardUsed._b6BoostResolved = true;
       revealFirst('A Grande Fuga (DURANTE O COMBATE)', () => {
         brm6ChooseBoostCard(defender, defP, '🎩 A Grande Fuga: descartar 1 carta para REFORÇAR esta defesa?', chosen => {
           if (chosen) {
@@ -655,6 +707,7 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
       });
       return true;
     }
+    defCardUsed._b6BoostResolved = true;
   }
 
   // --- 7. DURANTE O COMBATE (ATACANTE): Floreio / Uma Ilusão do Meu Próprio Desenho (pode REFORÇAR 1x) ---
@@ -710,41 +763,117 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
 }
 
 // ----------------------------------------------------------------------------
+// HANDLER NO PC DO DEFENSOR PARA ESCOLHAS ONLINE BETA 6.0
+// ----------------------------------------------------------------------------
+function brm6HandleOnlineDefenderChoice(fx, myFighter, onlineSeat, sendBackToResolve) {
+  if (!fx || !fx.type || !String(fx.type).startsWith('B6_')) return false;
+  const finishSend = (tag) => {
+    if (typeof brmHidePreCombatReveal === 'function') brmHidePreCombatReveal();
+    if (isGameOver) {
+      brmOnlineActiveDefenderChoiceKey = '';
+      pendingOnlineEffect = null;
+      if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {
+        if (typeof window.BRMatchedOnline.pushStateNow === 'function') window.BRMatchedOnline.pushStateNow(tag + '-ko');
+        else window.BRMatchedOnline.scheduleSync(tag + '-ko');
+      }
+      return;
+    }
+    sendBackToResolve(tag);
+  };
+  const runAfterOnlineReveal = (label, openFn) => {
+    const atkPreview = fx.attackCardPreview || pendingAttackCard;
+    if (atkPreview && typeof brmRevealCardsBeforeCombatChoice === 'function') {
+      brmRevealCardsBeforeCombatChoice(atkPreview, pendingDefenseCard, label, openFn);
+    } else {
+      openFn();
+    }
+    return true;
+  };
+
+  if (fx.type === 'B6_SMOKE_DEF' && pendingDefenseCard) {
+    return runAfterOnlineReveal('Fumaça e Espelhos (INSTANTÂNEO)', () => {
+      v59Choose([
+        { label: `🎩 Trocar Houdini ↔ Bess (${fx.otherName || 'Outro'} assume a defesa!)`, swap: true, score: (Number(fx.currentDefHp) || 10) <= 5 ? 45 : 15 },
+        { label: `Manter ${fx.currentDefName || 'atual'} na defesa`, swap: false, score: 20 }
+      ], onlineSeat, '🎩 Fumaça e Espelhos: trocar Houdini e Bess?', pick => {
+        pendingDefenseCard._b6OnlineSmokeSwap = !!pick?.swap;
+        finishSend('b6-smoke-def-chosen');
+      });
+    });
+  }
+
+  if (fx.type === 'B6_ILLUSION_DEF_BOOST' && pendingAttackCard && pendingDefenseCard) {
+    return runAfterOnlineReveal('Uma Ilusão do Meu Próprio Desenho (IMEDIATAMENTE)', () => {
+      brm6ChooseBoostCard(myFighter, onlineSeat, `⚡ Uma Ilusão: ${myFighter.name} pode REFORÇAR [${fx.defCardTitle || pendingDefenseCard.titlePt || pendingDefenseCard.name}]`, chosen => {
+        pendingAttackCard._b6IllusionOppResolved = true;
+        if (chosen) {
+          const bVal = Number(chosen.boost) || 0;
+          pendingDefenseCard._b6CombatBoostVal = Number(pendingDefenseCard._b6CombatBoostVal || 0) + bVal;
+          addBattleLog(`⚡ [Uma Ilusão]: ${myFighter.name} reforçou a defesa com [${chosen.titlePt || chosen.name}] (+${bVal})!`, onlineSeat === 1 ? 'p1' : 'p2');
+          brm6TriggerBoostEffect(myFighter, chosen, onlineSeat, 'combat', () => finishSend('b6-illusion-boost-chosen'));
+          return;
+        }
+        finishSend('b6-illusion-boost-skipped');
+      });
+    });
+  }
+
+  if (fx.type === 'B6_GRAND_ESCAPE_DEF_BOOST' && pendingDefenseCard) {
+    return runAfterOnlineReveal('A Grande Fuga (DURANTE O COMBATE)', () => {
+      brm6ChooseBoostCard(myFighter, onlineSeat, '🎩 A Grande Fuga: descartar 1 carta para REFORÇAR esta defesa?', chosen => {
+        pendingDefenseCard._b6BoostResolved = true;
+        if (chosen) {
+          const bVal = Number(chosen.boost) || 0;
+          pendingDefenseCard._b6CombatBoostVal = Number(pendingDefenseCard._b6CombatBoostVal || 0) + bVal;
+          addBattleLog(`🎩 [A Grande Fuga]: ${myFighter.name} reforçou com [${chosen.titlePt || chosen.name}] (+${bVal})!`, onlineSeat === 1 ? 'p1' : 'p2');
+          brm6TriggerBoostEffect(myFighter, chosen, onlineSeat, 'combat', () => finishSend('b6-grand-escape-boost-chosen'));
+          return;
+        }
+        finishSend('b6-grand-escape-boost-skipped');
+      });
+    });
+  }
+
+  return false;
+}
+
+// ----------------------------------------------------------------------------
 // CÁLCULO DE COMBATE BETA 6.0 (REFORÇOS, TRUQUE DE SALÃO, TRÊS DESEJOS = 4)
+// Ordem oficial Unmatched DURANTE O COMBATE: Defensor resolve ANTES do Atacante.
 // ----------------------------------------------------------------------------
 function brm6ApplyCombatCalculation(ctx) {
   if (!ctx) return;
   const { owner, enemyOwner, card, defCardUsed, atkFeinted, defFeinted, visualLogs, atkEffectNotes, defEffectNotes } = ctx;
 
-  // 1) Reforços de combate (Houdini ou oponente via Uma Ilusão)
-  if (card && Number(card._b6CombatBoostVal) > 0 && !atkFeinted) {
-    const b = Number(card._b6CombatBoostVal);
-    ctx.atkPower += b;
-    atkEffectNotes.push(`Reforço de combate +${b}`);
-    visualLogs.push(`${card.titlePt || card.name}: reforçado em +${b}!`);
-  }
-  if (defCardUsed && Number(defCardUsed._b6CombatBoostVal) > 0 && !defFeinted) {
-    const b = Number(defCardUsed._b6CombatBoostVal);
-    ctx.defPower += b;
-    defEffectNotes.push(`Reforço de combate +${b}`);
-    visualLogs.push(`${defCardUsed.titlePt || defCardUsed.name}: defesa reforçada em +${b}!`);
-  }
-
-  // 2) O Gênio — Isso Não É Truque de Salão (valor da carta do oponente = valor de REFORÇO dela)
-  if (card?.name === 'This Is No Parlor Trick' && owner?.id === 'genio' && !atkFeinted && defCardUsed) {
-    if (!enemyOwner?.genioWishesVal4) {
-      const boostVal = Number(defCardUsed.boost) || 0;
-      ctx.defPower = boostVal;
-      atkEffectNotes.push(`defesa do oponente = Reforço (${boostVal})`);
-      visualLogs.push(`Isso Não É Truque de Salão: valor da defesa ajustado para o Reforço (${boostVal})!`);
+  // 1) DURANTE O COMBATE DO DEFENSOR (resolve primeiro):
+  if (defCardUsed && !defFeinted) {
+    if (Number(defCardUsed._b6CombatBoostVal) > 0) {
+      const b = Number(defCardUsed._b6CombatBoostVal);
+      ctx.defPower += b;
+      defEffectNotes.push(`Reforço de combate +${b}`);
+      visualLogs.push(`${defCardUsed.titlePt || defCardUsed.name}: defesa reforçada em +${b}!`);
     }
-  }
-  if (defCardUsed?.name === 'This Is No Parlor Trick' && enemyOwner?.id === 'genio' && !defFeinted && card) {
-    if (!owner?.genioWishesVal4) {
+    if (defCardUsed.name === 'This Is No Parlor Trick' && enemyOwner?.id === 'genio' && card && !owner?.genioWishesVal4) {
       const boostVal = Number(card.boost) || 0;
       ctx.atkPower = boostVal;
       defEffectNotes.push(`ataque do oponente = Reforço (${boostVal})`);
       visualLogs.push(`Isso Não É Truque de Salão: valor do ataque ajustado para o Reforço (${boostVal})!`);
+    }
+  }
+
+  // 2) DURANTE O COMBATE DO ATACANTE (resolve depois do defensor):
+  if (card && !atkFeinted) {
+    if (Number(card._b6CombatBoostVal) > 0) {
+      const b = Number(card._b6CombatBoostVal);
+      ctx.atkPower += b;
+      atkEffectNotes.push(`Reforço de combate +${b}`);
+      visualLogs.push(`${card.titlePt || card.name}: reforçado em +${b}!`);
+    }
+    if (card.name === 'This Is No Parlor Trick' && owner?.id === 'genio' && defCardUsed && !enemyOwner?.genioWishesVal4) {
+      const boostVal = Number(defCardUsed.boost) || 0;
+      ctx.defPower = boostVal;
+      atkEffectNotes.push(`defesa do oponente = Reforço (${boostVal})`);
+      visualLogs.push(`Isso Não É Truque de Salão: valor da defesa ajustado para o Reforço (${boostVal})!`);
     }
   }
 
@@ -1115,6 +1244,7 @@ if (typeof globalThis !== 'undefined') {
   globalThis.brm6RunTurnStartAbility = brm6RunTurnStartAbility;
   globalThis.brm6ResolveScheme = brm6ResolveScheme;
   globalThis.brm6CheckPreCombatChoices = brm6CheckPreCombatChoices;
+  globalThis.brm6HandleOnlineDefenderChoice = brm6HandleOnlineDefenderChoice;
   globalThis.brm6ApplyCombatCalculation = brm6ApplyCombatCalculation;
   globalThis.brm6InterceptAllPartOfTheShow = brm6InterceptAllPartOfTheShow;
   globalThis.brm6AfterCombatCard = brm6AfterCombatCard;

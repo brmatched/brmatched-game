@@ -7024,7 +7024,7 @@ function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   }
   // Assalto na Estrada cancela os efeitos do defensor (exceto cartas imunes de Sherlock) e IGNORA sua defesa.
   if (card.isRobinRobbery && !atkFeinted) {
-    if (!(enemyOwner.id === 'sherlock' && defCardUsed?.who !== 'ANY')) defFeinted = true;
+    if (!defCardUsed?.uncancellable && !(enemyOwner.id === 'sherlock' && defCardUsed?.who !== 'ANY')) defFeinted = true;
     defPower = 0;
     atkEffectNotes.push('ignorou defesa e cancelou efeitos do defensor');
     visualLogs.push('Assalto na Estrada: defesa ignorada e efeitos canceláveis anulados.');
@@ -7457,7 +7457,7 @@ function finalizeCombatPhaseTwo(state) {
     triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim');
   } else if (state._b5YennengaDamageHandled) {
     combatLog = `⚔️ ATAQUE VENCEU! Dano distribuído pela Passiva de Yennenga (${state._b5YennengaActualDmg || 0} em Yennenga)!`;
-  } else if (state.defenderWonCombat) { combatLog = `🛡️ DEFESA VENCEU! [${state.defCardUsed ? state.defCardUsed.name : 'Sem defesa'}: ${state.defPower}] bloqueou [${state.card.name}: ${state.atkPower}]!`; spawnFloatingText(state.tempTarget.obj.pos, 'DEFENDIDO!', '#00e5ff'); } else { state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - state.netDamage); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero) killSidekick(state.tempTarget.obj); combatLog = `⚔️ ATAQUE VENCEU! ${state.netDamage} de dano em ${state.tempTarget.obj.name}!`; spawnFloatingText(state.tempTarget.obj.pos, `-${state.netDamage}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, state.netDamage); }
+  } else if (state.defenderWonCombat) { combatLog = `🛡️ DEFESA VENCEU! [${state.defCardUsed ? state.defCardUsed.name : 'Sem defesa'}: ${state.defPower}] bloqueou [${state.card.name}: ${state.atkPower}]!`; spawnFloatingText(state.tempTarget.obj.pos, 'DEFENDIDO!', '#00e5ff'); } else { state.tempTarget.obj.hp = Math.max(0, state.tempTarget.obj.hp - state.netDamage); if (state.tempTarget.obj.hp === 0 && !state.tempTarget.isHero && state.defCardUsed?.name !== 'All Part of the Show') killSidekick(state.tempTarget.obj); combatLog = `⚔️ ATAQUE VENCEU! ${state.netDamage} de dano em ${state.tempTarget.obj.name}!`; spawnFloatingText(state.tempTarget.obj.pos, `-${state.netDamage}`, '#ef4444'); triggerCellAnimation(state.tempTarget.obj.pos, 'damage-anim'); if (typeof brm4OnUnitDamaged === 'function') brm4OnUnitDamaged(state.tempTarget.obj, state.netDamage); }
   state.actualDamage = state._b5YennengaDamageHandled ? (state._b5YennengaActualDmg || 0) : Math.max(0, brmHpBeforeCombat - state.tempTarget.obj.hp);
   brmCombatDamageLog(state, Math.max(0, brmHpBeforeCombat - state.tempTarget.obj.hp), brmHpBeforeCombat);
   if (state.boostApplied > 0) combatLog += ` (Reforço +${state.boostApplied})`;
@@ -10402,6 +10402,9 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
     const runDeferredDefenderChoice = () => {
       if (isGameOver || interactionState !== 'ONLINE_DEFENDER_COMBAT_CHOICE') { brmOnlineActiveDefenderChoiceKey = ''; return; }
     if (typeof brm5HandleOnlineDefenderChoice === 'function' && brm5HandleOnlineDefenderChoice(fx, myFighter, onlineMySeat, sendBackToResolve)) {
+      return;
+    }
+    if (typeof brm6HandleOnlineDefenderChoice === 'function' && brm6HandleOnlineDefenderChoice(fx, myFighter, onlineMySeat, sendBackToResolve)) {
       return;
     }
     if (fx.type === 'DO_MY_BIDDING' && pendingDefenseCard && Array.isArray(fx.options) && fx.options.length) {
