@@ -390,6 +390,11 @@
 
     if (!prevBoth && hasBothPlayers(room) && room.phase === 'LOBBY') {
       setStatus('🎉 Os dois jogadores estão na sala! Escolham seus heróis (ou 🎲 Aleatório), a arena e cliquem em CONFIRMAR PRONTO.', 'ok');
+      if (typeof playSoundEffect === 'function') playSoundEffect('confirm.mp3', 740, 'sine', 0.24);
+      try { window.BRMatchedDesktop?.flashFrame?.(true); } catch {}
+      if (typeof document !== 'undefined' && (document.hidden || !document.hasFocus?.())) {
+        document.title = '🎉 ADVERSÁRIO ENTROU! — BRMATCHED';
+      }
     }
 
     if (state.inMatch && (room.chat?.length || 0) > prevChatLen) {

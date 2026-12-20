@@ -160,6 +160,18 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
 
+    ipcMain.on('brmatched:flash-frame', (_event, flag) => {
+      if (win.isDestroyed()) return;
+      if (flag) {
+        if (!win.isFocused()) win.flashFrame(true);
+      } else {
+        win.flashFrame(false);
+      }
+    });
+    win.on('focus', () => {
+      if (!win.isDestroyed()) win.flashFrame(false);
+    });
+
     // Auto-ajuste de vídeo para notebooks e monitores com resolução menor ou escala DPI alta (125%-150%).
     // Em monitores Full HD (100% DPI) ou maiores (ultrawide/QHD/4K), mantém exatamente 100% (1.0).
     let lastZoom = 1;

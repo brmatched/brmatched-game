@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('BRMatchedDesktop', Object.freeze({
   isDesktop: true,
   quit: () => ipcRenderer.send('brmatched:quit'),
+  flashFrame: (flag = true) => ipcRenderer.send('brmatched:flash-frame', !!flag),
   openExternal: (url) => ipcRenderer.invoke('brmatched:open-external', url),
   getUpdateStatus: () => ipcRenderer.invoke('brmatched:update:status'),
   checkForUpdates: () => ipcRenderer.invoke('brmatched:update:check'),

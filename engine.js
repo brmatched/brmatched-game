@@ -10134,8 +10134,9 @@ function brmOnlineShowTurnToast(text, kind = 'turn', durationMs = 3000) {
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('focus', () => {
-    if (typeof document !== 'undefined' && /^(🔔|🛡️)/.test(document.title || '')) {
-      document.title = 'BRMATCHED — Beta 4.0 (Salas Online 24h)';
+    window.BRMatchedDesktop?.flashFrame?.(false);
+    if (typeof document !== 'undefined' && /^(🔔|🛡️|🎉)/.test(document.title || '')) {
+      document.title = 'BRMATCHED — Beta 6.0 (Salas Online 24h)';
     }
   });
 }
@@ -10145,17 +10146,24 @@ function brmOnlineNotifyTurnIfNeeded() {
   const sig = `${activePlayer}:${interactionState}:${waitingNow}`;
   if (!waitingNow && (brmOnlineWasWaiting || (interactionState === 'DEFEND_SELECT_CARD' && sig !== brmOnlineLastAlertSig))) {
     brmOnlineLastAlertSig = sig;
+    const notifyWindows = () => {
+      try { window.BRMatchedDesktop?.flashFrame?.(true); } catch {}
+    };
     if (interactionState === 'DEFEND_SELECT_CARD') {
       playSoundEffect('target.mp3', 660, 'triangle', 0.22);
       brmOnlineShowTurnToast('🛡️ VOCÊ ESTÁ SOB ATAQUE! Escolha sua defesa!', 'defense');
-      if (typeof document !== 'undefined' && document.hidden) document.title = '🛡️ DEFENDA-SE! — BRMATCHED';
+      notifyWindows();
+      if (typeof document !== 'undefined' && (document.hidden || !document.hasFocus?.())) document.title = '🛡️ DEFENDA-SE! — BRMATCHED';
     } else if (interactionState === 'IDLE') {
       playSoundEffect('confirm.mp3', 620, 'sine', 0.2);
       brmOnlineShowTurnToast('⚔️ É A SUA VEZ!', 'turn');
-      if (typeof document !== 'undefined' && document.hidden) document.title = '🔔 SUA VEZ! — BRMATCHED';
+      notifyWindows();
+      if (typeof document !== 'undefined' && (document.hidden || !document.hasFocus?.())) document.title = '🔔 SUA VEZ! — BRMATCHED';
     } else if (interactionState === 'SETUP_SIDEKICKS' || interactionState === 'SETUP_FOG' || interactionState === 'SETUP_ALICE_SIZE' || interactionState === 'SETUP_MULLIGAN') {
       playSoundEffect('confirm.mp3', 560, 'sine', 0.16);
       brmOnlineShowTurnToast(interactionState === 'SETUP_MULLIGAN' ? '🃏 SUA VEZ: MULLIGAN DA MÃO INICIAL!' : '📍 SUA VEZ NA PREPARAÇÃO!', 'turn');
+      notifyWindows();
+      if (typeof document !== 'undefined' && (document.hidden || !document.hasFocus?.())) document.title = '🔔 SUA VEZ! — BRMATCHED';
     }
   }
   brmOnlineWasWaiting = waitingNow;
