@@ -58,9 +58,6 @@
         <button type="button" class="btn-menu btn-menu-cream" id="btn-match-history-menu" onclick="BRMatchedMatchHistory.open(true)">
           <span class="btn-ico">🏆</span> HISTÓRICO &amp; RANKING
         </button>
-        <button type="button" class="btn-menu btn-menu-discord" id="btn-discord-menu" onclick="brmOpenOfficialDiscord()" title="Entrar no servidor oficial do BRMatched no Discord para combinar duelos e tirar dúvidas">
-          <span class="btn-ico">💬</span> DISCORD OFICIAL (COMUNIDADE)
-        </button>
         <button type="button" class="btn-menu btn-menu-cream" onclick="document.getElementById('settings-modal').classList.add('active')">
           <span class="btn-ico">⚙️</span> CONFIGURAÇÕES
         </button>
@@ -143,7 +140,6 @@
             <span id="brm-mh-lb-meta" class="brm-mh-sub" style="display:block;">Vitória = +3 pts · Participação = +1 pt</span>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <button type="button" class="brm-mh-export-btn" onclick="brmOpenOfficialDiscord()">💬 Discord (#procurar-duelo)</button>
             <button type="button" class="brm-mh-export-btn" onclick="BRMatchedMatchHistory.refreshLeaderboard()">🔄 Atualizar</button>
           </div>
         </div>
@@ -1203,7 +1199,6 @@
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button type="button" class="ol-back-pill" onclick="BRMatchedOnline.leaveRoom(true)">← VOLTAR AO MENU</button>
           <button type="button" class="ol-back-pill ol-rank-pill" onclick="BRMatchedMatchHistory.open(false, 'leaderboard')">🏆 RANKING ONLINE</button>
-          <button type="button" class="ol-back-pill ol-discord-pill" onclick="brmOpenOfficialDiscord()">💬 PROCURAR DUELO NO DISCORD</button>
         </div>
         <div class="ol-footer-tagline">
           <span class="ol-gold-flare left" aria-hidden="true"></span>

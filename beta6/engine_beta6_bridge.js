@@ -38,6 +38,20 @@ function brm6CleanCardFlags(card) {
   delete card._b6RevealBoostCards;
 }
 
+function brm6PopCardFromDiscard(pile, card) {
+  if (!Array.isArray(pile) || !card) return null;
+  let idx = pile.lastIndexOf(card);
+  if (idx < 0 && typeof brmFindCardIndexInPile === 'function') {
+    idx = brmFindCardIndexInPile(pile, card);
+  }
+  if (idx < 0) {
+    for (let i = pile.length - 1; i >= 0; i--) {
+      if (pile[i] && pile[i].name === card.name) { idx = i; break; }
+    }
+  }
+  return idx >= 0 ? pile.splice(idx, 1)[0] : null;
+}
+
 function brm6OwnerPlayer(owner) {
   return owner === fighter1 ? 1 : 2;
 }
@@ -171,11 +185,14 @@ function brm6LookAndDiscardOpponent(actorOwner, actorPlayer, sourceLabel, done) 
       const opts = cardsList.map((c, idx) => ({
         label: `Descartar ${c.titlePt || c.name} (${c.type} ${c.val || 0} / Reforço ${c.boost || 0})`,
         idx,
+        card: c,
+        cardOwnerId: victim.id,
+        revealBadge: `👁️ MÃO REVELADA DE ${String(victim.name || 'OPONENTE').toUpperCase()}`,
         score: (Number(c.val) || 0) * 10 + (c.isFeint ? 18 : 0) + (c.type === 'ESQUEMA' ? 20 : 0) + (Number(c.boost) || 0) * 3 - (c.name === 'And the Beautiful Bess!' ? 25 : 0)
       }));
       v59Choose(opts, actorPlayer, `👁️ ${sourceLabel} — escolha 1 carta da mão de ${victim.name} para descartar`, pick => {
         finishDiscard(pick ? pick.idx : 0, cardsList);
-      });
+      }, true);
     };
 
     if (currentGameMode === 'online' && victim.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
@@ -634,7 +651,7 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
     card._b6SleightResolved = true;
     const eligible = (owner.hand || [])
       .map((c, idx) => ({ c, idx }))
-      .filter(({ c }) => c && (c.type === 'ATAQUE' || c.type === 'VERSATIL') &&
+      .filter(({ c }) => c && c.name !== 'Sleight of Hand' && (c.type === 'ATAQUE' || c.type === 'VERSATIL') &&
         (c.who === 'ANY' || (c.who === 'HERO' && tempAttacker?.isHero) || (c.who === 'SIDEKICK' && !tempAttacker?.isHero)));
     if (eligible.length > 0) {
       const opts = [
@@ -650,15 +667,15 @@ function brm6CheckPreCombatChoices(card, defCardUsed, owner, defender, atkCancel
         v59Choose(opts, atkP, '🎩 Prestidigitação: retornar à mão e jogar outra carta?', pick => {
           if (pick && Number.isInteger(pick.idx) && pick.idx >= 0 && owner.hand[pick.idx]) {
             const newCard = owner.hand.splice(pick.idx, 1)[0];
-            // Remove Prestidigitação do descarte e devolve à mão; coloca a nova no descarte
-            const dIdx = owner.discard.lastIndexOf(card);
-            if (dIdx >= 0) owner.discard.splice(dIdx, 1);
-            brm6CleanCardFlags(card);
-            owner.hand.push(card);
+            // Remove Prestidigitação do descarte (compatível com objetos desserializados no Online) e devolve à mão
+            const returnedSleight = brm6PopCardFromDiscard(owner.discard, card) || card;
+            brm6CleanCardFlags(returnedSleight);
+            owner.hand.push(returnedSleight);
             owner.discard.push(newCard);
             pendingAttackCard = newCard;
             if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_escape');
-            spawnFloatingText(tempAttacker.obj.pos, 'PRESTIDIGITAÇÃO!', '#f5c542');
+            const fxPos = tempAttacker?.obj?.pos ?? owner.pos;
+            if (Number.isInteger(fxPos) && fxPos >= 0) spawnFloatingText(fxPos, 'PRESTIDIGITAÇÃO!', '#f5c542');
             addBattleLog(`🎩 [Prestidigitação]: ${owner.name} devolveu Prestidigitação à mão e jogou [${newCard.titlePt || newCard.name}]!`, atkP === 1 ? 'p1' : 'p2');
             updateArenaUI();
             checkAttackBoostPhase(newCard, defCardUsed);
@@ -1020,6 +1037,9 @@ function brm6AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
     choices.push(done => {
       const opts = usedBoosts.map((bc, idx) => ({
         label: `🃏 Retornar [${bc.titlePt || bc.name}] à mão`,
+        card: bc,
+        cardOwnerId: cardOwner.id,
+        revealBadge: '🎩 CARTAS USADAS NO REFORÇO',
         cardRef: bc,
         idx,
         score: (Number(bc.val) || 0) * 10 + (Number(bc.boost) || 0) * 8
@@ -1027,9 +1047,10 @@ function brm6AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
       v59Choose(opts, player, '🎩 A Grande Revelação: escolha 1 carta usada no Reforço para retornar à mão', pick => {
         const chosen = pick?.cardRef || usedBoosts[0];
         if (chosen) {
-          const dIdx = cardOwner.discard.lastIndexOf(chosen);
-          if (dIdx >= 0) cardOwner.discard.splice(dIdx, 1);
-          cardOwner.hand.push(chosen);
+          const recovered = brm6PopCardFromDiscard(cardOwner.discard, chosen);
+          if (recovered) {
+            cardOwner.hand.push(recovered);
+          }
           if (typeof playBeta6Sfx === 'function') playBeta6Sfx('houdini_boost');
           addBattleLog(`🎩 [A Grande Revelação]: ${cardOwner.name} retornou [${chosen.titlePt || chosen.name}] para a mão!`, pTag);
           updateArenaUI();

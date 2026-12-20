@@ -541,8 +541,8 @@ function v59BuildSimpleChoiceModal(modal, options, title, finalize) {
         btn.appendChild(tagEl);
       }
       if (typeof showCardPreview === 'function') {
-        btn.onmouseenter = () => showCardPreview(cardObj);
-        btn.onfocus = () => showCardPreview(cardObj);
+        btn.onmouseenter = () => showCardPreview(cardObj, opt.cardOwnerId);
+        btn.onfocus = () => showCardPreview(cardObj, opt.cardOwnerId);
       }
       if (typeof hideCardPreview === 'function') {
         btn.onmouseleave = () => hideCardPreview();
@@ -1461,7 +1461,10 @@ function brm3RevealOpponentHand(viewerPlayer, targetOwner, title, done) {
     addBattleLog(`👁️ ${title}: ${targetOwner.name} revelou a mão (${targetOwner.hand.length} carta(s)).`, viewerPlayer === 1 ? 'p1' : 'p2');
     done();
   };
-  if (typeof brm6CheckRevealHandCancel === 'function' && brm6CheckRevealHandCancel(viewerPlayer, targetOwner, title, proceed, done)) return;
+  if (typeof brm6CheckRevealHandCancel === 'function') {
+    brm6CheckRevealHandCancel(viewerPlayer, targetOwner, title, proceed, done);
+    return;
+  }
   proceed();
 }
 function closeInspectHandModal() {
@@ -1524,7 +1527,9 @@ function openSnickerSnackModal(targetOwner) {
         if (isOnlinePeek || (currentGameMode === 'online' && localRemoved?.hidden)) {
           brmOnlineQueueOpponentOp({ type: 'discardIndex', index: idx });
         } else {
-          targetOwner.discard.push(localRemoved || card);
+          const discCard = localRemoved || card;
+          targetOwner.discard.push(discCard);
+          if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(targetOwner, discCard, 'Snicker-Snack');
         }
         window.BRMatchedFX?.forcedDiscard?.(targetOwner, fighter1, fighter2); playSoundEffect('discard.mp3', 300, 'square', 0.15); addBattleLog(`🗡️ Snicker-Snack: Você escolheu e descartou [${card.titlePt || card.name}] da mão do oponente!`, activePlayer === 1 ? 'p1' : 'p2');
         modal.classList.remove('active'); releaseLocalPrivateEffectViewer(); updateArenaUI(); processNextPostCombatMove();
@@ -2128,24 +2133,9 @@ function brmExportSelectedMatchHistory() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-const BRM_OFFICIAL_DISCORD_URL = 'https://discord.gg/QJt2bXkNsU';
 const BRM_DEFAULT_ONLINE_SERVER = 'https://brmatched-online.onrender.com';
 let _brmMatchHistoryTab = 'matches';
 let _brmLeaderboardCache = { fetchedAt: 0, data: null };
-
-function brmOpenOfficialDiscord() {
-  try {
-    if (typeof window !== 'undefined' && window.brmatchedDesktop?.openExternal) {
-      window.brmatchedDesktop.openExternal(BRM_OFFICIAL_DISCORD_URL).then(res => {
-        if (!res?.ok) window.open(BRM_OFFICIAL_DISCORD_URL, '_blank', 'noopener');
-      }).catch(() => window.open(BRM_OFFICIAL_DISCORD_URL, '_blank', 'noopener'));
-      return;
-    }
-    if (typeof window !== 'undefined' && typeof window.open === 'function') {
-      window.open(BRM_OFFICIAL_DISCORD_URL, '_blank', 'noopener');
-    }
-  } catch {}
-}
 
 function brmEscapeHtmlSafe(str) {
   return String(str ?? '')
@@ -2258,7 +2248,7 @@ function brmRenderOnlineLeaderboardData(data) {
           </tr>`;
         }).join('')}</tbody>
       </table>`
-    : '<div class="brm-mh-empty">Ainda não há duelos concluídos no placar Online 24h. Abra uma sala pública ou chame alguém no Discord para estrear o ranking!</div>';
+    : '<div class="brm-mh-empty">Ainda não há duelos concluídos no placar Online 24h. Abra uma sala pública ou convide um amigo para estrear o ranking!</div>';
 
   const heroesHtml = heroes.length
     ? `<table class="brm-mh-hero-table">
@@ -2361,7 +2351,6 @@ const BRMatchedMatchHistory = {
 };
 if (typeof window !== 'undefined') {
   window.BRMatchedMatchHistory = BRMatchedMatchHistory;
-  window.brmOpenOfficialDiscord = brmOpenOfficialDiscord;
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('keydown', (e) => {
@@ -4843,6 +4832,7 @@ function brm3AfterCombatCard(card, state, cardOwner, player, isAttacking, choice
                 const rem=opp.hand.splice(pick.index,1)[0];
                 opp.discard.push(rem);
                 addBattleLog(`🌫️ Confundir: ${opp.name} descartou [${rem.name}].`,'sys');
+                if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(opp, rem, 'Confundir');
               }
               updateArenaUI();done();
             },true);
@@ -4998,6 +4988,7 @@ function brm4CleanCardFlags(card) {
   delete card.brm4HeirloomResolved;
   delete card.brm4HeirloomSet5;
   delete card.brm4HeirloomBoostCard;
+  delete card._b4BigEarsDefValid;
 }
 
 function brm4AfterCombatCard(card, state, cardOwner, player, isAttacking, choices) {
@@ -5780,6 +5771,7 @@ function playCardAction(idx) {
                     foe.discard.push(discarded);
                     globalThis.BRMatchedFX?.deduceFX?.(foe.pos,'SUSPEITA CONFIRMADA!','cyan');
                     v59ApplyDamage(foe,discarded.boost||0,card.name);
+                    if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(foe, discarded, 'Confirmar Suspeita');
                   }
                 }
                 brmRobinResumeScheme();
@@ -5838,18 +5830,26 @@ function playCardAction(idx) {
                 } else if (foe.hand[pick.index]) {
                   const rem=foe.hand.splice(pick.index,1)[0];foe.discard.push(rem);
                   addBattleLog(`🔎 Eliminar o Impossível: ${foe.name} descartou [${rem.titlePt||rem.name}].`,'sys');
+                  if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(foe, rem, 'Eliminar o Impossível');
                 }
               }
               brmRobinResumeScheme();
             },true);
         };
-        if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
-          window.BRMatchedOnline.peekOpponentHand('Eliminar o Impossível').then(realHand => {
-            resolveEliminateWithHand(Array.isArray(realHand) ? realHand : [], true);
-          }).catch(() => brmRobinResumeScheme());
+        const runEliminate = () => {
+          if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+            window.BRMatchedOnline.peekOpponentHand('Eliminar o Impossível').then(realHand => {
+              resolveEliminateWithHand(Array.isArray(realHand) ? realHand : [], true);
+            }).catch(() => brmRobinResumeScheme());
+            return;
+          }
+          resolveEliminateWithHand(foe.hand, false);
+        };
+        if (typeof brm6CheckRevealHandCancel === 'function') {
+          brm6CheckRevealHandCancel(activePlayer, foe, 'Eliminar o Impossível', runEliminate, () => brmRobinResumeScheme());
           return;
         }
-        resolveEliminateWithHand(foe.hand, false);
+        runEliminate();
         return;
       }
     }
@@ -6234,7 +6234,7 @@ function processCombatLogic() {
     interactionState = 'DEFEND_SELECT_CARD'; playSoundEffect('target.mp3', 520, 'sine', 0.15); setBannerLog(`🛡️ ${tempTarget.obj.name} está sob ataque de ${brmCombatantBannerLabel(tempAttacker)}! Escolha uma carta de DEFESA (azul) ou VERSÁTIL (roxa), ou clique em "Sofrer Golpe".`, 'sys', true); updateArenaUI(); return;
   }
   let defCardUsed = null;
-  if (!isHumanDefender && validDefCards.length > 0) { defCardUsed = chooseSmartAiDefense(enemyOwner, tempAttacker, tempTarget); if (defCardUsed) enemyOwner.discard.push(defCardUsed); } checkAttackBoostPhase(pendingAttackCard, defCardUsed);
+  if (!isHumanDefender && validDefCards.length > 0) { defCardUsed = chooseSmartAiDefense(enemyOwner, tempAttacker, tempTarget); if (defCardUsed) { if (defCardUsed.name === 'What Big Ears You Have') defCardUsed._b4BigEarsDefValid = true; enemyOwner.discard.push(defCardUsed); } } checkAttackBoostPhase(pendingAttackCard, defCardUsed);
 }
 
 function chooseSmartAiDefense(enemyOwner, attackerUnit, targetUnit) {
@@ -6605,6 +6605,7 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
       return;
     }
     const defPlayer = activePlayer === 1 ? 2 : 1;
+    const proceedBidding = () => {
     const legal = [
       { card, existing: true, handIdx: -1 },
       ...owner.hand.map((c, handIdx) => ({ card: c, existing: false, handIdx })).filter(({ card: c }) =>
@@ -6652,6 +6653,12 @@ function checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed = false, b
       defCardUsed.brm3BiddingActivated = true;
       checkAttackBoostPhase(selected,defCardUsed,duringBoostRevealed,true);
     },true);
+    };
+    if (typeof brm6CheckRevealHandCancel === 'function') {
+      brm6CheckRevealHandCancel(defPlayer, owner, 'Cumpra Minhas Ordens', proceedBidding, () => checkAttackBoostPhase(card, defCardUsed, duringBoostRevealed, true));
+      return;
+    }
+    proceedBidding();
     return;
   }
   const elementaryCanceledAtk = !!(defCardUsed?.name==='Elementary' && defender.id==='sherlock' && defCardUsed.brm3ElementaryResolved && Number(defCardUsed.brm3ElementaryPrediction)===Number(card?.val));
@@ -6936,7 +6943,7 @@ function onHumanDefenseSelected(handIdx) {
       alert('❌ Esta carta não pode defender este combatente. Use uma carta de DEFESA ou VERSÁTIL válida para o alvo.');
       return; // mantém a carta na mão e o jogador na fase de defesa
     }
-    defCardUsed = enemyOwner.hand.splice(handIdx, 1)[0]; enemyOwner.discard.push(defCardUsed); addBattleLog(`🛡️ ${tempTarget.obj.name} jogou uma carta de defesa.`, tempTarget.player === 1 ? 'p1' : 'p2'); 
+    defCardUsed = enemyOwner.hand.splice(handIdx, 1)[0]; if (defCardUsed.name === 'What Big Ears You Have') defCardUsed._b4BigEarsDefValid = true; enemyOwner.discard.push(defCardUsed); addBattleLog(`🛡️ ${tempTarget.obj.name} jogou uma carta de defesa.`, tempTarget.player === 1 ? 'p1' : 'p2'); 
   } else { addBattleLog(`🛡️ ${tempTarget.obj.name} optou por não defender.`, tempTarget.player === 1 ? 'p1' : 'p2'); }
   // No Online, a carta de ataque está mascarada (hidden) no PC do defensor.
   // Resolvemos escolhas privadas do defensor (ex.: Elementary do Sherlock, O Rei da Guerra do Beowulf)
@@ -6997,8 +7004,9 @@ function brmCombatWinner(netDamage) {
 function executeCombatCalculation(card, defCardUsed, boostCardUsed = null) {
   let owner = activePlayer === 1 ? fighter1 : fighter2; let enemyOwner = activePlayer === 1 ? fighter2 : fighter1;
   // Proteção final: nenhuma carta ilegal entra no cálculo de defesa.
-  // Exceção oficial Beta 5.0: Sob o Elmo de Aquiles (HERO) troca o defensor para Pátroclo após já ter sido jogada legalmente por Aquiles.
-  if (defCardUsed && !(defCardUsed.name === "Under Achilles' Helm" && defCardUsed._b5SwappedToPatroclus) && !isCardValidForDefense(defCardUsed, tempTarget, true)) {
+  // Exceção oficial Beta 5.0/4.0: Sob o Elmo de Aquiles (HERO) troca o defensor para Pátroclo;
+  // Que Orelhas Grandes Você Tem (Chapeuzinho) pode ter sua cesta alterada no meio do combate por reforço/descarte (ex.: Houdini).
+  if (defCardUsed && !(defCardUsed.name === "Under Achilles' Helm" && defCardUsed._b5SwappedToPatroclus) && !(defCardUsed.name === 'What Big Ears You Have' && defCardUsed._b4BigEarsDefValid) && !isCardValidForDefense(defCardUsed, tempTarget, true)) {
     console.error('[BRMATCHED] Defesa inválida bloqueada na resolução:', defCardUsed.name, defCardUsed.type);
     defCardUsed = null;
   }
@@ -7880,12 +7888,51 @@ function finalizeCombatPhaseTwo(state) {
   if (state.card && !state.atkFeinted) {
     if (state.card.inspectHand) {
       tempAttacker = null; tempTarget = null; tempAttackCardIdx = -1; pendingArthurBoostCard = null;
-      if (state.owner.id === fighter1.id || currentGameMode === 'multi' || currentGameMode === 'online') { brmRobinScheduleAttackMove(state); pendingOnlineAfterMover = pendingChoiceAfterModals || null; openInspectHandModal(state.enemyOwner); return; } else { addBattleLog(`👁️ A IA observou a sua mão.`, 'p2'); }
+      const resumeInspect = () => {
+        brmRobinScheduleAttackMove(state);
+        pendingOnlineAfterMover = pendingChoiceAfterModals || null;
+        finishRemainingCombatEffects(v59AfterCombatChoices, pendingChoiceAfterModals);
+      };
+      const doInspect = () => {
+        if (state.owner.id === fighter1.id || currentGameMode === 'multi' || currentGameMode === 'online') {
+          brmRobinScheduleAttackMove(state); pendingOnlineAfterMover = pendingChoiceAfterModals || null; openInspectHandModal(state.enemyOwner);
+        } else {
+          addBattleLog(`👁️ A IA observou a sua mão.`, 'p2');
+          resumeInspect();
+        }
+      };
+      if (typeof brm6CheckRevealHandCancel === 'function') {
+        brm6CheckRevealHandCancel(state.owner === fighter1 ? 1 : 2, state.enemyOwner, state.card.titlePt || state.card.name, doInspect, resumeInspect);
+        return;
+      }
+      doInspect();
+      return;
     }
-    if (state.card.isSnickerSnack && state.attackerWonCombat && state.enemyOwner.hand.length > 0) { 
+    if (state.card.isSnickerSnack && state.attackerWonCombat && state.enemyOwner.hand.length > 0) {
       tempAttacker = null; tempTarget = null; tempAttackCardIdx = -1; pendingArthurBoostCard = null;
-      if (state.owner.id === fighter1.id || currentGameMode === 'multi' || currentGameMode === 'online') { brmRobinScheduleAttackMove(state); pendingOnlineAfterMover = pendingChoiceAfterModals || null; openSnickerSnackModal(state.enemyOwner); return; } 
-      else { state.enemyOwner.hand.sort((a,b) => (b.val || 0) - (a.val || 0)); let discarded = state.enemyOwner.hand.shift(); state.enemyOwner.discard.push(discarded); addBattleLog(`[Snicker-Snack] IA descartou [${discarded.name}] da sua mão!`, 'p2'); } 
+      const resumeSnicker = () => {
+        brmRobinScheduleAttackMove(state);
+        pendingOnlineAfterMover = pendingChoiceAfterModals || null;
+        finishRemainingCombatEffects(v59AfterCombatChoices, pendingChoiceAfterModals);
+      };
+      const doSnicker = () => {
+        if (state.owner.id === fighter1.id || currentGameMode === 'multi' || currentGameMode === 'online') {
+          brmRobinScheduleAttackMove(state); pendingOnlineAfterMover = pendingChoiceAfterModals || null; openSnickerSnackModal(state.enemyOwner);
+        } else {
+          state.enemyOwner.hand.sort((a,b) => (b.val || 0) - (a.val || 0));
+          let discarded = state.enemyOwner.hand.shift();
+          state.enemyOwner.discard.push(discarded);
+          addBattleLog(`[Snicker-Snack] IA descartou [${discarded.name}] da sua mão!`, 'p2');
+          if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(state.enemyOwner, discarded, 'Snicker-Snack');
+          resumeSnicker();
+        }
+      };
+      if (typeof brm6CheckRevealHandCancel === 'function') {
+        brm6CheckRevealHandCancel(state.owner === fighter1 ? 1 : 2, state.enemyOwner, state.card.titlePt || state.card.name, doSnicker, resumeSnicker);
+        return;
+      }
+      doSnicker();
+      return;
     }
   }
 
@@ -10909,6 +10956,7 @@ function onlineApplyServerState(remote, mySeat, forceInitNodes = false) {
         myFighter.discard.push(discarded);
         globalThis.BRMatchedFX?.deduceFX?.(myFighter.pos, 'SUSPEITA CONFIRMADA!', 'cyan');
         v59ApplyDamage(myFighter, discarded.boost || 0, fx.source || 'Confirmar Suspeita', onlineMySeat === 1 ? 2 : 1);
+        if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(myFighter, discarded, fx.source || 'Confirmar Suspeita');
       }
       brmRobinResumeScheme();
       if (typeof window !== 'undefined' && window.BRMatchedOnline?.isActive?.()) {

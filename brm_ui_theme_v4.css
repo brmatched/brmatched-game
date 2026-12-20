@@ -3071,22 +3071,7 @@ body.brm-has-pre-reveal #v59-choice-modal .v59-choice-panel {
   .brm-mh-sidebar { max-height: 180px; }
 }
 
-/* === v6.0.3 — DISCORD OFICIAL, ESTATÍSTICAS POR HERÓI & RANKING ONLINE 24H === */
-.btn-menu-discord {
-  background: linear-gradient(135deg, #5865F2 0%, #4752C4 100%) !important;
-  color: #ffffff !important;
-  border: 2px solid #8ea1e1 !important;
-  box-shadow: 0 6px 20px rgba(88, 101, 242, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-}
-.btn-menu-discord:hover {
-  filter: brightness(1.1);
-  transform: translateY(-2px);
-}
-.ol-discord-pill {
-  background: linear-gradient(135deg, #5865F2, #4752C4) !important;
-  border-color: #99aab5 !important;
-  color: #ffffff !important;
-}
+/* === v6.0.3 — ESTATÍSTICAS POR HERÓI & RANKING ONLINE 24H === */
 .ol-rank-pill {
   background: linear-gradient(135deg, rgba(180, 83, 9, 0.92), rgba(217, 119, 6, 0.92)) !important;
   border-color: #fde047 !important;

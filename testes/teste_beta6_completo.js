@@ -157,7 +157,7 @@ function makeFighter(ctx, heroId, pos) {
   assert.strictEqual(totalCardsAll, 540, 'Total de cartas deve ser 540');
   const mina = ctx.ARENAS_DATA.mina_rei_salomao;
   assert.strictEqual(mina.nodes.length, 29);
-  assert.strictEqual(mina.edges.length, 43);
+  assert.strictEqual(mina.edges.length, 44);
   assert.strictEqual(mina.secretPassages.length, 6);
   for (const rel of [
     mina.image, mina.bgImage, mina.handArenaImage,

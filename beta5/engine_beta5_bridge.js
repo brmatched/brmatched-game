@@ -954,7 +954,9 @@ function brm5ApplyCombatCalculation(ctx) {
   if (owner.id === 'maria_sangrenta' && brm5IsThirdAction(owner) && typeof playBeta5Sfx === 'function') {
     playBeta5Sfx('maria_mirror_shatter');
   }
-  const hgBonus = brm5GetLiveHighGroundBonus(tempAttacker.obj.pos, tempTarget.obj.pos);
+  const hgBonus = (tempAttacker?.obj && tempTarget?.obj)
+    ? brm5GetLiveHighGroundBonus(tempAttacker.obj.pos, tempTarget.obj.pos)
+    : 0;
   if (hgBonus > 0) {
     ctx.atkPower += hgBonus;
     visualLogs.push('⛰️ Terreno Elevado: +1 ATK!');
@@ -1492,6 +1494,7 @@ function brm5ResolveScheme(owner, card, player) {
             const rem = foe.hand.splice(chosenIdx, 1)[0];
             foe.discard.push(rem);
             addBattleLog(`🪞 Memórias Roubadas: ${foe.name} optou por descartar [${rem.titlePt || rem.name}].`, oppPlayer === 1 ? 'p1' : 'p2');
+            if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(foe, rem, 'Memórias Roubadas');
           } else {
             v59ApplyDamage(foe, boostDmg, 'Memórias Roubadas', player);
           }
@@ -1499,14 +1502,21 @@ function brm5ResolveScheme(owner, card, player) {
         });
       }, true);
     };
-    if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
-      window.BRMatchedOnline.peekOpponentHand('Memórias Roubadas').then(realHand => {
-        if (Array.isArray(realHand) && realHand.length) runPickFromHand(realHand, true);
-        else brmRobinResumeScheme();
-      }).catch(() => brmRobinResumeScheme());
+    const startStolenMemories = () => {
+      if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+        window.BRMatchedOnline.peekOpponentHand('Memórias Roubadas').then(realHand => {
+          if (Array.isArray(realHand) && realHand.length) runPickFromHand(realHand, true);
+          else brmRobinResumeScheme();
+        }).catch(() => brmRobinResumeScheme());
+        return;
+      }
+      runPickFromHand(foe.hand, false);
+    };
+    if (typeof brm6CheckRevealHandCancel === 'function') {
+      brm6CheckRevealHandCancel(player, foe, 'Memórias Roubadas', startStolenMemories, () => brmRobinResumeScheme());
       return true;
     }
-    runPickFromHand(foe.hand, false);
+    startStolenMemories();
     return true;
   }
 
@@ -1550,13 +1560,20 @@ function brm5ResolveScheme(owner, card, player) {
         }
       }, true);
     };
-    if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
-      window.BRMatchedOnline.peekOpponentHand('Olhos Ardentes Que Veem').then(realHand => {
-        runPickBottom(Array.isArray(realHand) ? realHand : [], true);
-      }).catch(() => brmRobinResumeScheme());
+    const startFieryEyes = () => {
+      if (currentGameMode === 'online' && foe.hand.some(c => c && c.hidden) && typeof window !== 'undefined' && window.BRMatchedOnline?.peekOpponentHand) {
+        window.BRMatchedOnline.peekOpponentHand('Olhos Ardentes Que Veem').then(realHand => {
+          runPickBottom(Array.isArray(realHand) ? realHand : [], true);
+        }).catch(() => brmRobinResumeScheme());
+        return;
+      }
+      runPickBottom(foe.hand, false);
+    };
+    if (typeof brm6CheckRevealHandCancel === 'function') {
+      brm6CheckRevealHandCancel(player, foe, 'Olhos Ardentes Que Veem', startFieryEyes, () => brmRobinResumeScheme());
       return true;
     }
-    runPickBottom(foe.hand, false);
+    startFieryEyes();
     return true;
   }
 
@@ -1684,6 +1701,7 @@ function brm5HandleOnlineStateEffect(mySeat) {
         const rem = myFighter.hand.splice(idx, 1)[0];
         myFighter.discard.push(rem);
         addBattleLog(`🪞 Memórias Roubadas: ${myFighter.name} descartou [${rem.titlePt || rem.name}].`, mySeat === 1 ? 'p1' : 'p2');
+        if (typeof brm6OnCardDiscardedByOpponent === 'function') brm6OnCardDiscardedByOpponent(myFighter, rem, 'Memórias Roubadas');
       } else {
         v59ApplyDamage(myFighter, fx.boostDmg || 0, 'Memórias Roubadas', fx.dealerPlayer);
       }
